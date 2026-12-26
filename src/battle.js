@@ -17,7 +17,7 @@ import {equip,resetRack,tickRack,afterHit,reflect,recycle,shellActive} from './a
 import {photon,wheel,stepWheel,startGravity,beginFinisher,rushStep,gravityStep,wellStep,gravityStun} from './gravity.js';
 import {newDesk,feedback,proposals,stamp,updateStamp} from './office.js';
 import {Fleet} from './fleet.js';
-import {impulseReach,T,V,PI,TAU,sides,UP,rng,units,MARK42,XFRAME,lerp,clamp,damp,wrap,sat,angleLerp} from './common.js';
+import {cutRange,gainBurst,impulseReach,T,V,PI,TAU,sides,UP,rng,units,MARK42,XFRAME,lerp,clamp,damp,wrap,sat,angleLerp} from './common.js';
 import {assembleLegion,advanceSuit} from './legion.js';
 import {resetArray,updateArray,psiBlock,resonate,fieldHit,absorb,commandArray,auxiliaries} from './axiom.js';
 import {raiseLauncher,stepLauncher} from './shoulderLauncher.js';
@@ -250,6 +250,7 @@ export class Battle{
     if(this.fleet){a.p.y=a.alt=32;a.airborne=true}
     if(id===3)resetArray(a);
     if(a.st.sf)freedom.resetFreedom(a);
+    if(st.pt30)a.cutGauge=a.gauge;
     if(a.st.sword||a.st.dragon)a.rail=a.headGun=a.gatling=0;
     resetSprint(a);resetAwakening(a,this.training);restore(a);
     if(st.office)a.desk=newDesk();
@@ -427,6 +428,9 @@ export class Battle{
  }
  updateActor(a,c,dt){
    const st=a.st,b=a.target,hp=a.hp,hasTarget=active(b);
+   // Use the sixth weapon tap for the sword. Preserve the keyboard/touch
+   // chord in old replays even if guard is released during input buffering.
+   if(st.pt30&&c.block&&c.ult)c={...c,block:false,ult:false,rail:true};
    const d=hasTarget?dist(a,b):1e4,dxy=hasTarget?hori(a,b):1e4;
    const prevReload=a.reload,wasAir=a.airborne;
    if(prevReload&&a.rack?.code.includes('Q'))a.reload-=.35*dt;
@@ -450,7 +454,7 @@ export class Battle{
       if(c.assist)a.fireBuf=0
    }
    if(c.fireTap&&!(st.sword&&c.assist)&&!(a.nodes&&(c.block||c.assist)))a.fireBuf=link ? .26 : .14;
-   a.gauge=Math.min(100,a.gauge+dt*(this.training?35:1.18));
+   gainBurst(a,dt*(this.training?35:1.18));
    if(this.training&&(this.watching||a.isPlayer)&&!this.cfg.recoveryDrill&&this.cfg.meleeDrill==null&&!this.cfg.driveTest){a.energy=st.boost;a.hot=0;a.sub=Math.max(0,a.sub-2.2*dt);a.ex=Math.max(0,a.ex-2.2*dt)}
    if(hasTarget){
       // The camera can keep its lock even while the chassis is still braking into a turn.
@@ -493,7 +497,7 @@ export class Battle{
       // A heavy chassis needs time to turn back after a lateral dodge.
       a.meleeBuf=a.riposte?Math.min(a.riposte,.57):.26
    }
-   if(a.riposte&&(c.fire||c.fireTap||c.block||c.ex||c.sub||c.ult))a.meleeBuf=0;
+   if(a.riposte&&(c.fire||c.fireTap||c.block||c.ex||c.sub||c.ult||st.pt30&&c.rail))a.meleeBuf=0;
    // A held button never repeats a dash, a perfect dodge or an emergency escape.
    a.sprinting=false;
    if(c.dashHeld){
@@ -513,11 +517,16 @@ export class Battle{
      if(shieldCommand&&(a.request==='ex'||a.request==='sub'))a.request='';
      // Save the chord as a weapon, even when both keys are released during hitstop.
      const knife=st.sword&&c.assist&&(c.fire||c.fireTap)&&!a.gatling;
-     const queue=c.dash&&(!a.down||a.launch)?'dash':c.ult?'ult':knife?'knife':c.rail&&(st.sf||st.sword||st.dragon)?'rail':shieldCommand?'':c.ex?'ex':c.sub?'sub':'';
+     const queue=c.dash&&(!a.down||a.launch)?'dash':st.pt30&&c.rail?'rail':c.ult?'ult':knife?'knife':c.rail&&(st.sf||st.sword||st.dragon)?'rail':shieldCommand?'':c.ex?'ex':c.sub?'sub':'';
      if(queue){
         a.request=queue;
         a.inputGrace=queue==='dash'?((a.stun||a.fall) ? .32 : .134):st.sword&&striking(a)?.39:.283;
         if(queue==='dash'){a.dashX=x;a.dashZ=z}
+     }
+     // The last sword stroke passes through the target. Keep a charged
+     // cannon tap until the chassis turns back, without snapping its yaw.
+     if(a.request==='ult'&&st.pt30&&a.gauge>=99.99&&this.t<a.cutTurnUntil){
+        a.inputGrace=Math.max(a.inputGrace,a.cutTurnUntil-this.t)
      }
      if(!a.inputGrace)a.request='';
      if(a.request==='knife'){
@@ -570,7 +579,8 @@ export class Battle{
    const knifeAim=aligned||switchKnife&&b?.impulseHold&&b.meleeSource===a&&facing(a,b)<.82;
    const switchSkill=hasTarget&&(switchKnife&&knifeAim||aligned&&(((st.sf||st.sword||st.dragon)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
       (c.ex&&!a.ex&&!a.hot&&a.energy>=st.cost&&(a.id!==2||d<=48))));
-   const ultRequested=c.ult&&a.gauge>=99.99&&!a.overdrive&&hasTarget;
+   const cut=st.pt30&&c.rail;
+   const ultRequested=(cut?a.cutGauge>=99.99&&d<=cutRange:c.ult&&a.gauge>=99.99)&&!a.overdrive&&hasTarget;
    const blockedRush=ultRequested&&st.sword&&rushBlock(this,a,b);
    const superReady=ultRequested&&!blockedRush&&(st.sword||st.dragon||aligned||a.id===2||a.id===MARK42||a.nodes);
    const finishCancel=superReady&&!st.sword&&a.act?.heavy&&a.act.target===b&&b.down;
@@ -604,11 +614,14 @@ export class Battle{
       }
    }
    const free=!locked&&!a.dash&&!a.act&&!a.recovery;
-   const sword=st.pt30&&c.ult&&(a.isPlayer?c.block:d<29);
-   if(free&&st.pt30&&hasTarget&&c.ult&&a.gauge>=99.99&&aligned){
+   if(free&&st.pt30&&hasTarget&&aligned&&(cut||c.ult)){
       a.request='';
-      if(sword&&d>32)this.emit('arrayInfo',{a,name:'超限轰击 · 32 米内启动'});
-      else{a.gauge=0;beginFinisher(this,a,b,sword);return}
+      if(superReady){
+         if(cut)a.cutGauge=0;
+         else a.gauge=0;
+         beginFinisher(this,a,b,!!cut);return
+      }
+      if(cut&&a.cutGauge>=99.99&&d>cutRange)this.emit('arrayInfo',{a,name:'超限轰击 · '+cutRange+' 米内启动'})
    }
    const guarding=(free||defendCut&&!a.dash)&&(c.block||a.guardBuffer)&&!a.hot&&!a.guardLock&&a.energy>1;
    if(guarding&&!a.guard){
@@ -1316,6 +1329,7 @@ export class Battle{
           }
           // The tail of a swing includes its recovery. Only a deflection
           // or a committed special keeps the actor locked afterwards.
+          if(a.st.pt30&&h.over&&h.heavy&&!h.blocked&&target===b)a.cutTurnUntil=this.t+.85;
           if(h.blocked)a.recovery=.33;
           else if(h.over||thrust)a.recovery=h.connected?h.heavy?.128:.009:.19;
        }
@@ -1515,7 +1529,7 @@ export class Battle{
     const parry=guard&&b.guardTime<.184;
     if(guard){
        if(parry){
-          b.inv=.211;b.counter=.89;b.energy=Math.min(b.st.boost,b.energy+16);b.gauge=Math.min(100,b.gauge+9);b.deflects++;earn(b,12);
+          b.inv=.211;b.counter=.89;b.energy=Math.min(b.st.boost,b.energy+16);gainBurst(b,9);b.deflects++;earn(b,12);
           if(melee&&!redArmor(a)){a.stun=.539;a.act=null;a.meleeBuf=a.chain=a.comboWait=0;a.kick.addScaledVector(forward(a.yaw),-35)}
           if(b.rack)recycle(this,b);
           this.emit('parry',{a,b,pos,dir,melee,voice:kind,over:!!a.act?.over});return false
@@ -1557,8 +1571,8 @@ export class Battle{
     if(a.desk&&!kind.startsWith('aux'))feedback(this,a,b,kind,moveSlot[kind]);
     const weapon=weaponName(a,kind);
     a.weaponDamage[weapon]=(a.weaponDamage[weapon]||0)+amount;
-    b.flashTime=.096;b.flash=.85;a.gauge=Math.min(100,a.gauge+(ult?0:amount*.025));
-    b.gauge=Math.min(100,b.gauge+amount*.022);
+    b.flashTime=.096;b.flash=.85;if(!ult)gainBurst(a,amount*.025,kind);
+    gainBurst(b,amount*.022);
     if(this.cfg.online){
        if(a.comboEnemyKey!==b.key||!(a.comboUntil>this.t)){a.comboHits=0;a.comboDamage=0}
        a.comboEnemyKey=b.key;a.comboUntil=this.t+1.51;a.comboHits++;a.comboDamage+=amount;
@@ -1774,6 +1788,7 @@ export class Battle{
    resetSprint(a);resetAwakening(a,this.training);restore(a);resetRack(a);a.down=a.techDown=null;
    if(a.desk){a.desk.version=1;a.desk.samples=0}
    a.respawn=0;a.dead=false;a.spin=0;a.meleeHeld=false;a.hp=a.max;a.request='';a.gauge=this.training?100:Math.max(36,a.gauge);
+   if(a.st.pt30)a.cutGauge=this.training?100:Math.max(36,a.cutGauge);
    a.energy=a.st.boost;a.mag=a.st.mag;a.heat=0;a.guard=false;a.act=null;a.chain=0;
    const id=a.id;
    for(const k of timers)a[k]=0;

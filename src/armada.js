@@ -1,5 +1,6 @@
 import {earn,amplify} from './awakening.js';
-import {impulseReach,clamp} from './common.js';
+import {wantsCut} from './cpu.js';
+import {gainBurst,impulseReach,clamp} from './common.js';
 import {attackPower} from './career.js';
 import {chart,clearFlight,approachDeck} from './boarding.js';
 import {resetPosition} from './dynamics.js';
@@ -147,7 +148,8 @@ export class Armada extends Battle{
     // Only the all-computer fleet can spend the team's shared salvo.
     if(d<128&&!this.fleet.flag(a.team).salvo&&!this.actors.some(q=>q.team===a.team&&q.isPlayer))c.salvo=true;
     if(d<92&&!a.act&&a.resolve>=100&&!a.awake&&!a.fatigue)c.awaken=true;
-    if(a.st.sword&&!a.act&&a.gauge>=100&&d<=a.st.range&&!b.down&&!b.retreat)c.ult=true;
+    if(!a.act&&wantsCut(a,d)&&!b.down&&!b.retreat)c.rail=true;
+    else if(a.st.sword&&!a.act&&a.gauge>=100&&d<=a.st.range&&!b.down&&!b.retreat)c.ult=true;
     else if(a.st.sword&&!a.act&&d<10&&!a.rail)c.rail=true;
     else if(a.st.sword&&d<=a.st.reach||d<14)o.melee=c.melee=true;
     else if(!a.act&&this.t>=o.skill){
@@ -205,7 +207,7 @@ export class Armada extends Battle{
     a.dealt+=amount;a.shipDamage+=amount;
     if(a.isPlayer)this.score+=amount;
     if(a.desk&&!kind.startsWith('aux'))feedback(this,a,b,kind,melee?1:kind==='bolt'?0:2);
-    if(!['ult','salvo','fireSupport','overShot','singularity','legion','artillery'].includes(kind))a.gauge=Math.min(100,a.gauge+Math.min(amount,500)*.012);
+    if(!['ult','salvo','fireSupport','overShot','singularity','legion','artillery'].includes(kind))gainBurst(a,Math.min(amount,500)*.012,kind);
     return true
  }
  nearbyShip(a){

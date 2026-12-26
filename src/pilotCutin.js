@@ -252,7 +252,7 @@ export class PilotCutin{
     hud.bar(-12,-31,w*.51,38,'#040d1af5',9);
     hud.bar(-12,-31,69,38,color,9);
     const box=hud.app?.input?.usingPad&&hud.app.input.xbox;
-    hud.text(box?(shot.sword?box.label('block')+'+':'')+box.label('ult'):shot.sword?';+O':'O',24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
+    hud.text(box?box.move(a.st,shot.sword?5:4):shot.sword?';+O':'O',24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
     hud.text(name,66,-11,19,'white','left',undefined,750,0,w*.51-93);
     c.restore()
  }

@@ -1,4 +1,4 @@
-import {V,clamp,damp,lerp,sat,smoothstep,wrap} from './common.js';
+import {gainBurst,V,clamp,damp,lerp,sat,smoothstep,wrap} from './common.js';
 import {centerOf,right} from './battle.js';
 
 // A single simulation for the browser and the account verifier. Coordinates
@@ -212,7 +212,7 @@ export class Odessa{
           a.v.copy(q.dir).multiplyScalar(10-j*3)
        }
        this.again=s.t+9.8;
-       s.player.gauge=Math.min(100,s.player.gauge+10);
+       gainBurst(s.player,10);
        s.setStage('break','队形散开，推进器正在冷却！抓住机会，集中火力击破一机。')
     }else if(!q&&s.t>=this.again)this.form(s)
  }
@@ -225,7 +225,7 @@ export class Odessa{
     if(this.trace<1&&u<1)return;
     this.scanned=this.trace>=1;
     if(this.scanned){
-       s.player.gauge=Math.min(100,s.player.gauge+22)
+       gainBurst(s.player,22)
     }else{
        const tank=s.enemy(1,'突破战车',-28,49,0,830,'tank');tank.attackAt=s.t+4
     }

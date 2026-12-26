@@ -43,7 +43,7 @@ try{
        sim.reset(114);g.acc=sim.cd=0;sim.cover=[];
        const a=sim.player,b=a.target;
        a.p.set(0,0,-20);b.p.set(0,0,move==='rush'||move==='blade'?-2:25);
-       b.hp=b.max=40000;a.yaw=0;a.gauge=100;
+       b.hp=b.max=40000;a.yaw=0;a.gauge=a.cutGauge=100;
        const bores=new Set();
        let frame=0,error=0,wheel=0,grips=0,least=Infinity,sockets=null,rig;
        g.input.read=()=>frame===0||move==='blade'?cmd:{};

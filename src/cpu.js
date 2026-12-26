@@ -1,4 +1,4 @@
-import {impulseReach,clamp,SI,SF,WATARU} from './common.js';
+import {cutRange,impulseReach,clamp,SI,SF,WATARU} from './common.js';
 import {canAim,canTech,facing,right} from './battle.js';
 import {chaseBonus,follow} from './links.js';
 import {EDGE} from './layout.js';
@@ -126,6 +126,8 @@ function defend(s,a,b,d,o,c,level){
    return true
 }
 
+// Keep a little room for the target to move before the first shot.
+export const wantsCut=(a,d)=>a.st.pt30&&a.cutGauge>=99.99&&d<cutRange-3;
 function attack(s,a,b,d,clear,role,o,c,level){
    const t=s.t,mark=follow(a,b,t),aim=clear&&canAim(a,b);
    const ready=!a.hot&&a.energy>=a.st.cost;
@@ -173,6 +175,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
       if(d<64&&a.reload)c.vulcan=true
    }
    if(a.st.sf&&mark?.slot==='J'&&!a.rail&&aim&&d<148&&d>18){special('rail');return}
+   if(o.allowBurst!==false&&skill&&aim&&wantsCut(a,d)){special('rail');return}
    if(full&&!a.st.sword&&skill&&(aim||a.nodes)&&d<146&&(a.id!==2||d<42)){
       special('ult');return
    }

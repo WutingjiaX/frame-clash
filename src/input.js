@@ -220,6 +220,11 @@ export class Controls{
    if(battle&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword&&!app.sim?.player?.st?.dragon){
       now.barrier=app.sim?.player?.id===3&&now.rail;now.rail=false
    }
+   // RT + A is the sixth weapon on the 30th. Use a tap, never a held
+   // vulcan command, and keep the Xbox remapping and release suppression.
+   if(battle&&app.sim?.player?.st?.pt30){
+      now.cut=now.vulcan;now.vulcan=false
+   }
    const tapped=k=>battle?now[k]&&!this.padOld[k]:raw[menu[k]]&&!prior[menu[k]];
    this.padAssist=now.assist;
    if(app.ui.modal){
@@ -276,7 +281,11 @@ export class Controls{
       if(on('gatling'))result.fire=result.assist=true;
       result.rail=hit('rail')
    }else if(hit('assist'))result.lock=true;
-   if(this.app.sim?.player?.st?.sf){result.rail=hit('rail');result.assist=on('ult')}
+   if(this.app.sim?.player?.st?.pt30){
+      result.rail=hit('cut')||result.block&&result.ult;
+      if(result.rail)result.block=result.ult=false;
+      else if(hit('rail'))result.ex=true
+   }else if(this.app.sim?.player?.st?.sf){result.rail=hit('rail');result.assist=on('ult')}
    else if(!this.app.sim?.player?.st?.sword&&!this.app.sim?.player?.st?.dragon&&hit('rail'))result.ex=true;
    this.pulse={};return result
  }

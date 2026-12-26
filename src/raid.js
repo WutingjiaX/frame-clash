@@ -1,8 +1,9 @@
-import {impulseReach,V,PI,TAU,clamp} from './common.js';
+import {gainBurst,impulseReach,V,PI,TAU,clamp} from './common.js';
 import {Battle,centerOf,weaponName,canAim,stopActor} from './battle.js';
 import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
 import {attackPower} from './career.js';
+import {wantsCut} from './cpu.js';
 import {RaidHull} from './raidHull.js';
 import {initWalk,moveRaid} from './raidMotion.js';
 import {formation} from './formation.js';
@@ -128,7 +129,7 @@ export class Raid extends Battle {
     if(melee)stopActor(a,a.act?.pause||.05);
     earn(a,Math.min(500,amount)*.012);
     if(a.desk&&!kind.startsWith('aux'))feedback(this,a,b,kind,melee?1:kind==='bolt'?0:2);
-    if(!['ult','salvo','overShot','singularity','legion','artillery'].includes(kind))a.gauge=Math.min(100,a.gauge+Math.min(amount,500)*.012);
+    if(!['ult','salvo','overShot','singularity','legion','artillery'].includes(kind))gainBurst(a,Math.min(amount,500)*.012,kind);
     this.emit('navalHit',{a,b,kind,amount,heavy:amount>=300,pos:pos||centerOf(b)});
     if(a.comboUntil<this.t||!a.comboUntil){a.comboHits=0;a.comboDamage=0}
     a.comboUntil=this.t+1.51;a.comboHits++;a.comboDamage+=amount;a.highCombo=Math.max(a.highCombo,a.comboHits);
@@ -162,7 +163,8 @@ export class Raid extends Battle {
     }
     if(!canAim(a,b))return c;
     if(!a.act&&a.resolve>=100&&!a.fatigue&&!a.awake)c.awaken=true;
-    if(!a.act&&a.gauge>=100&&!a.overdrive&&d<(a.st.sword?a.st.range:close?32:96))c.ult=true;
+    if(!a.act&&wantsCut(a,d))c.rail=true;
+    else if(!a.act&&a.gauge>=100&&!a.overdrive&&d<(a.st.sword?a.st.range:close?32:96))c.ult=true;
     else if(d<14||a.st.sword&&d<a.st.reach)c.melee=true;
     else if(!a.act&&this.t>=(a.bot.skill||0)){
        if(a.st.sword&&!a.ex&&d<=impulseReach.thrust)c.ex=true;

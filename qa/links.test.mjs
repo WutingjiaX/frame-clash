@@ -184,7 +184,7 @@ test('30th direct core holds through collapse in both seats, even after a missil
 test('30th overdrive opener stays within sword reach even against light frames at 32m',()=>{
  for(const d of [12,22,32])for(const foe of units.keys()){
     const {a,b,step,hits,log}=duel(6,d,foe);
-    a.gauge=100;
+    a.cutGauge=100;
     for(let t=0;t<195&&!b.down;t++){
        step({ult:!t,block:!t},hits.length?{fire:true,x:1}:{});
        if(hits.length)assert.ok(b.stun,[d,foe,t,hits].join())

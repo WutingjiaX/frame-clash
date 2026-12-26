@@ -329,12 +329,14 @@ test('G disc, collapse and both finisher inputs survive room serialization',()=>
    rooms.change('beta','join',{unit:0,code});
    for(const name of ['alpha','beta'])rooms.change(name,'ready',{code,ready:true});
    rooms.change('alpha','start',{code});
-   const {sim}=rooms.rooms.get(code),[a,b]=sim.actors;sim.cd=0;a.gauge=100;b.p.z=a.p.z+20;
-   rooms.sync('alpha',{code,input:{sub:skill==='sub',ult:skill!=='sub',block:skill==='sword'}});
+   const {sim}=rooms.rooms.get(code),[a,b]=sim.actors;sim.cd=0;a.gauge=a.cutGauge=100;b.p.z=a.p.z+20;
+   rooms.sync('alpha',{code,input:{sub:skill==='sub',ult:skill==='ult',rail:skill==='sword'}});
    for(let i=0;i<(skill==='ult'?164:36);i++)rooms.step();
    const packet=JSON.parse(JSON.stringify(rooms.sync('beta',{code,after:0})));
    const view=new Battle(sim.cfg);applyFrame(view,packet,2,true);
    assert.equal(view.actors[0].id,6);
+   assert.equal(view.actors[0].gauge===100,skill!=='ult');
+   assert.equal(view.actors[0].cutGauge===100,skill!=='sword');
    if(skill==='ult')assert.ok(view.zones.some(z=>z.kind==='well'&&z.p.isVector3));
    else assert.deepEqual(view.drones.filter(d=>d.kind==='wheel'&&d.a===view.actors[0]&&d.p.isVector3).map(d=>d.wing).sort(),[-1,1]);
    for(let i=0;i<260;i++)rooms.step();

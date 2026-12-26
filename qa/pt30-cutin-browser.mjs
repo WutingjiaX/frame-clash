@@ -38,7 +38,7 @@ try{
      // The sword finisher only starts within 32 metres.
      if(mode===3&&cabin){a.target.p.copy(a.p);a.target.p.z+=24}
      frame(2);
-     a.resolve=a.gauge=100;
+     a.resolve=a.gauge=a.cutGauge=100;
      return frame(5,{awaken:true})
    };
  },{slot:PT30,mission:operations[1]});

@@ -13,7 +13,7 @@ import {modules} from './modules.js';
 import {statusText} from './auxiliary.js';
 import {landAt,fireAt,mountAt,releaseAt} from './support.js';
 import {updatePad} from './touch.js';
-import {impulseReach,V,T,clamp,sat,rand,damp,lerp,smoothstep,PI,TAU,units,arenas} from './common.js';
+import {cutRange,impulseReach,V,T,clamp,sat,rand,damp,lerp,smoothstep,PI,TAU,units,arenas} from './common.js';
 import {rushBlock,canAim,facing,canTech,techCost,nearbyThreat,escapeCooldown,modes,centerOf,forward,right,dummies} from './battle.js';
 import {auxiliaryMoves,barrier} from './showcase.js';
 import {fmtTime} from './icons.js';
@@ -29,7 +29,7 @@ export class HUD{
  }
  reset(){
    this.mxHint='';this.mxUntil=0;
-   this.warnAt=0;this.scanAt=0;this.threat=null;this.time=0;this.damage=[];this.note='';this.noteT=0;this.alertT=0;this.special='';this.hitT=0;this.redT=0;this.impactFrom=0;this.kick=0;this.health=1;this.lockT=0;this.flash=0;this.showGuide=8.4;this.bigMsg='';this.bigTime=0;this.cutT=0;this.ready=false;this.endTime=0
+   this.warnAt=0;this.scanAt=0;this.threat=null;this.time=0;this.damage=[];this.note='';this.noteT=0;this.alertT=0;this.special='';this.hitT=0;this.redT=0;this.impactFrom=0;this.kick=0;this.health=1;this.lockT=0;this.flash=0;this.showGuide=8.4;this.bigMsg='';this.bigTime=0;this.cutT=0;this.ready=this.cutReady=false;this.endTime=0
  }
  resize(){
    const pixel=Math.min(window.devicePixelRatio,2);
@@ -318,11 +318,6 @@ export class HUD{
     const status=swing?(a.act.blocked?'被挡':(a.act.step+1)+' / '+u.melee.length):
        link?'接 '+(a.chain+1)+' 段':a.hot||a.pursuitLock||a.energy<u.cost?'近身':Math.round(u.reach*(u.sword&&a.awake?1.35:1))+' m';
     const key=(action,k)=>pad?app.input.xbox.label(action):k;
-    const chord=(modifier,action,k)=>{
-       if(!pad)return k;
-       const left=key(modifier),right=key(action);
-       return left==='—'||right==='—'?'—':left+'+'+right
-    };
     const distance=a.target?a.p.distanceTo(a.target.p):0;
     const ready=a.gauge>=99.99;
     const rows=[
@@ -374,9 +369,9 @@ export class HUD{
        if(a.join)rows[0][3]=sat(a.join/.72)
     }
     if(u.pt30){
-       const inRange=distance<=32;
-       const value=a.act?.over||a.act?.kind==='overdriveCut'?'斩击中':ready&&!inRange?'32 m':rows[4][2];
-       rows.push([chord('block','ult',';+O'),u.moves[5],value,a.gauge/100,ready&&inRange,'ult'])
+       const inRange=a.target&&distance<=cutRange,charged=a.cutGauge>=99.99;
+       const value=a.act?.over||a.act?.kind==='overdriveCut'?'斩击中':charged&&!inRange?cutRange+' m':Math.floor(a.cutGauge)+'%';
+       rows.push([pad?app.input.xbox.move(u,5):';+O',u.moves[5],value,a.cutGauge/100,charged&&inRange,'ult'])
     }
     for(const m of auxiliaryMoves(units[a.id])){
        const head=m.kind==='vulcan',arm=m.kind==='gatling',beam=m.kind==='shieldBeam';
@@ -630,8 +625,14 @@ export class HUD{
          c.restore()
       }
    }
-   if(!sim.watching&&a.gauge>=100&&!this.ready&&!sim.training)this.message(this.app.input.touch?'必杀就绪':'必杀就绪  /  '+(this.app.input.usingPad?this.app.input.xbox.label('ult'):'O'),1.35);
-   this.ready=a.gauge>=100;
+   const cannon=a.gauge>=100&&!this.ready,cut=a.st.pt30&&a.cutGauge>=100&&!this.cutReady;
+   if(!sim.watching&&!sim.training&&(cut||cannon)){
+      const input=this.app.input;
+      const name=cut&&cannon?'双必杀就绪':cut?'分子剑就绪':a.st.pt30?'黑洞炮就绪':'必杀就绪';
+      const key=input.usingPad?input.xbox.move(a.st,cut?5:4):cut?';+O':'O';
+      this.message(input.touch||cut&&cannon?name:name+'  /  '+key,1.35)
+   }
+   this.ready=a.gauge>=100;this.cutReady=a.st.pt30&&a.cutGauge>=100;
    if(this.noteT>0){
       c.save();c.globalAlpha=sat(this.noteT*4.4);
       const x=w/2,y=this.app.input.touch?this.mobileLine-36:h*(this.app.cockpit?.active?.738:.771);this.bar(x-113,y-15,217,31,'#020e20bd');

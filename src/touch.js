@@ -70,7 +70,8 @@ export function updatePad(pad,a,training,tech=false){
  status(keys.dash,tech?'受身':escape?'脱身':!a.sprint?'松开':'冲刺',tech||escape?'':a.sprinting||a.sprint<1?Math.ceil(a.sprint*100)+'%':time(a.dashCD),tech||escape||a.sprinting);
  if(a.desk)return;
  status(keys.fire,guard?'盾炮':'射击',guard?time(a.guardBeam):a.reload?'装填':a.mag+' / '+a.st.mag);
- status(keys.ult,a.st.pt30?(a.guard?'超限斩':'黑洞炮'):'必杀',a.overdrive?time(a.overdrive):Math.floor(a.gauge)+'%',a.gauge>=100);
+ const gauge=a.st.pt30&&a.guard?a.cutGauge:a.gauge;
+ status(keys.ult,a.st.pt30?(a.guard?'分子剑':'黑洞炮'):'必杀',a.overdrive?time(a.overdrive):Math.floor(gauge)+'%',gauge>=100);
  status(keys.ex,guard?'导弹':'特殊',time(guard?a.silo:a.ex));
  status(keys.sub,a.nodes?(a.field?'收盾':guard?'屏障':'浮游炮'):'副武器',a.nodes?(a.field?time(a.field):Math.floor(a.bank)+'%'):time(a.sub));
 }

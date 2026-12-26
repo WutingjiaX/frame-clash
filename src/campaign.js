@@ -1,4 +1,4 @@
-import {T,V,clamp,sat,wrap,damp} from './common.js';
+import {gainBurst,T,V,clamp,sat,wrap,damp} from './common.js';
 import {Battle,centerOf} from './battle.js';
 import {makeCover} from './layout.js';
 import {Director} from './chronicle/director.js';
@@ -45,7 +45,7 @@ export class Campaign extends Battle{
     this.base=hull(orbital?V(34,18,luna?-68:24):V(1,13,-89));
     if(this.fleet&&chapter.id==='uc0079')this.fleet.units.length=luna?6:0;
     this.player=this.spawn(cfg.slot,0,0,orbital?-32:-44,true);
-    if(cfg.support)this.player.gauge+=25;
+    if(cfg.support)gainBurst(this.player,25);
     if(chapter.id==='odessa')this.odessa=new Odessa(this);
     else if(chapter.id!=='uc0079'){
        this.story=new Director(this,chapter);
@@ -167,13 +167,14 @@ export class Campaign extends Battle{
        if(a.bot.allowBurst&&!a.bot.pilot){
           // A commander arrives with reserves, but must fight before spending them.
           a.resolve=rank===3?85:64;
-          a.gauge=rank===3?78:52
+          a.gauge=rank===3?78:52;
+          if(a.st.pt30)a.cutGauge=a.gauge
        }
        // A flanker can keep firing while its wingman attacks. Stagger the
        // heavy launches, not melee confirms, so a sidestep is still viable.
        if(!a.ace)a.bot.skill=Math.max(a.bot.skill,this.nextSpecial[a.team]);
        const cmd=pilotCommand(this,a);
-       if(cmd.sub||cmd.ex||cmd.ult)this.nextSpecial[a.team]=this.t+[0,2.2,1.55,.95][rank];
+       if(cmd.sub||cmd.ex||cmd.ult||a.st.pt30&&cmd.rail)this.nextSpecial[a.team]=this.t+[0,2.2,1.55,.95][rank];
        return cmd
     }
     const cmd=super.brain(a,dt);

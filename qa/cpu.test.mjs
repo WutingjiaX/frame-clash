@@ -16,6 +16,18 @@ function setup(slot=0,d=50,diff=1){
    const step=()=>{s.step(dt,{}, {1:s.brain(a,dt),2:{}});return s.drain()};
    return {s,a,b,step}
 }
+test('30th CPU uses the available finisher independently and respects the range and mission restrictions',()=>{
+   for(const [distance,main,sword,allowed,expected] of [
+      [18,0,100,true,'overdriveCut'],[18,100,0,true,'collapse'],[55,100,100,true,'collapse'],
+      [55,0,100,true,null],[18,100,100,false,null]
+   ]){
+      const {a,step}=setup(6,distance);
+      a.gauge=main;a.cutGauge=sword;a.bot.allowBurst=allowed;
+      const ult=step().find(e=>e.type==='ult');
+      assert.equal(!!ult,!!expected);
+      if(expected)assert.equal(a.act.kind,expected)
+   }
+});
 test('CPU spends real resolve once and remains a spectator seat',()=>{
    for(let id=0;id<7;id++){
       const {a,step}=setup(id,26);

@@ -1,4 +1,4 @@
-import {V,TAU,rng} from './common.js';
+import {gainBurst,V,TAU,rng} from './common.js';
 
 // The fleet has its own clock and random stream. It never enters duel targeting or reserve counts.
 export const escorts=72, cruisers=16;
@@ -139,7 +139,7 @@ export class Fleet{
     if(by?.isPlayer){
        by.escortKills=(by.escortKills||0)+1;
        if(by===sim.player)this.tally=by.escortKills;
-       by.gauge=Math.min(100,by.gauge+3)
+       gainBurst(by,3)
     }
     sim.emit('fleetKill',{a:by,pos:q.p.clone(),velocity:q.v.clone(),ship:q.ship})
  }

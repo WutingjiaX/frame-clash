@@ -969,13 +969,56 @@ test('G twin guns, wing missiles and gravity well run on the shared combat clock
 });
 test('G guarded ultimate rejects out of range, closes with two swords and scores separately',()=>{
  const sim=create(3,6,{enemy:0}),a=sim.player,b=a.target;
- advance(sim,.1,{block:true,ult:true});assert.equal(a.gauge,100);assert.equal(a.act,null);
+ advance(sim,.1,{block:true,ult:true});assert.equal(a.gauge,100);assert.equal(a.cutGauge,100);assert.equal(a.act,null);
  b.p.z=a.p.z+20;
  const events=advance(sim,2.2,i=>({block:true,ult:!i}));
  assert.equal(events.filter(e=>e.type==='swing').length,3);
  assert.equal(events.filter(e=>e.type==='damage'&&e.finish).length,1);
  assert.deepEqual(Object.keys(a.weaponDamage),[a.st.moves[5]]);
  assert.ok(a.dealt>1100&&a.p.z>b.p.z)
+});
+test('G can spend either ultimate first, then the other without recharging the first',()=>{
+ for(const sword of [false,true]){
+    const s=create(0,6,{enemy:1,map:3}),a=s.player,b=a.target;
+    s.cover=[];s.brain=()=>({});
+    assert.equal(a.gauge,a.cutGauge);
+    a.gauge=a.cutGauge=100;
+    const launch=cut=>{
+       a.p.set(0,32,-10);b.p.set(0,32,10);a.yaw=0;
+       s.step(1/120,{ult:!cut,rail:cut});
+       assert.equal(a.act?.kind,cut?'overdriveCut':'collapse');
+       assert.equal(s.drain().find(e=>e.type==='ult').name,a.st.moves[cut?5:4]);
+       assert.equal(cut?a.cutGauge:a.gauge,0)
+    };
+    launch(sword);
+    assert.equal(sword?a.gauge:a.cutGauge,100);
+    for(let i=0;i<400&&(a.act||a.recovery||a.hitStop);i++){s.step(1/120);s.drain()}
+    assert.ok(!a.act&&!a.recovery);
+    const partial=sword?a.cutGauge:a.gauge;
+    assert.ok(partial>0&&partial<4);
+    launch(!sword);
+    assert.ok((sword?a.cutGauge:a.gauge)>=partial)
+ }
+});
+test('G remembers a cannon tap while turning back after the sword passes through a target',()=>{
+ const s=create(3,6,{enemy:1,map:3,meleeDrill:6,drill:0}),a=s.player;
+ s.step(1/120,{rail:true});
+ for(let n=0;n<350&&a.act;n++)s.step(1/120);
+ assert.ok(a.p.z>a.target.p.z&&!canAim(a,a.target));
+ advance(s,.68,i=>({ult:!i}));
+ assert.equal(a.act?.kind,'collapse');
+ assert.ok(canAim(a,a.target)&&a.cutGauge>45&&a.gauge<10)
+});
+test('G keeps the buffered sword distinct from the cannon and rejects an uncharged sword',()=>{
+ const s=create(0,6,{enemy:1}),a=s.player,b=a.target;
+ s.cover=[];s.brain=()=>({});b.p.z=a.p.z+20;
+ a.gauge=100;a.cutGauge=12;
+ advance(s,.4,i=>({rail:!i}));
+ assert.ok(!a.act&&a.gauge===100&&a.cutGauge<14);
+ a.recovery=.11;a.cutGauge=100;a.hitStop=.05;
+ advance(s,.2,i=>({block:!i,ult:!i}));
+ assert.equal(a.act?.kind,'overdriveCut');
+ assert.equal(a.gauge,100);assert.ok(a.cutGauge<1)
 });
 test('G disc and rifle respect solid cover, no lingering disc after pilot death',()=>{
  const sim=create(3,6,{enemy:0}),a=sim.player;

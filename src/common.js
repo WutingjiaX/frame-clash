@@ -9,6 +9,13 @@ export const sides=[-1,1], UP=V(0,1,0), FWD=V(0,0,1), XAXIS=V(1,0,0);
 export const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g};
 export const toHex=n=>'#'+n.toString(16).padStart(6,'0');
 export const MARK42=4,PT30=6,XFRAME=7;
+export const cutRange=32;
+// Both finishers earn the same combat rewards. Spending one never resets the other.
+export function gainBurst(a,amount,kind){
+   if(a.st?.pt30&&(kind==='salvo30'||kind==='slash'&&a.act?.over))return;
+   a.gauge=Math.min(100,a.gauge+amount);
+   if(a.st?.pt30)a.cutGauge=Math.min(100,a.cutGauge+amount)
+}
 export const units=[
  {name:'游骑兵',stability:250,breakTime:.50,strainDecay:94,en:'RANGER',code:'A',role:'中距牵制',desc:'步枪点射，浮游炮夹击。看准失衡，用突进刺接三段剑。',hp:4300,speed:26,dash:94,drive:34,dashTime:.185,cancel:.103,dashCD:.415,turn:3.65,accel:16,boost:110,range:158,rate:.31,mag:10,reload:1.9,shot:85,vel:153,melee:[125,155,235],reach:21,cost:13,subCD:6.4,exCD:7.6,glow:0x26eaff,ui:'#69eeff',
   moves:['光束步枪','三式光剑','浮游炮阵','突进刺','聚能照射'],
@@ -44,11 +51,11 @@ export const arenas=[
 
 units.push({
  name:'凶鸟30th',en:'HUCKEBEIN 30th',code:'G',pt30:true,role:'重力突袭',hp:4010,stability:235,breakTime:.47,strainDecay:106,
- desc:'轮刃折返，双枪夹击。格挡时释放必杀可切换超限斩。',
+ desc:'双必杀独立蓄能。远程黑洞炮压制，32 米内用零度分子剑突击。',
  speed:31,dash:109,drive:39,dashTime:.179,cancel:.095,dashCD:.404,turn:4.18,accel:19,boost:118,
  range:169,rate:.33,mag:9,reload:1.85,shot:95,vel:201,melee:[119,161,222],reach:22,cost:14,subCD:6.1,exCD:8.2,glow:0x5cdbff,ui:'#87d9ff',
  moves:['光子步枪','光束剑','跃斩轮刃','双管重力步枪','全功率黑洞加农炮','零度分子剑·超限轰击'],
- tips:['粉紫光束瞬发，沿瞄准方向命中，受掩体阻挡。','22 米内推进。点按一刀，按住循环三连斩。','左右各三片组成双环，交叉切割三轮，飞行中仍可自由攻击。','双枪交替射击，双轮侧切，最后双枪并拢齐射。','导弹压制后双手接住背部主炮，与两门肩炮齐射，重力场将附近目标拉向中心，再坍缩爆炸。','按住格挡再按必杀。32 米内双枪开路，轮刃配合双剑，最后巨剑穿斩。两种必杀共用能量。'],stats:[9,9,7,10]
+ tips:['粉紫光束瞬发，沿瞄准方向命中，受掩体阻挡。','22 米内推进。点按一刀，按住循环三连斩。','左右各三片组成双环，交叉切割三轮，飞行中仍可自由攻击。','双枪交替射击，双轮侧切，最后双枪并拢齐射。','导弹压制后双手接住背部主炮，与两门肩炮齐射，重力场将附近目标拉向中心，再坍缩爆炸。','第二必杀，独立蓄能。32 米内双枪开路，轮刃配合双剑，最后巨剑穿斩。超出距离保留能量。'],stats:[9,9,7,10]
 });
 units.push({
  ...units[0],name:'X 机甲',en:'X / VIEWFINDER',code:'X',role:'影像干扰',
