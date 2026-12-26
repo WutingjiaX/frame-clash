@@ -4,10 +4,10 @@ import {Raid,exposedTo} from '../src/raid.js';
 import {centerOf,seats} from '../src/battle.js';
 import {T,V} from '../src/common.js';
 import {RaidArt} from '../src/raidArt.js';
-import {raidMap} from '../src/raidData.js';
+import {raidMap,drawingScale} from '../src/raidData.js';
 import {Rooms} from '../server/matches.mjs';
 import {launchData,FlightTape} from '../src/flightTape.js';
-import {applyFrame} from '../src/online.js';
+import {applyFrame,smoothFrame} from '../src/online.js';
 import {replay} from '../server/verify.mjs';
 const run=(s,n)=>{for(let i=0;i<n&&!s.result;i++){s.step(1/120);s.drain()}};
 test('raid formation, shared lives, spectator and threat scaling',()=>{
@@ -64,6 +64,17 @@ test('raid rooms accept 1–4 humans, fill empty seats with CPU and roundtrip ta
     const client=new Raid({...s.cfg},8);
     const update=()=>applyFrame(client,JSON.parse(JSON.stringify(rooms.sync('p0',{code,after:0}))),1,true);
     update();assert.equal(client.player.target,client.parts[0]);assert.ok(client.pattern[0].from.isVector3);
+    const before=client.origin.clone();
+    for(let j=0;j<6;j++)rooms.step();
+    applyFrame(client,JSON.parse(JSON.stringify(rooms.sync('p0',{code,after:0}))),1,false);
+    smoothFrame(client,.025);
+    assert.ok(client.origin.distanceTo(before.lerp(s.origin,.5))<.001);
+    smoothFrame(client,.025);
+    assert.ok(client.origin.distanceTo(s.origin)<.001);
+    for(const [i,f] of client.feet.entries()){
+       assert.ok(f.p.distanceTo(s.feet[i].p)<.001);
+       assert.ok(Math.abs(f.yaw-s.feet[i].yaw)<.001)
+    }
     s.damage(s.player,s.parts[3],1e6,'bolt',centerOf(s.parts[3]));rooms.step();update();
     assert.equal(client.parts[3].dead,true);assert.equal(client.pattern.length,0)
  }
@@ -144,4 +155,70 @@ test('boss special, pilot and disc replicate through the charge, then a break in
     assert.equal(s.burstAt,21);assert.ok(s.pattern.length>0&&s.pattern.every(p=>p.part!==3));
     art.destroy()
  }
+});
+test('raid bosses advance while firing, brace for their special and can still walk after a waist break',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss,blue:1,diff:1},8);s.cd=0;
+    const start=s.origin.clone();run(s,480);
+    assert.ok(start.z-s.origin.z>(boss?20:28)&&Math.abs(s.origin.x)>4);
+    run(s,50);assert.ok(s.burstAt!=null);
+    const brace=s.origin.clone();
+    run(s,245);assert.ok(s.origin.equals(brace));
+    run(s,180);assert.ok(s.origin.distanceTo(brace)>3);
+    const hit=s.origin.clone();
+    s.damage(s.player,s.parts[4],1e6,'bolt',centerOf(s.parts[4]));
+    run(s,310);assert.ok(s.origin.equals(hit));
+    run(s,240);assert.ok(s.origin.distanceTo(hit)>3);
+    assert.ok(s.walk.v.length()<s.spec.speed*.65)
+ }
+});
+test('raid bosses retreat from a close pilot, turn gradually and keep clear of cover',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss,blue:1},8);s.cd=0;s.next=Infinity;
+    s.player.p.set(0,0,-1);run(s,180);
+    assert.ok(s.origin.z>14);
+    const facing=s.heading;
+    s.player.p.set(0,0,85);run(s,60);
+    assert.ok(Math.abs(s.heading-facing)>.15&&Math.abs(s.heading-facing)<=s.spec.turnRate*.51);
+    s.player.p.set(-90,0,0);
+    for(let j=0;j<8;j++){
+       const start=s.origin.clone();
+       for(let i=0;i<240;i++){
+          run(s,1);
+          assert.equal(s.coverHit(s.origin,s.origin,s.spec.clearance).cover,null)
+       }
+       assert.ok(start.distanceTo(s.origin)>1)
+    }
+ }
+});
+test('raid leg joints track stationary soles and alternating lifts through an interrupted stride',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss,blue:1,diff:1},8);s.cd=0;
+    const art=new RaidArt(new T.Scene(),s);
+    const steps=[],height=(s.spec.floor-s.spec.ankle[1])*drawingScale*s.spec.scale;
+    for(let j=0;j<650;j++){
+       const prev=s.feet.map(f=>f.p.clone());
+       s.step(1/120,{});steps.push(...s.drain().filter(e=>e.type==='raidStep'));art.update(s);
+       assert.ok(s.feet.some((f,i)=>!f.p.y&&f.p.equals(prev[i])));
+       for(const [i,f] of s.feet.entries()){
+          assert.ok(f.p.y>=0&&f.p.distanceTo(prev[i])<.45);
+          const ankle=art.rig.legs[i].ankle.getWorldPosition(V());
+          assert.ok(ankle.distanceTo(f.p.clone().add(V(0,height,0)))<1e-5)
+       }
+    }
+    assert.ok(steps.length>=6);
+    art.destroy()
+ }
+});
+test('a walking emitter follows its arm but its telegraph does not chase a dodging pilot',()=>{
+ const s=new Raid({boss:0,blue:1},8);s.cd=0;
+ run(s,65);
+ const q=s.pattern.find(q=>q.part===1&&Math.abs(q.aim.x)<1);
+ const from=q.from.clone(),aim=q.aim.clone();
+ s.player.p.x=20;run(s,44);
+ assert.ok(q.from.distanceTo(from)>1);
+ assert.ok(q.from.distanceTo(s.socket(q.mount,q.part))<1e-5);
+ assert.ok(q.aim.equals(aim)&&exposedTo(q,aim)&&!exposedTo(q,centerOf(s.player)));
+ run(s,36);assert.ok(q.done);
+ const fired=q.from.clone();run(s,10);assert.ok(q.from.equals(fired))
 });

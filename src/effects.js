@@ -506,6 +506,14 @@ export class FX{
         }
         break
      }
+     case 'raidStep':{
+        for(let i=0;i<9;i++){
+           const dir=V(Math.sin(i*2.4),0,Math.cos(i*2.4));
+           const dust=pos.clone().addScaledVector(dir,2.5);
+           this.chunk(dust,dir.multiplyScalar(rand(4,9)).setY(rand(1,3)),0x98a4b9,rand(1.4,2.8),rand(.28,.5),'smoke',-.1)
+        }
+        break
+     }
      case 'landing':case 'launch':{
         this.ring(pos.clone().add(V(0,.17,0)),5.5*(type==="landing"?a.landPower:1),0xadbdcd,.43);
         if(a.deck>=0&&type==='landing'){

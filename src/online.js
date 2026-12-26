@@ -85,7 +85,17 @@ export function applyFrame(sim,packet,selfKey,first){
  }
  sim.player=actors[selfKey-1];sim.reserves=team?[...state.reserves].reverse():state.reserves;
  for(const key of ['t','timeLeft','cd','halt'])sim[key]=state[key];
- if(sim.raid)sim.readRaid(unpack(state.raid,actors));
+ if(sim.raid){
+    const {origin,heading,feet}=sim;
+    sim.readRaid(unpack(state.raid,actors));
+    sim.raidTravel=null;
+    if(!first&&!sim.halt&&!packet.result&&origin.distanceTo(sim.origin)<3){
+       // Interpolate the body and both foot anchors as a unit. Warnings
+       // and damage stay on the latest authoritative frame.
+       sim.raidTravel={origin:sim.origin,heading:sim.heading,feet:sim.feet,left:.05};
+       Object.assign(sim,{origin,heading,feet});sim.place()
+    }
+ }
  for(const key of ['shots','drones','zones'])sim[key]=unpack(state[key],actors);
  state.cover.forEach((alive,index)=>{sim.cover[index].alive=alive});
  if(sim.fleet){
@@ -98,6 +108,17 @@ export function applyFrame(sim,packet,selfKey,first){
 }
 export function smoothFrame(sim,dt){
  if(sim.fleet&&!sim.halt)sim.fleet.interpolate(dt);
+ const raid=sim.raidTravel;
+ if(raid){
+    const u=Math.min(1,dt/raid.left);
+    sim.origin.lerp(raid.origin,u);sim.heading=angleLerp(sim.heading,raid.heading,u);
+    for(const [i,foot] of sim.feet.entries()){
+       foot.p.lerp(raid.feet[i].p,u);
+       foot.yaw=angleLerp(foot.yaw,raid.feet[i].yaw,u)
+    }
+    sim.place();
+    raid.left-=dt;if(u===1)sim.raidTravel=null
+ }
  const weight=1-Math.exp(-dt*38);
  for(const actor of sim.actors)if(actor.netPos){
    const travel=actor.travel;

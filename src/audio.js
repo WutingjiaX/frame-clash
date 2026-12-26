@@ -277,6 +277,9 @@ export class Sound{
            tone('noise',617,3450,.148,.22,.058);tone('noise',2257,163,.21,.28,.144);bass(.47,.088)
         }
         break;
+      case 'raidStep':
+        tone('noise',960,126,.18,.24);tone('triangle',e.heavy?112:137,43,.25,.21,.025);
+        bass(e.heavy?1.08:.84,.016);break;
       case 'landing':
         bass(1.27*e.a.landPower);spark(1092,1.47*e.a.landPower);tone('noise',2618,116,.18,.34,.027);break;
       case 'brake':tone('noise',1244,240,.23,.29);break;

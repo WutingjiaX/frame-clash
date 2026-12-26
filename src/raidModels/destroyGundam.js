@@ -119,7 +119,7 @@ function knee(g,left){
  plate(scarlet,[[91,859],[105,844],[173,816],[194,851],[109,887]],87,37,2);
  plate(onyx,[[97,813],[135,750],[172,811],[106,842]],84,41,1.2);
  s.finish();
- ankle(hinge(g,'ankle',[left?-156:156,880,5]),left)
+ ankle(hinge(g,'ankle',[left?-spec.ankle[0]:spec.ankle[0],spec.ankle[1],spec.ankle[2]]),left)
 }
 function ankle(g,left){
  const s=surface(g,left),{rod,box,loft,plate,line}=s;

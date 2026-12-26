@@ -1,13 +1,46 @@
-import {T,UP,group,PI,clamp} from './common.js';
+import {T,V,UP,group,PI,clamp} from './common.js';
 import {drawingScale,discPose,discPivot,chargeTime,shoulderBend,elbowBend} from './raidData.js';
 import {psycho} from './raidModels/psycho.js';
 import {destroyGundam} from './raidModels/destroyGundam.js';
+
+// Solve in the hip parent's frame. Preserve the
+// reference knee's sideways cant, bringing the knee forward on the lift.
+function legSolver({hip,knee,ankle}){
+ const thigh=knee.position.clone(),shin=ankle.position.clone();
+ const a=thigh.length(),b=shin.length(),axis=thigh.clone().add(shin);
+ axis.normalize();
+ const rest=thigh.clone().addScaledVector(axis,-thigh.dot(axis));
+ const upperAxis=thigh.normalize(),lowerAxis=shin.clone().normalize();
+ const upper=V(),lower=V(),target=V(),pole=V(),rot=new T.Quaternion();
+ const height=hip.parent.userData.at[1]-ankle.userData.at[1];
+ return (foot,heading,scale,dip)=>{
+    target.copy(foot.p);target.y+=height*scale;
+    hip.parent.worldToLocal(target).sub(hip.position);
+    // Ease into the ankle piston's extension before the knee locks.
+    const load=foot.p.y+dip;
+    const band=clamp(load*20,0,7),length=target.length(),excess=length-a-b;
+    const extension=excess>=band?excess:excess<=-band?0:(excess+band)**2/(4*band);
+    const reach=b+extension,d=Math.max(length,Math.abs(reach-a)+.01);
+    axis.copy(target).divideScalar(length||1);
+    const along=(a*a+d*d-reach*reach)/(2*d);
+    pole.copy(rest);pole.z+=load*42;
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    upper.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+    lower.subVectors(target,upper);
+    hip.quaternion.setFromUnitVectors(upperAxis,upper.normalize());
+    rot.setFromUnitVectors(lowerAxis,lower.normalize());
+    knee.quaternion.copy(hip.quaternion).invert().multiply(rot);
+    ankle.quaternion.copy(rot).invert();ankle.rotateY(foot.yaw-heading);
+    ankle.position.copy(shin).multiplyScalar(reach/b)
+ }
+}
 
 export class RaidArt {
  constructor(scene,sim){
     this.root=group(scene);this.body=group(this.root);this.body.scale.setScalar(sim.spec.scale*drawingScale);
     this.rig=(sim.cfg.boss?destroyGundam:psycho)(this.body);
     this.parts=this.rig.parts;
+    this.solveLeg=this.rig.legs.map(legSolver);
     // Soft contact under the two soles even on the low shadow preset.
     const patch=new T.RingGeometry(.01,1,32,6).rotateX(-PI/2);
     const positions=patch.attributes.position,rgba=[];
@@ -62,14 +95,12 @@ export class RaidArt {
           this.rig.elbows[i-1].rotation.x=elbowBend*pitch
        }
     });
-    this.rig.legs.forEach(({hip,knee,ankle},i)=>{
-       const step=Math.sin(sim.walkTime*1.8)*(i?1:-1)*(1-u);
-       const bend=Math.max(0,step)*.19;
-       hip.rotation.x=-.078*step-.6*bend;
-       knee.rotation.x=bend;
-       ankle.rotation.x=-hip.rotation.x-bend;
+    this.rig.legs.forEach(({ankle},i)=>{
+       const foot=sim.feet[i];
+       if(t>0)this.solveLeg[i](foot,heading,this.body.scale.y,-origin.y);
        const shadow=this.feet[i];
-       shadow.visible=this.body.visible;shadow.rotation.y=heading;
+       shadow.visible=this.body.visible;shadow.rotation.y=foot.yaw;
+       shadow.material.opacity=1-foot.p.y*.3;
        shadow.position.copy(ankle.localToWorld(this.tmp.position.set(0,0,55)));shadow.position.y=.06
     });
     this.rig.mask.rotation.x=(t<stagger?.23:.055)+.07*u;
@@ -84,7 +115,6 @@ export class RaidArt {
     }
     for(const batch of this.batches)batch.count=0;
     const centerOfRack=sim.socket(sim.spec.sockets[3],3);
-    const hands=siege?null:[null,sim.socket([-179,354,80],1),sim.socket([179,354,80],2)];
     for(const q of pattern){
        const age=t-q.fire,u=clamp((t-q.start)/(q.fire-q.start),0,1),live=age>=0;
        const color=siege?0xff392c:0xff4ba9;
@@ -113,11 +143,10 @@ export class RaidArt {
           this.draw(this.flare,q.from,null,glow*.52,glow*1.85,0xfff3b5)
        }
        const r=live?q.width*Math.max(.03,1-age*2.84):.042+.032*u;
-       const start=!siege&&q.kind==='beam'&&!live&&hands[q.part]?hands[q.part]:q.from;
-       this.line(start,q.to,r,live?color:0xfa4027);
+       this.line(q.from,q.to,r,live?color:0xfa4027);
        if(live)this.line(q.from,q.to,r*.38,0xfff5d8);
        const s=live?r*2.6:u*(q.kind==='lance'?1.38:.84);
-       this.draw(this.flare,start,null,s,s,live?0xffffff:color)
+       this.draw(this.flare,q.from,null,s,s,live?0xffffff:color)
     }
     for(const b of this.batches){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
  }

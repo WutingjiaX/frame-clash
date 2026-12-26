@@ -52,6 +52,12 @@ try{
  await host.keyboard.down('j');await peer.keyboard.press('z');
  const packet=await sync(peer,s=>s.t>2&&s.raid.pattern.length>0);
  assert.equal(packet.state.actors[1].target.$port,2);
+ // CPU pilots can rush ahead and cause flanking or retreat.
+ const [x,,z]=start.state.raid.origin.$v,[u,,v]=packet.state.raid.origin.$v;
+ console.log('raid travel',start.state.t,x,z,packet.state.t,u,v);
+ assert.ok(Math.hypot(x-u,z-v)>4);
+ assert.equal(packet.state.raid.feet.length,2);
+ assert.ok(packet.state.raid.feet.every(f=>f.p.$v.every(Number.isFinite)&&Number.isFinite(f.yaw)));
  assert.ok(packet.state.raid.hp[0]<start.state.raid.hp[0]);
  await host.keyboard.up('j');
  const boss=raidBosses[1],pilotName=boss.pilots[packet.state.raid.pilotIndex];

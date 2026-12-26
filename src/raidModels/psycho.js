@@ -190,7 +190,7 @@ function knee(g,mirror){
  rod(gold,[182,660,44],[191,660,44],5);
  line(purple,[[156,572,-14],[171,627,-21],[184,656,-45]],1.1);
  s.finish();
- ankle(hinge(g,'ankle',[mirror?-140:140,699,2]),mirror)
+ ankle(hinge(g,'ankle',[mirror?-spec.ankle[0]:spec.ankle[0],spec.ankle[1],spec.ankle[2]]),mirror)
 }
 function ankle(g,mirror){
  const s=surface(g,mirror),{box,loft,line}=s;
