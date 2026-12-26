@@ -1,3 +1,4 @@
+import {raidHUD} from './raidHUD.js';
 import {formatSize,sizes} from './formation.js';
 import {follow,downLimit,linkDuration} from './links.js';
 import {awakenings} from './awakening.js';
@@ -203,7 +204,7 @@ export class HUD{
        this.rect(cw+s*103,21,s*104,2,'#d2e6ff56');this.rect(cw+s*103,21,s*104*ratio,white);
        for(let j=0;j<3;j++)this.line(cw+s*(97+6*j),36,cw+s*(101+6*j),27,'#e7edff91',2)
     }
-    if(sim.mode===1||sim.core){
+    if(sim.mode===1||sim.core||sim.raid){
        const mates=sim.actors.filter(b=>b.team===a.team&&b!==a);
        for(const [i,mate] of mates.entries()){
           const y=h-151-40*(i+1);
@@ -280,7 +281,7 @@ export class HUD{
     }
  }
  mateOffset(sim){
-   return sim.mode===1||sim.core?40*sim.actors.filter(q=>q.team===sim.player.team&&q!==sim.player).length:0
+   return sim.mode===1||sim.core||sim.raid?40*sim.actors.filter(q=>q.team===sim.player.team&&q!==sim.player).length:0
  }
  modules(a,sim){
    if(!a.rack)return;
@@ -490,6 +491,10 @@ export class HUD{
     this.poly([x-39,y-58,x+39,y-58,x,y],'#8ae6ff1c');
     this.poly([x,y-9,x+6,y+6,x,y+3,x-6,y+6],cyan);
     const radarScale=sim.armada?r/(sim.edge+40):.54;
+    if(sim.raid){
+       const q=sim.boss.p.clone().sub(a.p),pt=V(q.dot(rr)*radarScale,-q.dot(f)*radarScale).clampLength(10,r-8);
+       this.disc(x+pt.x,y+pt.y,6,red);this.arc(x+pt.x,y+pt.y,9,white,1.5)
+    }
     if(sim.armada)shipsRadar(this,sim,f,rr,x,y,r,radarScale);
     if(sim.fleet)for(const u of sim.fleet.units){
        if(u.dead||u.ship)continue;
@@ -505,6 +510,7 @@ export class HUD{
     }
  }
  marker(a,b,sim,cam){
+    if(b.port&&sim.raid)return;
     if(b.port)return shipSight(this,a,b,sim,cam);
     const height=groundedPose(b);
     const lock=!sim.wide&&b===a.target,{x,y,behind}=this.project(centerOf(b,4.1-height*1.99),cam),d=a.p.distanceTo(b.p);
@@ -736,7 +742,7 @@ export class HUD{
     if(!cabin)this.background(a,cam);
     if(sim.result){
        this.endTime+=dt;
-       const u=smoothstep(this.endTime,0,.46),v=sim.watching&&!sim.mission||sim.result.win;
+       const u=smoothstep(this.endTime,0,.46),v=sim.watching&&!sim.mission&&!sim.raid||sim.result.win;
        this.rect(0,0,this.w,u*68,'#040b16ec');this.rect(0,this.h-68*u,this.w,u*68,'#040b16ec');
        this.text(sim.mission?v?'CLEAR':'FAILED':sim.result.draw?'DRAW':v?'FINISH':'DOWN',this.w/2,38,31,v?lime:red,'center',type,700,3);return
     }
@@ -746,6 +752,7 @@ export class HUD{
     if(sim.cd<.68)for(const b of sim.actors)if(!b.dead&&!b.retire&&a!==b&&b!==a.target)this.marker(a,b,sim,cam);
     if(sim.cd<.68&&a.target&&!a.target.dead&&!sim.odessa?.locked)this.marker(a,a.target,sim,cam);
     if(sim.watching){
+       if(sim.raid)raidHUD(this,sim,cam);
        if(sim.mission&&!sim.wide)missionHUD(this,sim,cam,cabin);
        this.mobileAlert=80/this.scale;this.mobileLine=this.h-116/this.scale;
        this.messages(sim,cam,dt);return
@@ -768,6 +775,7 @@ export class HUD{
     if(!sim.odessa?.locked&&!sim.story?.restricted)this.targeting(sim);
     this.messages(sim,cam,dt)
     }
+    if(sim.raid)raidHUD(this,sim,cam);
     this.app.ultimateView?.frame(this);
     if(!sim.cd&&!sim.watching&&!sim.story?.restricted&&!sim.entry?.solo&&!sim.odessa?.locked)this.awakening(a,cabin);
     if(sim.mission)missionHUD(this,sim,cam,cabin);

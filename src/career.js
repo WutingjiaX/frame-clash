@@ -22,12 +22,12 @@ export function rank(xp){
 const validPoints=points=>Array.isArray(points)&&points.length===skills.length&&
   skills.every((_,i)=>Number.isInteger(points[i])&&points[i]>=0&&points[i]<=maxSkill);
 export const validBuild=(points,xp)=>validPoints(points)&&total(points)<=rank(xp).budget;
-export const earnsXP=cfg=>!cfg.watch&&!cfg.previewFinish&&[0,1,4,5,6].includes(cfg.mode);
+export const earnsXP=cfg=>!cfg.watch&&!cfg.previewFinish&&[0,1,4,5,6,7].includes(cfg.mode);
 // Paid for completing the sortie, plus outcome, completed waves and difficulty.
 export const victoryXP=40;
 export const waveXP=mode=>[4,5].includes(mode)?12:0;
 export function earnings({mode,diff,online,mission},result={},firstSortie=false){
- const base=online?95:mission?100:[70,95,0,0,100,80,120][mode];
+ const base=online?95:mission?100:[70,95,0,0,100,80,120,125][mode];
  const clear=mode===5?result.cleared:mode===4?result.wave-(result.win?0:1):0;
  const stages=mission?(result.stars||0)*15:Math.min(15,Math.max(0,clear||0))*waveXP(mode);
  const bonus=result.draw?18:result.win?victoryXP:0;

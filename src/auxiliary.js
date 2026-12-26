@@ -46,7 +46,7 @@ export function feedPoint(sim,a,i){
 }
 function nearest(sim,a,p,r,excluded){
  let pick=null;
- for(const q of sim.actors){
+ for(const q of sim.raid?sim.opponents(a):sim.actors){
    if(!alive(q)||q.team===a.team||excluded.has(q))continue;
    const d=centerOf(q).distanceTo(p);
    if(d<=r&&clear(sim,p,centerOf(q))){pick=q;r=d}

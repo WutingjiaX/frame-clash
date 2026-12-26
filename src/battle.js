@@ -31,7 +31,8 @@ export const modes=[
  {name:'自由训练',tag:'TRAINING',en:'PRACTICE',desc:'目标反复重生，武装快速冷却。按 T 切换靶机行动方式。',seconds:Infinity},
  // Keep legacy tape IDs stable. New matches cannot select either slot.
  {retired:true,seconds:Infinity}, {retired:true,seconds:Infinity},
- {name:'舰队决战',tag:'ARMADA',en:'ARMADA',desc:'击沉全部 7 艘护航舰，解除旗舰无敌。破盾后可登舰引爆反应堆。旗舰存活期间机体会重新出击，超时比较旗舰剩余耐久。',seconds:300}
+ {name:'舰队决战',tag:'ARMADA',en:'ARMADA',desc:'击沉全部 7 艘护航舰，解除旗舰无敌。破盾后可登舰引爆反应堆。旗舰存活期间机体会重新出击，超时比较旗舰剩余耐久。',seconds:300},
+ {name:'讨伐战',tag:'RAID',en:'RAID',desc:'1–4 机协同作战。Z 切换部位，击破部位可打断攻击并使核心露出。限时 4 分钟。',seconds:240}
 ];
 export const difficulties=['新手','标准','精锐'],dummies=['静止','移动','反击','近战连段'];
 // Group firing modes by weapon. Several chassis share a projectile type.
@@ -139,14 +140,14 @@ function actorHit(from,to,a,r){
 }
 function active(a){return a&&!a.dead&&a.hp>0}
 // The seat order also determines the camera shortcuts and the scoreboard.
-export const watchFormats={free:'自由对战',ffa:'四机混战',training:'自由训练',fleet:'舰队决战',campaign:'战役任务'};
+export const watchFormats={free:'自由对战',ffa:'四机混战',training:'自由训练',fleet:'舰队决战',raid:'讨伐战',campaign:'战役任务'};
 export function seatInfo(format,i){
    const paired=format==='2v2'||format==='fleet',team=format==='fleet'?i%2:paired?Math.floor(i/2):i;
    const badge='ABCD'[team]+(paired?String(1+(format==='fleet'?Math.floor(i/2):i%2)):'');
    return {team,badge,tint:['#64e4ff','#ff7669','#ffcc52','#c594ff'][team]}
 }
 export function seats(format,c){
-   if(format==='free')return formation(c).map(s=>s.key);
+   if(format==='free'||format==='raid')return formation(c).map(s=>s.key);
    return format==='campaign'?['slot']:['1v1','training'].includes(format)?['slot','enemy']:format==='2v2'?['slot','ally','enemy','other']:['slot','enemy','ally','other']
 }
 export class Battle{
@@ -159,7 +160,7 @@ export class Battle{
        if(cfg.watch==='1v1')cfg.watch='free'
     }
     this.watching=!cfg.online&&(Object.hasOwn(watchFormats,cfg.watch)||cfg.watch==='2v2');
-    if(this.watching)cfg.mode=cfg.watch==='free'?(cfg.blue>1||cfg.red>1?1:0):({'2v2':1,training:3,fleet:6})[cfg.watch]||0;
+    if(this.watching)cfg.mode=cfg.watch==='free'?(cfg.blue>1||cfg.red>1?1:0):({'2v2':1,training:3,fleet:6,raid:7})[cfg.watch]||0;
     this.mode=this.cfg.mode;this.training=this.mode===3;
     this.reset(seed)
  }
@@ -300,7 +301,7 @@ export class Battle{
           if(a.respawn>0&&(a.respawn-=dt)<=0)this.respawn(a);
           continue
        }
-       let cmd=pilots?(pilots[a.key]||(this.armada&&!a.isPlayer?null:{})):a.isPlayer?input:null;
+       let cmd=pilots?(pilots[a.key]||((this.armada||this.raid)&&!a.isPlayer?null:{})):a.isPlayer?input:null;
        if(a.hitStop>0){
           // Freeze in deck coordinates. The support keeps moving even while
           // a blade and its target share a contact pause.
@@ -321,7 +322,8 @@ export class Battle{
           cmd={...cmd,...a.contactInput};a.contactInput=null
        }
        if(a.isPlayer&&cmd.lock&&!supporting(a))this.findTarget(a,true);
-       if(cmd.part&&!a.target?.port&&!supporting(a))cycleSight(a);
+       if(cmd.part&&this.raid&&!cmd.lock&&!supporting(a))this.findTarget(a,true);
+       else if(cmd.part&&!a.target?.port&&!supporting(a))cycleSight(a);
        if(a.rack)tickRack(this,a,cmd,dt);
        if(!a.dead)this.updateActor(a,cmd,dt)
     }
@@ -1098,7 +1100,7 @@ export class Battle{
        if(this.fleet&&u>=start&&!h.swept){
           const at=centerOf(a);this.fleet.sweep(this,a,at,at.clone().addScaledVector(forward(a.yaw),8),4.5);h.swept=true
        }
-       const targets=this.armada?this.opponents(a):this.actors;
+       const targets=(this.armada||this.raid)?this.opponents(a):this.actors;
        const path=prepareStrike(a,h,targets);
        // Use the same swept blade samples as actor contact. A single cut can
        // damage one exposed breakable surface, never a scripted objective.

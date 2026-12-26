@@ -13,6 +13,7 @@ import {FlightTape,launchData} from '../src/flightTape.js';
 import {Battle,centerOf} from '../src/battle.js';
 import {Invasion} from '../src/invasion.js';
 import {RogueBattle} from '../src/rogue.js';
+import {Raid} from '../src/raid.js';
 import {Armada} from '../src/armada.js';
 import {units} from '../src/common.js';
 import {tickRack} from '../src/auxiliary.js';
@@ -33,13 +34,13 @@ test('XP rolls over, including multiple levels. A full career keeps counting XP 
  const b=credit(a.profile,'rogue',{mode:5,diff:2},{win:true,cleared:12},2);
  assert.equal(b.receipt.levels,2);assert.equal(b.profile.battles,2);
  assert.ok(earnings({mode:0,online:true},{win:false}).xp>0);
- for(const mode of [0,1,4,5,6])for(const diff of [0,1,2]){
+ for(const mode of [0,1,4,5,6,7])for(const diff of [0,1,2]){
     const cfg={mode,diff},preview=earnings(cfg,{},true);
     assert.ok(preview.xp>=100);
     assert.equal(credit(fresh(),'start',cfg,{win:false,wave:1,cleared:0}).receipt.xp,preview.xp)
  }
- for(const mode of [0,1,4,5,6])assert.equal(earnsXP({mode}),true);
- for(const cfg of [{mode:2},{mode:3},{mode:0,previewFinish:true},{mode:1,watch:'2v2'},{mode:7}])assert.equal(earnsXP(cfg),false)
+ for(const mode of [0,1,4,5,6,7])assert.equal(earnsXP({mode}),true);
+ for(const cfg of [{mode:2},{mode:3},{mode:0,previewFinish:true},{mode:1,watch:'2v2'},{mode:7,watch:'raid'},{mode:8}])assert.equal(earnsXP(cfg),false)
 });
 function strike(kind,attacker,defender,fair=false){
  const sim=new Battle({online:true,fair,diff:1,ratings:[attacker,defender]},7);
@@ -96,8 +97,8 @@ test('AI transfer, next rogue wave, respawn and hull damage preserve the correct
 // Seed 27 uses only the seven released chassis across the first nine waves
 // on both the public roster and the expanded preview roster.
 const run=(mode,ratings=[blank],seed=mode===5?27:45)=>{
- const Game=mode===4?Invasion:mode===5?RogueBattle:mode===6?Armada:Battle;
- const sim=new Game({mode,slot:3,enemy:1,diff:0,map:2,kits:['AJM','000','000','000'],ratings},seed);
+ const Game=mode===4?Invasion:mode===5?RogueBattle:mode===6?Armada:mode===7?Raid:Battle;
+ const sim=new Game({mode,slot:3,enemy:1,diff:0,map:2,...(mode===7?{blue:4}:{}),kits:['AJM','000','000','000'],ratings},seed);
  sim.cd=0;
  const tape=new FlightTape(),data=launchData(sim);
  for(let t=0;!sim.result&&t<85000;t++){
@@ -114,7 +115,7 @@ const run=(mode,ratings=[blank],seed=mode===5?27:45)=>{
  assert.ok(sim.result,'match did not finish');
  return {data,rows:tape.rows,result:sim.result}
 };
-for(const mode of [0,1,4,5,6])test('verified command playback gives the same result in mode '+mode,()=>{
+for(const mode of [0,1,4,5,6,7])test('verified command playback gives the same result in mode '+mode,()=>{
  const {data,rows,result}=run(mode,[full]),verified=replay({...data,ratings:[full]},rows);
  assert.ok(duration(rows)>0);assert.equal(verified?.win,result.win);assert.equal(verified?.cleared,result.cleared);
  assert.equal(verified.wave,result.wave)

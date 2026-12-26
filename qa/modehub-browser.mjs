@@ -14,7 +14,7 @@ try{
  await p.goto(path);await p.waitForFunction(()=>window.game&&!game.restoring);
  assert.equal(await p.evaluate(()=>game.cfg.mode),0);
  await capture('home');await click('match:mode');await capture('menu');
- assert.equal(await p.locator('.hub-nav button').count(),6);
+ assert.equal(await p.locator('.hub-nav button').count(),7);
  assert.doesNotMatch(await p.innerText('.sortie-hub'),/生存|单机决斗|双机协同/);
  const checkLayout=async()=>{for(const [width,height] of [[1024,640],[1280,720],[1920,1080],[1366,768],[1440,900]]){
    await p.setViewportSize({width,height});
@@ -33,7 +33,12 @@ try{
  assert.deepEqual(await p.evaluate(()=>game.sim.actors.map(a=>a.team)),[0,1,1,1]);
  await p.evaluate(()=>game.home());await click('match:mode');await click('config:mode:3');await capture('practice');
  await click('config:mode:6');await capture('fleet');
- await click('watch');await click('watchSize:blue:3');await click('watchSize:red:4');await click('shuffle');await capture('watch');await checkLayout();
+ await click('config:mode:7');await click('config:blue:4');await click('config:boss:1');await capture('raid');await checkLayout();
+ assert.equal(await p.locator('.hub-seat').count(),4);
+ await click('watch');await click('watch:raid');await click('watchSize:blue:4');await click('watchSize:boss:0');
+ await click('playWatch');await p.waitForFunction(()=>game.sim?.raid&&game.sim.watching);
+ assert.ok(await p.evaluate(()=>game.sim.bots.length===4&&game.sim.parts.length===5));
+ await click('lineup');await click('watch:free');await click('watchSize:blue:3');await click('watchSize:red:4');await click('shuffle');await capture('watch');await checkLayout();
  await click('playWatch');await p.waitForFunction(()=>game.sim?.watching);await p.keyboard.press('7');await capture('cast');
  assert.ok(await p.evaluate(()=>game.sim.bots.length===7&&game.sim.player===game.sim.actors[6]));
  await click('lineup');await click('watch:ffa');await click('watch:campaign');await click('watch:training');await click('watch:fleet');await click('campaign');await p.waitForSelector('.op-panel');

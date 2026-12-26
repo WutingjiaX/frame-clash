@@ -1,3 +1,4 @@
+import {RAID,raidSpec,raidBosses,raidMap} from './raidData.js';
 import {units,arenas} from './common.js';
 import {modes,difficulties,watchFormats} from './battle.js';
 import {operations,campaignOf} from './campaigns.js';
@@ -9,6 +10,7 @@ const routes=[
  ['config:mode:0','自由对战','VERSUS','cross'],
  ['config:mode:3','自由训练','TRAINING','target'],
  ['config:mode:6','舰队决战','ARMADA','arena'],
+ ['config:mode:7','讨伐战','RAID','target'],
  ['campaign','战役模式','CAMPAIGN','pin'],
  ['watch','电子斗蛐蛐','CPU × CPU','play'],
  ['online','联机对战','ONLINE','controls']
@@ -37,7 +39,11 @@ function teams(ui,c,watch,group,training){
  };
  const team=(side,i)=>{
    const seats=group.filter(a=>a.team===i);
-   const changeable=watch?c.watch==='free':c.mode<2;
+   if(i&&c.mode===RAID){
+     const spec=raidSpec(c);
+     return `<aside class="raid-brief" style="--flare:${spec.color}"><b>${spec.name}　/　${spec.code}</b><p>${spec.skills.slice(0,3).join(' · ')}</p><p>${spec.tactic}</p><small>${arenas[raidMap].name}　·　共享增援 ${sizes(c).blue} 次　·　04:00</small></aside>`
+   }
+   const changeable=c.mode===RAID||(watch?c.watch==='free':c.mode<2);
    const name=watch?(i?'红队':'蓝队'):i?(training?'训练目标':'敌方'):'我方';
    const keys=changeable?counts.map(n=>btn((watch?'watchSize':'config')+':'+side+':'+n,n,n===seats.length)).join(''):'';
    const more=changeable&&seats.length<teamLimit?btn((watch?'watchSize':'config')+':'+side+':'+(seats.length+1),icon('add')+'添加'+(watch?name+'机体':i?'敌机':'僚机'),false,'hub-add'):'';
@@ -58,11 +64,12 @@ export function modeHub(ui,watch=false){
  const heading=watch?'电子斗蛐蛐':modes[c.mode].name;
  const desc=watch?'全员由电脑驾驶，观战不获得经验。':modes[c.mode].desc;
  const tabs=watch?`<div class="hub-tabs">${Object.entries(watchFormats).map(([k,name])=>btn('watch:'+k,name,c.watch===k)).join('')}</div>`:'';
- const map=fleet?`<div class="hub-orbit"><b>星海会战　 /　轨道战区</b><span>2 艘旗舰　14 艘护航舰　72 架量产机</span></div>`:
+ const raid=c.mode===RAID;
+ const map=raid?`<div class="raid-list">${raidBosses.map((b,i)=>btn((watch?'watchSize:boss:':'config:boss:')+i,`<small>0${i+1}</small> <b>${b.name}</b> <span>${i?'区域轰炸':'多向折射'}</span>`,b===raidSpec(c))).join('')}</div>`:fleet?`<div class="hub-orbit"><b>星海会战　 /　轨道战区</b><span>2 艘旗舰　14 艘护航舰　72 架量产机</span></div>`:
     campaign?select('operation','战役任务',operations.map(m=>campaignOf(m.id).name+' / '+m.name),c.operation,true):maps(c,watch);
  const group=formation(c);
  const special=campaign||ffa;
- const size=free?formatSize(sizes(c)):fleet?'2v2':ffa?'FFA':training?'TRAINING':'';
+ const size=raid?sizes(c).blue+' 机':free?formatSize(sizes(c)):fleet?'2v2':ffa?'FFA':training?'TRAINING':'';
  const options=special?`<div class="hub-special">${(campaign?['slot']:['slot','enemy','ally','other']).map((key,i)=>{
     const tag='ABCD'[i];
     return `<div class="hub-seat"><b>${tag}</b>${icon(c[key],'silhouette')}${select(key,tag+' 机体',units.map((_,j)=>ui.name(j)),c[key],true)}${select('fit_'+key,tag+' 配装',ui.app.loadout.choices(c[key]).map(o=>o.label),c['fit_'+key]||0,true)}</div>`
@@ -70,7 +77,7 @@ export function modeHub(ui,watch=false){
  const reward=!watch&&earnsXP(c)?earnings(c,{},ui.app.pilots.profile.battles===0):null;
  const xp=watch?'观战不计经验':reward?'完成 +'+reward.xp+' EXP'+(reward.first?'（含首战）':'')+'　胜利再加 '+victoryXP:'训练不计经验';
  const body=`<div class="hub-intro${!watch&&Math.max(...Object.values(sizes(c)))<=2?' relaxed':''}"><h2>${heading}</h2><b>${size}</b><span>${desc}</span></div>${tabs}
-    <div class="hub-line">${indexLabel('01',campaign?'战役任务':'战场')}${!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
+    <div class="hub-line">${indexLabel('01',raid?'讨伐目标':campaign?'战役任务':'战场')}${!raid&&!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
     <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'四机混战':'出击编成')}
       ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
       ${watch&&free&&c.mode===1?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}

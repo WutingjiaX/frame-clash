@@ -5,6 +5,7 @@ import {afterAction,debriefButtons,debrief} from './campaignUI.js';
 import {missionNo,campaignOf} from './campaigns.js';
 import {units,arenas} from './common.js';
 import {drawWorkshop} from './workshop.js';
+import {RAID,raidSpec,raidMap} from './raidData.js';
 import {ARMADA} from './armada.js';
 import {modes,difficulties} from './battle.js';
 import {loadoutMoves,auxiliaryMoves} from './showcase.js';
@@ -105,8 +106,8 @@ export class UI{
       <div class="orbit">${icon('rotate')}拖动旋转<i></i>${icon('mouse')}滚轮缩放</div>
       <div class="stage-config">
         ${row('模式选择',c.mode<2?formatSize(sizes(c)):modes[c.mode].tag,modes[c.mode].name,'target','mode')}
-        ${row('战场','',c.mode===ARMADA?'轨道战区':arenas[c.map].name,'pin','map')}
-        ${row(c.mode===3?'训练目标':'出击编成',c.mode===3?'':difficulties[c.diff],c.mode===1||c.mode===ARMADA?'我方 '+sizes(c).blue+'　敌方 '+sizes(c).red:esc(this.name(c.enemy)),'level','enemy')}
+        ${row(c.mode===RAID?'讨伐目标':'战场','',c.mode===RAID?raidSpec(c).name:c.mode===ARMADA?'轨道战区':arenas[c.map].name,'pin','map')}
+        ${row(c.mode===3?'训练目标':'出击编成',c.mode===3?'':difficulties[c.diff],c.mode===RAID?sizes(c).blue+' 机协同':c.mode===1||c.mode===ARMADA?'我方 '+sizes(c).blue+'　敌方 '+sizes(c).red:esc(this.name(c.enemy)),'level','enemy')}
         ${button('start',`<span>出击</span><small>ENTER ${icon('enter')}</small><b>❯❯</b>`,'deploy')}
       </div>
     `;
@@ -220,7 +221,7 @@ export class UI{
     }
     this.modal='pause';this.layer.className='modal';
     this.layer.innerHTML=`<div class="scrim"></div><div class="panel pause"><div class="panel-head"><h3>战斗暂停</h3><span>PAUSE</span></div>
-     <p>${modes[this.cfg.mode].name}　 /　 ${this.cfg.mode===ARMADA?'轨道战区':arenas[this.cfg.map].name}　 /　 ${difficulties[this.cfg.diff]}</p>
+     <p>${modes[this.cfg.mode].name}　 /　 ${this.cfg.mode===RAID?arenas[raidMap].name:this.cfg.mode===ARMADA?'轨道战区':arenas[this.cfg.map].name}　 /　 ${difficulties[this.cfg.diff]}</p>
      <div class="vlist">${button('resume','继续战斗'+key('ESC'),'accent')}${button('help','操作指南'+icon('controls'))}${button('settings','系统选项'+icon('settings'))}${button('restart','重新开始'+icon('rotate'))}${button('hangar','返回机库'+icon('cube'))}</div></div>`
  }
  finishPreview(){
@@ -230,7 +231,7 @@ export class UI{
  }
  results(r){
     const m=this.app.sim.mission,summary=m&&debrief(this.app.sim,this.app.pilots.profile);
-    const c=this.app.sim.cfg,team=(c.mode===1||c.mode===ARMADA)&&!c.online;
+    const c=this.app.sim.cfg,team=(c.mode===1||c.mode===ARMADA||c.mode===RAID)&&!c.online;
     const rows=(r.weapons||[]).map(({unit,name,damage})=>{
        const share=r.damage?100*damage/r.damage:0;
        const source=team?'<small>'+(unit?'僚机 '+unit:'主机')+'</small>':'';
@@ -244,6 +245,7 @@ export class UI{
      <div class="result-title"><div class="winner">${r.draw?'DRAW':r.win?'VICTORY':'DEFEAT'}</div>
      <h3>${m?summary.title:r.draw?'平局':r.win?'作战胜利':r.timeout?'时间耗尽':'作战失败'}</h3></div>${c.online?`<p>${esc(r.reason)}</p>`:''}
      ${m?afterAction(this.app.sim,summary):''}
+     ${c.mode===RAID?`<p class="armada-report">${raidSpec(c).name}　部位摧毁 ${r.fractures}/4　剩余耐久 ${r.bossHP}</p>`:''}
      ${r.armada?`<p class="armada-report">个人战绩　对舰输出 ${r.armada.shipDamage.toLocaleString('en-US')}　击沉 ${r.armada.sunk}　瘫痪设备 ${r.armada.disabled}　引爆反应堆 ${r.armada.breaches}　击落量产机 ${r.armada.escorts}　破坏部位 ${r.armada.fractures}</p>`:''}
      <div class="scores">${[[team?'全队击破':'击破',r.kills],[team?'全队伤害':'造成伤害',r.damage],['最高连击',r.combo],['射击命中',r.accuracy+'%'],['战斗用时',fmtTime(r.t)]].map(([n,v])=>`<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
      <div id="pilot-receipt" aria-live="polite">${this.app.pilots.report(this.app.sim)}</div>

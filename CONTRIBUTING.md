@@ -17,6 +17,7 @@
 | 驾驶员、成长和结算 | `src/career.js`、`src/pilotHub.js`、`server/pilots.mjs` | `node --test qa/pilots.test.mjs` |
 | 联机同步 | `src/online.js`、`server/matches.mjs`、`server/verify.mjs` | `npm run test:online-browser` |
 | 武装与挂点 | `src/modules.js`、`src/auxiliary.js`、`src/moduleRig.js` | `node --test qa/modules.test.mjs` |
+| 讨伐战 | `src/raid.js`、`src/raidData.js`、`src/raidArt.js`、`src/raidHUD.js` | `node --test qa/raid.test.mjs`，构建后可跑 `node qa/raid-online.mjs` |
 | 战役编排 | `src/campaigns.js`、`src/chronicle/` | `node --test qa/campaign.test.mjs qa/chronicle.test.mjs` |
 
 模拟逻辑同时供客户端、房间服务和战后复算使用。改动伤害、冷却、随机数或输入时，检查同一组输入能否在两端得到相同结果。浏览器专用的 DOM、音效和特效逻辑留在表现层。

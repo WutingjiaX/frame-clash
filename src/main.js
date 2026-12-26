@@ -15,6 +15,9 @@ import {Loadout} from './outfit.js';
 import {equip} from './auxiliary.js';
 import {fitModules,Pod,Mounted} from './moduleRig.js';
 import {setup,broadcast,camera,updateBoard,standings} from './spectator.js';
+import {Raid} from './raid.js';
+import {RaidArt} from './raidArt.js';
+import {RAID,raidMap} from './raidData.js';
 import {Armada,ARMADA} from './armada.js';
 import {Optics} from './optics.js';
 import {T,V,PI,TAU,units,MARK42,XFRAME,lerp,damp,sat,clamp} from './common.js';
@@ -44,7 +47,7 @@ import {Sound} from './audio.js';
 import {Online,smoothFrame} from './online.js';
 import {Avatar,parseFiles,storeSlot,readSlot,defaults,configureTextures} from './local.js';
 const options={cutin:true,volume:54,music:30,ambience:26,zoom:1,quality:1,shake:true,cockpit:false,cabinMotion:100,damage:true,fps:false,intro:true};
-const config={...extraUnits,blue:0,red:0,fit_blue3:0,fit_blue4:0,fit_red3:0,fit_red4:0,slot:0,enemy:1,ally:2,other:0,mode:0,diff:1,map:0,fit_enemy:0,fit_ally:0,fit_other:0};
+const config={...extraUnits,boss:0,blue:0,red:0,fit_blue3:0,fit_blue4:0,fit_red3:0,fit_red4:0,slot:0,enemy:1,ally:2,other:0,mode:0,diff:1,map:0,fit_enemy:0,fit_ally:0,fit_other:0};
 const clone=v=>JSON.parse(JSON.stringify(v));
 const step=1/120;
 function load(k,def){
@@ -59,7 +62,7 @@ class Game{
  constructor(){
     const portable=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory>0&&navigator.deviceMemory<=4;
     this.s=load('options',{...options,quality:portable||navigator.hardwareConcurrency<=4?0:options.quality});this.cfg=load('config',config);
-    for(const k of Object.keys(config))this.cfg[k]=Math.round(clamp(this.cfg[k],0,k==='diff'?2:k==='mode'?modes.length-1:k==='map'?3:units.length-1));
+    for(const k of Object.keys(config))this.cfg[k]=Math.round(clamp(this.cfg[k],0,k==='boss'?1:k==='diff'?2:k==='mode'?modes.length-1:k==='map'?3:units.length-1));
     for(const k of ['volume','music','ambience'])this.s[k]=clamp(this.s[k],0,100);
     this.s.zoom=clamp(this.s.zoom,.84,1.46);this.s.quality=clamp(Math.round(this.s.quality),0,2);
     this.screen='home';this.audio=new Sound(this.s,arsenal,BattleBeds);this.portraits=new PilotCutin();this.ui=new UI(this);this.input=new Controls(this);this.hud=new HUD(this);
@@ -87,6 +90,7 @@ class Game{
     if([2,4,5].includes(this.cfg.mode))this.cfg.mode=0;
     for(const k of ['blue','red'])if(!validCount(this.cfg[k])||this.cfg.mode===0)this.cfg[k]=this.cfg.mode===1?2:1;
     if(this.cfg.mode===1&&this.cfg.blue+this.cfg.red===2)this.cfg.mode=0;
+    if(params.get('view')==='raid')Object.assign(this.cfg,{mode:RAID,boss:params.get('boss')==='1'?1:0,blue:validCount(+params.get('blue'))?+params.get('blue'):1});
     if(params.get('view')==='armada')this.cfg.mode=ARMADA;
     if(params.get('unit')?.toLowerCase()==='x')this.cfg.slot=XFRAME;
     if(params.get('view')==='xframe')Object.assign(this.cfg,{slot:XFRAME,mode:3,enemy:1,map:0});
@@ -128,7 +132,7 @@ class Game{
           const take=params.get('take');
           this.demo=new WeaponDemo(this,Number(take)-1)
        }
-       else if(['armada','damage','xframe'].includes(params.get('view'))&&this.screen==='home'&&!this.ui.modal){
+       else if(['armada','raid','damage','xframe'].includes(params.get('view'))&&this.screen==='home'&&!this.ui.modal){
           this.start();if(this.sim?.training){this.sim.player.focus=0;this.sim.cd=0}
        }
        else if(params.get('view')==='finale'&&this.screen==='home'&&!this.ui.modal)this.start(null,null,false,true);
@@ -162,7 +166,8 @@ class Game{
     r.shadowMap.enabled=q!==0;
     const max=[850000,3100000,6300000][q],ratio=Math.min(devicePixelRatio,[.85,1.65,2][q],Math.sqrt(max/(w*h)));
     r.setPixelRatio(Math.max(q?.64:.32,ratio));r.setSize(w,h,false);this.bgDirty=true;
-    this.input.padUI?.measure();this.hud.resize();this.setShadows(this.land);this.setShadows(this.lobbyLand);
+    this.input.padUI?.measure();this.hud.resize();this.setShadows(this.land);
+    this.setShadows(this.lobbyLand);
     if(this.land&&(this.screen==='result'||this.screen==='battle'&&this.ui.modal)){
        this.renderBattle(0);
        if(this.screen==='battle')this.hud.draw(this.sim,c,0)
@@ -321,10 +326,10 @@ class Game{
         }break;
       case 'match':ui.match();break;
       case 'config':{
-         if(v==='mode'&&![0,3,ARMADA].includes(+t))break;
+         if(v==='mode'&&![0,3,ARMADA,RAID].includes(+t))break;
          if((v==='blue'||v==='red')&&!validCount(+t))break;
          c[v]=+t;
-         if(v==='blue'||v==='red'||v==='mode'&&+t===0)c.mode=c.blue>1||c.red>1?1:0;
+         if(c.mode!==RAID&&(v==='blue'||v==='red'||v==='mode'&&+t===0))c.mode=c.blue>1||c.red>1?1:0;
          save('config',c);ui.match();break
       }
       case 'close':this.closeModal();break;
@@ -449,11 +454,13 @@ class Game{
        config.ratings=[Array(6).fill(0)]
     }
     const armada=watchConfig?config.watch==='fleet':config.mode===ARMADA;
+    const raid=watchConfig?config.watch==='raid':config.mode===RAID;
+    if(raid)config.map=raidMap;
     if(armada)config.map=3;
     const sector=null,map=(autoMission||sortie?.mission)?.id==='reentry'?1:armada?3:config.map;
     this.releaseBattle(!autoMission&&!sortie&&!this.sim?.mission&&this.land?.idx===map&&this.land.sector===sector);
     this.ui.toast('',0);$('toast').classList.remove('show');this.screen='battle';this.hud.reset();$('hud').hidden=false;$('backdrop').hidden=true;
-    this.optics.velocity=this.optics.shock=0;this.sim=sortie||autoMission?new Campaign(config):armada?new Armada(config):new Battle(config);
+    this.optics.velocity=this.optics.shock=0;this.sim=sortie||autoMission?new Campaign(config):raid?new Raid(config):armada?new Armada(config):new Battle(config);
     if(autoMission){
        this.sim.watching=true;this.sim.cfg.watch='campaign';this.sim.pilotFrame=0;
        Object.assign(this.sim.player,{badge:'A',tint:'#64e4ff'})
@@ -473,6 +480,7 @@ class Game{
     this.pilots.launch(this.sim);
     if(!this.land)this.land=new Terrain(this.renderer,map,false,sector,!!(this.sim.odessa||this.sim.story));
     this.setShadows(this.land);
+    if(this.sim.raid)this.raidArt=new RaidArt(this.land.scene,this.sim);
     this.fx=new FX(this.land,networkConfig?{}:this.models);this.fx.quality=this.s.quality;this.chase=new Chase(this.camera,this.s);
     if(sortie||autoMission)this.campaignArt=new CampaignArt(this.land,this.sim);
     this.acc=0;this.finishTime=0;this.lastCmd={};this.last=performance.now();
@@ -481,6 +489,7 @@ class Game{
  releaseBattle(keep=false){
     this.ultimateView?.clear();this.portraits.clear();this.evadeSlow=0;
     this.cockpit.reset();
+    this.raidArt?.destroy();this.raidArt=null;
     this.campaignArt?.destroy();this.campaignArt=null;
     this.fx?.destroy();this.fx=null;this.input.padUI=null;
     this.finale=null;this.ui.main.style.visibility='';
@@ -517,7 +526,7 @@ class Game{
        this.input.clear();this.ui.main.style.visibility='hidden';this.audio.stop();this.audio.finale('strike');
        return
     }
-    const blow=finalBlow(this.sim,events);
+    const blow=!this.sim.raid&&finalBlow(this.sim,events);
     for(const event of events){
        if(event===blow?.event){
           this.finale=new Finale(this.sim,this.fx,blow,this.s);
@@ -597,6 +606,7 @@ class Game{
        else this.chase.update(sim,this.land,dt);
        this.campaignArt?.update(this,particleDT);
        const deck=this.cockpit.active?this.cockpit:null;
+       this.raidArt?.update(sim);
        try{this.fx.update(sim,this.camera,particleDT,undefined,renderDT,deck)}
        finally{deck?.arms.restore()}
        if(!this.cockpit.active)this.chaseOcclusion();

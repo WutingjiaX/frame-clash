@@ -6,6 +6,7 @@ export const teamLimit=sides[0].length;
 export const validCount=n=>Number.isInteger(n)&&n>=1&&n<=teamLimit;
 export const formatSize=({blue,red})=>blue+'v'+red;
 export function sizes(c){
+ if(c.mode===7)return {blue:validCount(c.blue)?c.blue:1,red:0};
  const squad=c.mode===1||c.mode===6;
  const size=k=>squad?(c.mode===1&&validCount(c[k])?c[k]:2):1;
  return {blue:size('blue'),red:size('red')}
@@ -21,7 +22,7 @@ export function squadData(c){
  const {blue,red}=sizes(c);
  return {blue,red,...Object.fromEntries(formation(c).filter(s=>s.index>=2).map(({key})=>[key,c[key]]))}
 }
-export const roomLayout=room=>formation({...room,mode:room.capacity===2?0:1});
+export const roomLayout=room=>formation({...room,mode:room.raid?7:room.capacity===2?0:1});
 export function roomUnits(room,ids){
- return Object.fromEntries(roomLayout(room).map(({key},i)=>[key,ids[i]]))
+ return Object.fromEntries(roomLayout(room).map(({key},i)=>[key,ids[i]??(room.raid?[0,3,6,2][i]:undefined)]))
 }

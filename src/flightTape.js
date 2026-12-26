@@ -32,7 +32,7 @@ export const maxFrame=4*awakeBit;
 export function launchData(sim){
  const {cfg,seed}=sim;
  const {mode,slot,enemy,ally,other,map,diff,kits}=cfg;
- return {mode,slot,enemy,ally,other,map,diff,kits,seed,intro:sim.cd>0,...(mode===1?squadData(cfg):null),
+ return {mode,slot,enemy,ally,other,map,diff,kits,seed,intro:sim.cd>0,...(mode===1||mode===7?squadData(cfg):null),...(mode===7?{boss:cfg.boss}:null),
     ...(sim.mission?{mission:sim.mission.id,support:!!cfg.support}:null)}
 }
 

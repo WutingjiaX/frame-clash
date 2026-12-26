@@ -1,4 +1,5 @@
 import {isMainThread,parentPort,Worker,workerData} from 'node:worker_threads';
+import {Raid} from '../src/raid.js';
 import {Battle} from '../src/battle.js';
 import {Campaign} from '../src/campaign.js';
 import {Armada} from '../src/armada.js';
@@ -10,7 +11,7 @@ import {maxFrame,readFrame} from '../src/flightTape.js';
 // explicit commands. The simulation, never an XP or victory field, decides.
 export function replay(config,rows){
  const {mode,seed,intro}=config;
- const Match=config.mission?Campaign:mode===6?Armada:mode===5?RogueBattle:mode===4?Invasion:Battle;
+ const Match=config.mission?Campaign:mode===7?Raid:mode===6?Armada:mode===5?RogueBattle:mode===4?Invasion:Battle;
  const sim=new Match(config,seed);
  if(!intro)sim.cd=0;
  for(let i=0;i<rows.length;i+=2){

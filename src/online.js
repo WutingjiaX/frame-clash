@@ -1,3 +1,4 @@
+import {raidSpec,raidBosses,raidMap} from './raidData.js';
 import {formatSize,roomLayout,roomUnits,teamLimit} from './formation.js';
 import {returnTime} from './shoulderLauncher.js';
 import {contactPhase} from './melee.js';
@@ -6,12 +7,13 @@ import {arenas,units,V,clamp,lerp,angleLerp} from './common.js';
 import {escapeHTML as esc} from './icons.js';
 
 const button=(action,label,props='')=>`<button type="button" data-net="${action}" ${props}>${label}</button>`;
-const mode=room=>(room.armada?'舰队决战 ':'自由对战 ')+formatSize(room);
+const mode=room=>room.raid?'讨伐战 · '+raidSpec(room).name+' '+room.blue+' 机':(room.armada?'舰队决战 ':'自由对战 ')+formatSize(room);
 const counts=Array.from({length:teamLimit},(_,i)=>i+1);
 const matchOptions=counts.flatMap(blue=>counts.map(red=>{
  const size=formatSize({blue,red});
  return `<option value="${blue===red&&blue<=2?blue+red:size}" data-blue="${blue}" data-red="${red}">自由对战 ${size}</option>`
 })).join('');
+const raids=raidBosses.flatMap((b,i)=>counts.map(n=>`<option value="r${i}${n}" data-blue="${n}" data-red="0">讨伐 · ${b.name} ${n}机</option>`)).join('');
 const options=list=>list.map((item,index)=>`<option value="${index}">${item.name}</option>`).join('');
 const element=id=>document.getElementById('net-'+id);
 // A split deployment can provide a separate API origin at build time.
@@ -37,6 +39,7 @@ function unpack(value,actors){
 }
 export function applyFrame(sim,packet,selfKey,first){
  const state=packet.state,actors=sim.actors,team=state.actors[selfKey-1].team;
+ if(sim.raid){actors.ports=sim.parts;sim.readRaid(unpack(state.raid,actors))}
  if(sim.armada)actors.ports=sim.fleet.ports;
  for(const [index,fields] of state.actors.entries()){
   const actor=actors[index],old=actor.p,oldYaw=actor.yaw,wasDead=actor.dead;
@@ -160,10 +163,10 @@ export class Online{
   if(!data.name){
    content=`<p>用机库的驾驶员呼号登录。首次出击可直接注册。请使用游戏专用密码。</p><form data-network-form="login" class="net-form"><label>呼号<input id="net-name" type="text" autocomplete="username" minlength="2" maxlength="20" required></label><label>密码<input id="net-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label><div class="net-actions"><button class="accent" value="login">登录</button><button value="register">注册并登录</button></div></form>`;
   }else if(!room){
-   content=`<div class="net-line"><b>驾驶员 · ${esc(data.name)}　Lv.${app.pilots.level}</b>${button('logout','退出账号')}</div><div class="net-form"><label>机体<select id="net-unit">${options(units)}</select></label><label>战场<select id="net-map">${options(arenas)}</select></label><label>赛制<select id="net-capacity">${matchOptions}<option value="a2">舰队决战 1v1</option><option value="a4">舰队决战 2v2</option></select></label><label>驾驶员能力<select id="net-rule"><option value="rated">成长 · 50% 加成</option><option value="fair">公平 · 关闭加成</option></select></label>${button('create','创建房间','class="accent"')}</div><div class="net-mx"><label>配装方案 <select id="net-fit"></select></label><span id="net-gear"></span>${button('fitting','武装工坊')}</div><form data-network-form="join" class="net-line"><label for="net-code">房间码</label><input id="net-code" placeholder="6 位房间码" maxlength="6" required><button value="join">加入房间</button></form><h4>公开房间</h4><div id="net-rooms">${this.roomList()}</div>`;
+   content=`<div class="net-line"><b>驾驶员 · ${esc(data.name)}　Lv.${app.pilots.level}</b>${button('logout','退出账号')}</div><div class="net-form"><label>机体<select id="net-unit">${options(units)}</select></label><label>战场<select id="net-map">${options(arenas)}</select></label><label>赛制<select id="net-capacity">${matchOptions}<option value="a2">舰队决战 1v1</option><option value="a4">舰队决战 2v2</option>${raids}</select></label><label>驾驶员能力<select id="net-rule"><option value="rated">成长 · 50% 加成</option><option value="fair">公平 · 关闭加成</option></select></label>${button('create','创建房间','class="accent"')}</div><div class="net-mx"><label>配装方案 <select id="net-fit"></select></label><span id="net-gear"></span>${button('fitting','武装工坊')}</div><form data-network-form="join" class="net-line"><label for="net-code">房间码</label><input id="net-code" placeholder="6 位房间码" maxlength="6" required><button value="join">加入房间</button></form><h4>公开房间</h4><div id="net-rooms">${this.roomList()}</div>`;
   }else{
-   const self=room.members.find(m=>m.name===data.name),canStart=room.members.length===room.capacity&&room.members.every(m=>m.ready);
-   content=`<div class="net-line"><b class="room-code">${esc(room.code)}</b><span>${mode(room)} · ${arenas[room.map].name} · ${room.fair?'公平对战':'成长 50%'}</span></div><p>把房间码发给朋友，双方使用同一个服务器地址。</p><ol class="net-members">${room.members.map((m,index)=>`<li><span>${roomLayout(room)[index]?.team?'红':'蓝'}队 · ${esc(m.name)}　Lv.${m.level||1} ${m.name===room.host?'（房主）':''}</span><span>${units[m.unit].name} · ${m.ready?'已准备':'未准备'}<small>${used(cleanKit(m.kit))} 点 · ${esc(kitLabel(m.kit))}</small></span></li>`).join('')}</ol><div class="net-actions">${room.phase==='waiting'?button('ready',self.ready?'取消准备':'准备','class="accent"')+(data.name===room.host?button('start','开始对战',canStart?'':'disabled'):''):'正在进入战场…'}${button('leave','退出房间')}</div>`;
+   const self=room.members.find(m=>m.name===data.name),canStart=(room.raid||room.members.length===room.capacity)&&room.members.every(m=>m.ready);
+   content=`<div class="net-line"><b class="room-code">${esc(room.code)}</b><span>${mode(room)} · ${arenas[room.map].name} · ${room.fair?'公平对战':'成长 50%'}</span></div><p>把房间码发给朋友，一起加入作战。${room.raid?' 全员准备后即可开始，空位由 CPU 补足。':''}</p><ol class="net-members">${room.members.map((m,index)=>`<li><span>${roomLayout(room)[index]?.team?'红':'蓝'}队 · ${esc(m.name)}　Lv.${m.level||1} ${m.name===room.host?'（房主）':''}</span><span>${units[m.unit].name} · ${m.ready?'已准备':'未准备'}<small>${used(cleanKit(m.kit))} 点 · ${esc(kitLabel(m.kit))}</small></span></li>`).join('')}</ol><div class="net-actions">${room.phase==='waiting'?button('ready',self.ready?'取消准备':'准备','class="accent"')+(data.name===room.host?button('start','开始对战',canStart?'':'disabled'):''):'正在进入战场…'}${button('leave','退出房间')}</div>`;
   }
   app.ui.dialog('online',room?'作战房间':'联机大厅',room?`${room.members.length} / ${room.capacity}`:'ONLINE PVP',`<section class="net-panel">${content}<p id="net-status" role="status" aria-live="polite"></p></section>`);
   if(element('unit')){
@@ -181,10 +184,10 @@ export class Online{
   if(element('map')){
     const map=element('map'),rule=element('capacity');map.value=app.cfg.map;
     rule.onchange=()=>{
-       const armada=rule.value.startsWith('a');
-       if(armada&&!map.disabled)map.dataset.last=map.value;
-       if(armada)map.value='3';else if(map.disabled)map.value=map.dataset.last;
-       map.disabled=armada
+       const armada=rule.value.startsWith('a'),raid=rule.value.startsWith('r');
+       if((armada||raid)&&!map.disabled)map.dataset.last=map.value;
+       if(raid)map.value=String(raidMap);else if(armada)map.value='3';else if(map.disabled)map.value=map.dataset.last;
+       map.disabled=armada||raid
     };
     if(app.cfg.mode===6){rule.value='a2';rule.onchange()}
     else if(app.cfg.mode===1)rule.value=app.cfg.blue===2&&app.cfg.red===2?'4':formatSize(app.cfg)
@@ -205,7 +208,7 @@ export class Online{
     const self=this.room.members.find(m=>m.name===this.data.name);
     if(first){
      const roster=roomUnits(this.room,packet.state.actors.map(actor=>actor.id));
-     app.start({online:true,ratings:packet.ratings,fair:packet.fair,seats:this.room.capacity,mode:this.room.armada?6:this.room.capacity===2?0:1,map:this.room.map,blue:this.room.blue,red:this.room.red,...roster});
+     app.start({online:true,ratings:packet.ratings,fair:packet.fair,seats:this.room.members.length,boss:this.room.boss,mode:this.room.raid?7:this.room.armada?6:this.room.capacity===2?0:1,map:this.room.map,blue:this.room.blue,red:this.room.red,...roster});
      for(const member of this.room.members)app.sim.actors[member.key-1].pilot=member.name;
     }
     const events=applyFrame(app.sim,packet,self.key,first);this.cursor=packet.cursor;
@@ -241,7 +244,8 @@ export class Online{
    }
    if(action==='create'){
      const value=element('capacity').value;
-     data.fair=element('rule').value==='fair';data.armada=value.startsWith('a');data.map=data.armada?3:Number(element('map').value);const opt=element('capacity').selectedOptions[0];
+     data.fair=element('rule').value==='fair';data.armada=value.startsWith('a');if(value.startsWith('r')){data.raid=true;data.boss=+value[1]}
+     data.map=data.raid?raidMap:data.armada?3:Number(element('map').value);const opt=element('capacity').selectedOptions[0];
      data.blue=Number(opt.dataset.blue||Number(value.at(-1))/2);
      data.red=Number(opt.dataset.red||Number(value.at(-1))/2);
      data.capacity=data.blue+data.red

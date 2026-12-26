@@ -17,10 +17,11 @@
 ## 选一种玩法
 
 - **自由对战**　双方各选 1 至 4 架机体。带上僚机打 2v2，也可以尝试 1v4。想练习连段或精确格挡就进自由训练。
+- **讨伐战**　1～4 机合力击破巨型目标。可单人带 CPU、联机组队，或在电子斗蛐蛐里观战。按 Z 或 Tab 切换部位。击破部位会中断齐射，核心在 2.65 秒内受到 1.6 倍基础伤害。
 - **舰队决战**　先击沉敌方护航舰，解除旗舰保护，再集中火力或登舰突击。
 - **战役模式**　从月神二号脱出到拉普拉斯之箱。每关有独立任务与星级条件，详见[完整任务表](CHRONICLE.md)。
 - **电子斗蛐蛐**　挑好阵容，让电脑对战。观战时可以切换跟随的机体。
-- **驾驶员与武装**　战后分配六维属性。武装工坊的 3 个槽位共用 10 点预算，可交换配装码。
+- **驾驶员与武装**　战后分配六维属性。武装工坊的 3 个槽位共用 10 点预算，可交换配装码。自动装备满足条件后自行触发，被动装备常驻生效。
 - **联机对战**　自己运行房间服务，邀请朋友在同一台服务器建房、入房。
 
 <a id="development"></a>
@@ -120,6 +121,7 @@ GitHub 自动生成的 `Source code` 压缩包提供源文件。若下载了它�
 | 武装工坊 | [配装规则](src/modules.js) · [战斗效果](src/auxiliary.js) · [工坊界面](src/outfit.js) |
 | 战役与舰队 | [任务](src/campaigns.js) · [战役逻辑](src/campaign.js) · [舰队](src/armada.js) |
 | 渲染、操作与镜头 | [入口](src/main.js) · [键鼠](src/input.js) · [手柄](src/gamepad.js) · [驾驶舱](src/cockpit.js) |
+| 讨伐战 | [目标与武装](src/raidData.js) · [战斗判定](src/raid.js) · [机体与弹幕](src/raidArt.js) · [状态显示](src/raidHUD.js) |
 | 联机和账号 | [HTTP 服务](server/http.mjs) · [房间](server/matches.mjs) · [驾驶员](server/pilots.mjs) |
 | 3D 美术 | [Blender 工程与导出](art/foundry/README.md) · [海牛工程](art/hi-nu/README.md) · [运行资源](assets/) |
 

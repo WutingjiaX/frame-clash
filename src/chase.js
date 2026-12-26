@@ -64,6 +64,7 @@ export class Chase{
  overview(sim,dt){
    // Fit every survivor to the visible area above the scoreboard.
    const cam=this.cam,points=sim.actors.filter(a=>!a.dead).map(a=>centerOf(a));
+   if(sim.raid)points.push(...sim.parts.map(b=>centerOf(b)));
    if(!points.length)return;
    const box=new T.Box3().setFromPoints(points),goal=box.getCenter(V());
    const eye=V(0,.82,.572).normalize(),up=V(0,eye.z,-eye.y);

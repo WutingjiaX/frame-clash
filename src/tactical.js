@@ -182,7 +182,7 @@ export function fleetHUD(h,sim,cam){
 export function feedback(h,e){
    const {type,a,b}=e;
    if(type==='fracture'&&(a?.isPlayer||b?.isPlayer))h.message((b.isPlayer?'我方':'敌方')+partName(b,e.part)+'损坏',1.66,b.isPlayer?coral:gold);
-   if(type==='systemDown'&&a?.isPlayer)h.message(stationNames[e.section]+'已摧毁',1.28,gold);
+   if(type==='systemDown'&&a?.isPlayer)h.message((e.raidPart||stationNames[e.section])+'已摧毁',1.28,gold);
    if(type==='flagExposed'){
       const enemy=h.app.sim.fleet.ships[e.ship].team;
       h.message(enemy?'敌方旗舰无敌解除   集火破盾':'我方旗舰无敌解除   回防',2.1,enemy?mint:coral)

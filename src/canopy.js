@@ -110,6 +110,7 @@ function target(h,a,b,sim,cam){
       if(radial)label(h,radial,X,Y+40,13,white);
       return
    }
+   if(b.port&&sim.raid)return;
    if(b.port)return shipSight(h,a,b,sim,cam,radialLabel(a,b));
    if(!lock){
       const y1=clamp(y-11-2250/(d+4),H*.18,H*.67);

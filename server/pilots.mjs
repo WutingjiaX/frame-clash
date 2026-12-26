@@ -92,7 +92,11 @@ export class Pilots{
      Array.isArray(kits)&&kits.length<=(mode===1?8:4)&&kits.every(code=>!kitIssue(code)),400,'出击参数无效');
    const now=this.clock(),id=ticket(),profile=this.profile(name);
    const config={mode,diff,slot,enemy,ally,other,map,kits,seed,intro,ratings:[profile.points]};
-   if(mode===1&&(body.blue!==undefined||body.red!==undefined)){
+   if(mode===7){
+      requireState(index(body.boss,2)&&map===2&&validCount(body.blue)&&body.red===0&&kits.length===body.blue&&
+         formation(body).every(({key})=>index(body[key],units.length)),400,'讨伐目标或编队无效');
+      Object.assign(config,squadData(body),{boss:body.boss})
+   }else if(mode===1&&(body.blue!==undefined||body.red!==undefined)){
       requireState(validCount(body.blue)&&validCount(body.red)&&body.blue+body.red>2,400,'队伍人数无效');
       const seats=formation(body);
       requireState(seats.length===kits.length&&seats.every(({key})=>index(body[key],units.length)),400,'出击编队无效');
