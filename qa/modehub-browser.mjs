@@ -1,6 +1,6 @@
 import {start} from './base.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 mkdirSync('shots/modehub',{recursive:true});
 const {page:p,browser,path}=await start(1366,768),errors=[];
 const click=act=>p.locator('button[data-act="'+act+'"]').first().click();
@@ -14,7 +14,11 @@ try{
  await p.goto(path);await p.waitForFunction(()=>window.game&&!game.restoring);
  assert.equal(await p.evaluate(()=>game.cfg.mode),0);
  await capture('home');await click('match:mode');await capture('menu');
- assert.equal(await p.locator('.hub-nav button').count(),7);
+ const names=await p.locator('.hub-nav button span').evaluateAll(labels=>labels.map(label=>label.firstChild.textContent.trim()));
+ const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+ const section=readme.split('## 模式选择')[1].split('\n## ')[0];
+ const documented=[...section.matchAll(/^- \*\*(.+?)\*\*/gm)].map(m=>m[1]);
+ assert.deepEqual(names.sort(),documented.sort(),'README.md 模式列表应与机库入口一致');
  assert.doesNotMatch(await p.innerText('.sortie-hub'),/生存|单机决斗|双机协同/);
  const checkLayout=async()=>{for(const [width,height] of [[1024,640],[1280,720],[1920,1080],[1366,768],[1440,900]]){
    await p.setViewportSize({width,height});

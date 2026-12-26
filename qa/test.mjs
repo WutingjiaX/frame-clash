@@ -1,9 +1,28 @@
-import {Battle,centerOf,boxHit,facing,canAim} from '../src/battle.js';
+import {Battle,centerOf,boxHit,facing,canAim,modes,watchFormats} from '../src/battle.js';
 import {landAt} from '../src/support.js';
 import {EDGE,CEILING} from '../src/layout.js';
-import {units,V,MARK42} from '../src/common.js';
+import {units,V,MARK42,arenas} from '../src/common.js';
+import {campaigns,operations} from '../src/campaigns.js';
+import {raidBosses} from '../src/raidData.js';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+
+test('README covers the playable roster, modes, spectator formats and raid bosses',()=>{
+ const doc=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+ const roster=doc.split('## 可驾驶机体')[1].split('\n## ')[0];
+ const listed=[...roster.matchAll(/^\|\s*([^|]+?)\s*\|/gm)].slice(2).map(m=>m[1]);
+ assert.deepEqual(listed.sort(),units.map(u=>u.name).sort(),'请同步 README.md 可驾驶机体列表');
+ for(const {name,retired} of modes)if(!retired)assert.ok(doc.includes('**'+name+'**'),'README.md 缺少模式介绍：'+name);
+ for(const [mode,labels] of [['电子斗蛐蛐',Object.values(watchFormats)],['讨伐战',raidBosses.map(b=>b.name)]]){
+    const line=doc.split('\n').find(s=>s.startsWith('- **'+mode+'**'));
+    for(const label of labels)assert.ok(line?.includes(label),'README.md 的'+mode+'缺少'+label)
+ }
+ const totals=[units.length,arenas.length,campaigns.length,operations.length];
+ const summary=doc.match(/(\d+) 架机体\s*\/\s*(\d+) 张对战地图\s*\/\s*(\d+) 个战役\s*\/\s*(\d+) 个任务/);
+ assert.deepEqual(summary?.slice(1).map(Number),totals,'请同步 README.md 首页数量')
+});
+
 const create=(mode=3,slot=0,opt={})=>{const s=new Battle({slot,mode,enemy:(slot+1)%3,...opt},245);s.cd=0;return s};
 function advance(s,secs,control={}){
  const seen=[];
