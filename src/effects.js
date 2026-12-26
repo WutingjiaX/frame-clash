@@ -1,3 +1,4 @@
+import {dragonArt} from './dragonArt.js';
 import {footContact} from './keelArt.js';
 import {rearEdge} from './impulseForm.js';
 import {signature} from './awakeningArt.js';
@@ -617,13 +618,14 @@ export class FX{
      if(rec.focus)rec.focus=Math.max(0,rec.focus-dt);
      propulsionArt(this,rec,a,t,poseDT,!!deck&&a===pilot);
      signature(this,rec,a,t,poseDT,!!deck&&a===pilot);
+     if(a.st.dragon)dragonArt(this,rec,a,t,poseDT,!!deck&&a===pilot);
      if(a.rack)drawModules(this,rec,sim,a,t,rec.wasAlive?poseDT:.38);
      if(deck&&a===pilot)deck.arms.pose(rig,deck);
      rec.inContact=a.hitStop>0;rec.wasAlive=true;
      const c=colorOf(a),h=a.alt,k=1+sat(h*.048);
      shadow.visible=!sim.fleet;shadow.position.set(a.p.x,a.p.y-h+.062,a.p.z);shadow.material.opacity=.85/(k*k);shadow.scale.set(5.6*k,4.2*k,1);shadow.rotation.z=a.yaw;
      if(a.nodes){arrayVFX(this,rec,a,c,t);rocket.backblast(this,rig,a)}
-     shield.visible=!a.down&&!a.act?.support&&!a.field&&(a.guard||a.inv>.29||a.brace>.1&&a.act?.kind!=='collapse'&&!(a.st.sword&&a.act?.over));shield.material.uniforms.uTime.value=t;
+     shield.visible=a.act?.dragon!==4&&!a.down&&!a.act?.support&&!a.field&&(a.guard||a.inv>.29||a.brace>.1&&a.act?.kind!=='collapse'&&!(a.st.sword&&a.act?.over));shield.material.uniforms.uTime.value=t;
      shield.material.uniforms.uColor.value.set(a.guard?c:0x4d99ff);
      shield.scale.setScalar(a.guard?1:.92);
      if(a.guard&&broken(a,SHIELD)){shield.scale.multiplyScalar(.61);shield.material.uniforms.uColor.value.set(0xff9744)}
@@ -768,7 +770,7 @@ export class FX{
         if(block.cover)end.lerpVectors(from,end,block.t);
         this.lightPaths.guide(from,end,a.act.t<.405?.049:.116,a.act.t<.405?c:0xff4420,.83,true)
      }
-     if(a.act&&!a.act.support&&!a.act.tick&&(a.act.kind==='ult'&&a.id!==1||a.act.kind==='cannon')){
+     if(a.act&&!a.st.dragon&&!a.act.support&&!a.act.tick&&(a.act.kind==='ult'&&a.id!==1||a.act.kind==='cannon')){
         const h=a.act,rail=h.kind==='cannon';
         if(a.st?.sf&&h.kind==='ult'){
            const origin=rig.emitters?.[4]?.getWorldPosition(V())||centerOf(a,5.66);

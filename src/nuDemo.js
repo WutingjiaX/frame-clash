@@ -18,7 +18,7 @@ export class WeaponDemo{
    document.getElementById('backdrop').hidden=true;
    app.land=new Terrain(app.renderer,2);app.setShadows(app.land);
    const el=app.ui.main;
-   el.className=unit.sword?'nu-demo impulse-demo':'nu-demo';
+   el.className=unit.dragon?'nu-demo dragon-demo':unit.sword?'nu-demo impulse-demo':'nu-demo';
    el.innerHTML=`<header>
      <div><small>${unit.code}　 /　 ${esc(unit.en)}</small><h2>${esc(app.ui.name(slot))} <span>实机演示</span></h2></div>
      ${button('exit',icon('left')+'返回机库 <kbd>Esc</kbd>')}
@@ -40,6 +40,8 @@ export class WeaponDemo{
  select(i){
    const app=this.app,take=this.takes[i];
    if(!take)return;
+   app.portraits.clear();app.hud.clear();
+   document.getElementById('hud').hidden=!units[this.slot].dragon;
    this.index=i;this.tick=0;this.acc=0;
    this.buttons.forEach((b,j)=>{
       b.setAttribute('aria-pressed',j===i);b.style.setProperty('--played',0)
@@ -49,6 +51,7 @@ export class WeaponDemo{
    app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
    const sim=app.sim=new Battle({mode:3,slot:this.slot,enemy:this.slot===1||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
    sim.cd=0;
+   if(sim.player.st.dragon&&take.key==='L'&&!take.variant)sim.player.hp-=300;
    if(this.slot===3&&i===0)sim.player.p.x=sim.player.target.p.x=15;
    sim.player.target.p.z=sim.player.p.z+take.range;
    this.opponent=sim.player.target;
@@ -184,6 +187,18 @@ export class WeaponDemo{
         h=6.1-1.4*smoothstep(t,.66,1.42)+.16*w;tilt=.036+.121*w;mix=.278*w;break
       }
     }
+    if(a.st.dragon){
+       const at=t-(take.variant?195:56)/120;
+       if(take.key==='O'){
+          const pull=smoothstep(at,.01,.95),hit=smoothstep(at,1.52,1.84);
+          d=34+22*pull-16*hit;h=6+5.8*pull-6.8*hit;tilt=.035+.16*hit;
+          mix=.51*hit;az=.48+.58*pull+1.06*hit
+       }else{
+          d=Math.max(d,a.awake?39:32);h=5.9;
+          if(take.key==='L'){mix=0;az=.43+at*.5;h=6.9}
+          if(take.key==='M/G')mix=.17
+       }
+    }
     // Limit the pan at the end of a launcher hit. A long knockback
     // must not pull the firing pilot out of the shot.
     const reach=lens==='pursuit'?Infinity:lens==='rain'?21:lens==='swarm'||lens==='burst'||lens==='flank'?15:11;
@@ -204,9 +219,13 @@ export class WeaponDemo{
        this.acc+=Math.min(.1,dt)*this.rate;
        while(this.acc>=step&&this.tick<take.frames){
           const n=this.tick++;
-          if(take.camera==='shield'&&n>=80&&n<270&&n%48===32)sim.shoot(a.target,a,take.range,a.target.st);
+          if(take.camera==='shield'&&(!a.st.dragon||take.variant&&n>197)&&n>=80&&n<270&&n%48===32)sim.shoot(a.target,a,take.range,a.target.st);
           sim.step(step,take.input(n));this.acc-=step;
           for(const e of sim.drain()){
+             if(a.st.dragon&&app.s.cutin&&e.a===a){
+                if(e.type==='awaken')app.portraits.awaken(a);
+                if(e.type==='ult')app.portraits.start(a,e.name)
+             }
              app.fx.event(e);
              if(this.rate>=.75)app.audio.event(e,sim)
           }
@@ -229,6 +248,7 @@ export class WeaponDemo{
           (!other||boxHit(app.camera.position,other,c,3.45)>=1)
     }
     app.land.update(app.camera,a.p,this.tick*step);
-    app.renderBattle(elapsed)
+    app.renderBattle(elapsed);
+    if(a.st.dragon){app.hud.clear();app.portraits.draw(app.hud,elapsed)}
  }
 }

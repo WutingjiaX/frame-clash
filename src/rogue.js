@@ -21,6 +21,7 @@ const identity=[
 ];
 identity.push(['流光追击',n=>'双枪开火时追加 '+(2*n)+' 道交叉光束。']);
 identity.push(['赤影追斩',n=>'近战命中后追加 '+n+' 道残影追斩。']);
+identity.push(['宝玉追击',n=>'主射命中追加 '+(65*n)+' 点基础伤害。']);
 const cards={
  salvo:['弹链超频','火力','主武器射速 +30%，弹匣 +35%，装填更快。',3,'burst'],
  edge:['延展光刃','近战','近战伤害 +45%，起手追击距离 +4 米。',3,'blade'],
@@ -229,7 +230,7 @@ export class RogueBattle extends Battle{
     if(this.healCarry>=1){const n=Math.floor(this.healCarry);heal(a,n);this.healCarry-=n}
     // Extra hits carry their own weapon tag so they cannot recursively retrigger.
     const n=L.signature;
-    if(n&&a.st.code==='X'&&kind==='bolt'&&alive(b))this.zap(a,b,centerOf(b).add(V(0,5,0)),65*n,'signature');
+    if(n&&(a.st.code==='X'||a.st.dragon)&&kind==='bolt'&&alive(b))this.zap(a,b,centerOf(b).add(V(0,5,0)),65*n,'signature');
     if(n&&(a.id===2||a.st.sword)&&melee){
        for(let i=0;i<n;i++)this.schedule(.064+.075*i,()=>{
           if(!alive(b)||!alive(a))return;

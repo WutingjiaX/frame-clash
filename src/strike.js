@@ -1,5 +1,5 @@
 import {poleKey} from './impulseForm.js';
-import {SI,SF,T,V,UP,clamp,wrap,smoothstep} from './common.js';
+import {SI,SF,WATARU,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
 import {R} from './rapier.js';
 import paths from './strikePaths.json' with {type:'json'};
@@ -10,13 +10,15 @@ const identity=new T.Quaternion(),hull=new R.Capsule(2.35,1.78);
 export const stationRadius=3.65;
 const station=new R.Ball(stationRadius),stations=new Map();
 const tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new R.Ball(r));
+tools[WATARU]=new R.Ball(.5);
 tools[SI]=new R.Ball(.42);
-export const bakedSlots=[0,1,2,3,4,5,6,SF,SI];
+export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU];
 const history=new WeakMap();
 function clip(a,h){
    const key=h.form?poleKey(h):h.knife?h.clip:h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style&&h.style!=='normal'?h.style:h.step;
    // A preview rig may inherit the stock three-hit sword before it has its own bake.
    const library=paths[bakedSlots.indexOf(a.id)]??paths[0];
+   if(a.st?.dragon&&a.awake)return library['royal'+(key==='flank'&&h.side<0?'flankLeft':key)]||library[key];
    if(key==='flank'&&h.side<0)return library.flankLeft||library.flank;
    return library[key]||library[h.step]||library[0]
 }

@@ -7,9 +7,13 @@ import shinnURL from '../assets/shinn-cutin.png';
 import shinnSeed from '../assets/shinn-awake.webp';
 import kiraURL from '../assets/kira-cutin.png';
 import {awakenings} from './awakening.js';
-import {units,PT30,SI,SF} from './common.js';
+import wataruGrip from '../assets/wataru-grip.png';
+import wataruCry from '../assets/wataru-cry.png';
+import wataruFinal from '../assets/wataru-final.png';
+import {units,PT30,SI,SF,WATARU} from './common.js';
 
 const pilots={
+   wataru:{name:'战部渡',eyeX:.49,eyeY:.42,anchor:.50,scale:1.01},
    shinn:{name:'真·飞鸟',eyeX:.52,eyeY:.36,anchor:.50,scale:1.02},
    kira:{name:'基拉·大和',eyeX:.54,eyeY:.42,anchor:.54,scale:1.02},
    amuro:{
@@ -64,6 +68,7 @@ function portrait(ctx,img,key,w,h,zoom=1,focus=.5,u=0){
 // Sample the supplied animation against the cut-in clock. Independent atlas
 // playback makes retriggers, pausing and low frame rates deterministic.
 const films={
+  [WATARU]:{url:wataruFinal,cols:1,frames:1,w:750,h:234,color:'#ffe17a',caption:'超魔神龙神号',label:'WATARU',time:1.46},
   [SI]:{url:shinnSeed,cols:7,frames:49,w:498,h:281,color:'#ff5361',caption:'SEED · 赤影',label:'SHINN ASUKA',time:1.96},
   3:{url:sampleURL,cols:5,frames:29,w:448,h:276,color:'#66d9ff',caption:'精神力框架样本',label:'PSYCHO-FRAME',time:1.68},
   [SF]:{url:seedURL,cols:6,frames:33,w:320,h:180,color:'#ffda72',caption:'SEED 觉醒',label:'KIRA YAMATO',time:1.72}
@@ -81,7 +86,7 @@ function drawPanel(hud,shot,u,side=null){
  const color=f?.color??(a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui);
  const watching=side!==null;
  const compact=cabin||a.id===SI;
- const w=watching?Math.min(hud.w*.345,hud.h*.56):Math.min(hud.w*(compact?.33:.405),hud.h*(compact?.55:.69)),h=w*.524;
+ const w=watching?Math.min(hud.w*.345,hud.h*.56):Math.min(hud.w*(compact?.33:.405),hud.h*(compact?.55:.69)),h=w*(a.st.dragon?.315:.524);
  const entry=1-(1-clamp(u/.095))**3,exit=clamp((u-.90)/.1)**2;
  const x=w*(entry-exit-1),y=hud.h*(cabin?.17:watching?.135:.108);
  const dy=h*.06,cut=w*.127;
@@ -124,6 +129,7 @@ export class PilotCutin{
  constructor(){
     this.lanes=[[],[]];
     this.films=new Map(Object.values(films).map(f=>[f,image(f.url)]));
+    this.wataru=image(wataruGrip);this.cry=image(wataruCry);
     this.amuro=image(amuroURL);this.az=image(azURL);this.kira=image(kiraURL);this.shinn=image(shinnURL);this.custom=new Map();
     for(const [id] of units.entries()){
        try{
@@ -135,6 +141,7 @@ export class PilotCutin{
  source(id){
     const custom=this.custom.get(id);
     if(ready(custom))return [custom,null];
+    if(id===WATARU&&ready(this.wataru))return [this.wataru,'wataru'];
     if(id===SI&&ready(this.shinn))return [this.shinn,'shinn'];
     if(id===SF&&ready(this.kira))return [this.kira,'kira'];
     if(id===PT30&&ready(this.az))return [this.az,'az'];
@@ -179,6 +186,7 @@ export class PilotCutin{
              lane.shift();continue
           }
           if(!shot.film)shot.src??=this.source(shot.a.id);
+          this.advanceWataru(shot);
           if(shot.src||ready(shot.img))drawPanel(hud,shot,shot.time/shot.duration,side);
           shot.time+=dt;
           break
@@ -188,9 +196,12 @@ export class PilotCutin{
  start(a,name,watching=false){
     const sword=a.id===PT30&&name===a.st.moves[5];
     const src=this.source(a.id);
-    const shot={a,name,src,sword,time:0,duration:sword?.92:1.24};
-    if(!watching){this.shot=(src||a.id===PT30)?combine(this.shot,shot):null;return}
-    if(src||a.id===PT30||a.id===SF||a.id===SI||a.id===3||this.custom.has(a.id))this.enqueue(shot)
+    const shot={a,name,src,sword,time:0,duration:a.st.dragon?1.6:sword?.92:1.24};
+    if(!watching){this.shot=(src||a.id===WATARU||a.id===PT30)?combine(this.shot,shot):null;return}
+    if(src||a.id===WATARU||a.id===PT30||a.id===SF||a.id===SI||a.id===3||this.custom.has(a.id))this.enqueue(shot)
+ }
+ advanceWataru(shot){
+    if(shot.a.id===WATARU&&shot.src?.[1]==='wataru'&&shot.time>.68&&ready(this.cry))shot.src=[this.cry,'wataru']
  }
  draw(hud,dt){
     if(hud.app.sim.raid)raidCutin(hud,hud.app.sim);
@@ -202,11 +213,12 @@ export class PilotCutin{
     if(u>=1||a.dead||a!==app.sim.player||app.sim.result||!app.s.cutin){this.shot=null;return}
     if(shot.awakening&&!a.awake){this.shot=null;return}
     if(!shot.film)shot.src??=this.source(a.id);
+    this.advanceWataru(shot);
     const {src}=shot;
     if(!src&&!ready(shot.img))return;
     if(shot.awakening)return drawPanel(hud,shot,u);
     const c=hud.ctx,cabin=app.cockpit.active;
-    const compact=cabin||a.id===SI&&a.awake;
+    const compact=cabin||a.st.dragon||a.id===SI&&a.awake;
     const w=Math.min(hud.w*(compact?.34:.478),hud.h*(compact?.58:.87)),h=w/3.02;
     const y=hud.h*(cabin?.158:.169),color=a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui;
     // Keep the original slide speeds and spend the extra time on the portrait.

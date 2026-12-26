@@ -1,4 +1,4 @@
-import {SI,SF} from './common.js';
+import {SI,SF,WATARU} from './common.js';
 import {beams,contact,deploy,hulls,modulesFX,sustained} from './weaponVoices.js';
 import {Soundstage} from './soundstage.js';
 import {gunzipSync} from 'fflate';
@@ -112,7 +112,8 @@ export class WeaponSound{
     };
     switch(kind){
      case 'shoot':
-       if(id===SI){pair(['pulse','discharge'],.97,1.27,.41);hit('stock',.43,.86,.019,.23)}
+       if(id===WATARU)pair(a.awake?['blade','flux']:a.act?.dragon===2?['burn','pips']:['ion','arc'],1,1.17,.49);
+       else if(id===SI){pair(['pulse','discharge'],.97,1.27,.41);hit('stock',.43,.86,.019,.23)}
        else if(id===SF){pair(['ion','pips'],.92,1.37,.38);hit('trace',.42,1.23,.03,.21,(a.gunSide||0)*.45)}
        else if(id===1){
           body('ram',.81,.89);hit('boom',.61,1.31,0,.86);hit('bolt',.4,1.03,.17,.26)
@@ -158,7 +159,10 @@ export class WeaponSound{
        break
      }
      case 'sub':case 'ex':
-       if(e.rail&&id===SI)pair(['splice','shear'],1.14,.91,.6);
+       if(id===WATARU&&a.awake&&!e.rail&&a.act?.dragon!==6)pair(kind==='ex'?['jet','clash']:['blade','arc'],1,1.28,.66);
+       else if(id===WATARU&&e.rail)pair(a.awake?['clash','plate']:['shimmer','flux'],.92,.91,.87);
+       else if(id===WATARU&&a.act?.dragon===6)pair(a.awake?['shear','turbine']:['arc','gauss'],1,.93,.77);
+       else if(e.rail&&id===SI)pair(['splice','shear'],1.14,.91,.6);
        else if(e.rail&&id===SF)pair(['servo','gauss'],1,1.13,.32);
        else if(e.launcher){hit('breach',.62,1.38,0,.14);hit('turbine',.54,2.75,0,.208)}
        else if(id===3&&kind==='sub'){
@@ -245,6 +249,9 @@ export class WeaponSound{
      case 'supplyImpact':body('plate',1.08,.91);hit('punch',.61,.92);break;
      case 'swing':{
        const fast=e.step%2?-1:1;
+       if(id===WATARU&&a.awake){
+          pair(e.over?['horizon','blade']:['clash','shear'],1,e.finish?.8:1.25,.6);break
+       }
        if(id===SI){
           if(e.form==='cleave'){
              body('sink',.82,.76,0,.53);hit('horizon',.78,.78,.055,.56);

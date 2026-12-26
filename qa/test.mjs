@@ -898,7 +898,7 @@ test('directional tech on cooldown needs energy, neutral reserve works even whil
 test('light fire preserves control, heavy shells launch, stability varies by unit',()=>{
  for(const [slot,st] of units.entries()){
    const s=create(0,slot,{online:true}),a=s.player;
-   assert.equal(st.stability,st.sword?330:st.sf?214:st.code==='X'?250:[250,340,190,280,225,200,235][slot]);
+   assert.equal(st.stability,st.dragon?259:st.sword?330:st.sf?214:st.code==='X'?250:[250,340,190,280,225,200,235][slot]);
    for(const kind of ['vulcan','node','gatling','bolt']){
      s.damage(a.target,a,25,kind,centerOf(a));assert.ok(!a.stun&&!a.hitStop&&a.reaction)
    }

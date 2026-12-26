@@ -11,7 +11,7 @@ const extra=[
  ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
 ];
 export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
-const auxiliary=units.map((st,id)=>(id===3?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.sf?extra.slice(0,1):[]).map(
+const auxiliary=units.map((st,id)=>(id===3?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。']]:st.sf?extra.slice(0,1):[]).map(
    ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
 ));
 export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
@@ -20,9 +20,9 @@ export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
 // The hangar and the live player share the same order, labels and shortcuts.
 // In particular, L is the sixth simulation slot but the third displayed weapon.
 export function loadoutMoves(unit){
- const order=unit.sf||unit.sword?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
+ const order=unit.sf||unit.sword||unit.dragon?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
  const moves=order.map(i=>({
-    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.sword?'L':unit.pt30?';+O':'被动')
+    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.sword||unit.dragon?'L':unit.pt30?';+O':'被动')
  }));
  if(unit===units[3])moves.splice(3,0,barrier);
  return moves.concat(auxiliaryMoves(unit))
@@ -35,6 +35,18 @@ export function showcase(slot){
  const takes=[];
  for(const m of loadoutMoves(u)){
    const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});
+   if(u.dragon){
+      const i=m.kind?6:m.i,action=['fire','melee','sub','ex','ult','rail','vulcan'][i];
+      for(const superForm of [false,true]){
+         const start=superForm?195:56;
+         const camera=['rifle','blade','swarm','blade','cleave','shield','beam'][i];
+         const range=(superForm?[28,14,16,39,41,15,13]:[32,14,32,25,41,18,32])[i];
+         takes.push({...m,camera,frames:start+(i===4?360:244),range,
+            variant:superForm?'觉醒':'',name:superForm?u.ascended[i]:m.name,
+            hint:(superForm?'Ctrl → ':'')+m.key,input:n=>({awaken:superForm&&n===25,[action]:n===start||i===1&&n>=start&&n<start+149})})
+      }
+      continue
+   }
    if(m.kind){
       const held=n=>n>=40&&n<182;
       switch(m.kind){
@@ -93,5 +105,5 @@ export function showcase(slot){
        hint:'点按 Ctrl → O　自动追击 → 合刀斜斩 → 反刃上挑 → 回旋纵劈',
        input:n=>({awaken:n===25,ult:n===110})})
  }
- return takes
+ return u.dragon?takes.sort((a,b)=>Number(!!a.variant)-Number(!!b.variant)):takes
 }

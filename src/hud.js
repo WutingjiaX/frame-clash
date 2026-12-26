@@ -312,7 +312,7 @@ export class HUD{
    if(this.mxUntil>this.time)this.text(this.mxHint,51,base-row*35-16,16,orange,'left',font,670,3,326)
  }
  weaponRows(a){
-    const u=a.st,app=this.app,cmd=app.lastCmd||{},pad=app.input.usingPad;
+    const u=a.st.dragon&&a.awake?{...a.st,moves:a.st.ascended}:a.st,app=this.app,cmd=app.lastCmd||{},pad=app.input.usingPad;
     const link=a.comboWait>0&&a.chain>0&&a.chain<u.melee.length;
     const swing=a.act?.kind==='slash';
     const status=swing?(a.act.blocked?'被挡':(a.act.step+1)+' / '+u.melee.length):
@@ -368,8 +368,8 @@ export class HUD{
        else if(!a.ex&&distance>impulseReach.thrust)rows[3][2]=impulseReach.thrust+' m';
        if(cmd.assist)rows[0][4]=false
     }
-    if(u.sf||u.sword){
-       rows.splice(2,0,[key('rail','L'),u.moves[5],a.rail?a.rail.toFixed(1)+'s':u.sword&&a.awake?'横扫':'就绪',1-a.rail/u.railCD,a.railPose>0]);
+    if(u.sf||u.sword||u.dragon){
+       rows.splice(2,0,[key('rail','L'),u.moves[5],a.rail?a.rail.toFixed(1)+'s':u.sword&&a.awake?'横扫':'就绪',1-a.rail/(u.dragon&&a.awake?6:u.railCD),u.dragon?a.act?.dragon===5:a.railPose>0]);
        if(a.wings){rows[3][2]=(a.multi?'多锁 ':'')+a.wings.toFixed(1)+'s';rows[3][4]=true}
        if(a.join)rows[0][3]=sat(a.join/.72)
     }
@@ -383,6 +383,9 @@ export class HUD{
        const k=key(m.kind,m.key);
        const cd=head?a.headGun:arm?a.gatling:beam?a.guardBeam:a.silo;
        const disabled=!head&&!arm&&broken(a,SHIELD);
+       if(u.dragon){
+          rows.push([k,a.awake?u.ascended[6]:m.name,cd?cd.toFixed(1)+'s':'就绪',1-cd/u.thunderCD,a.act?.dragon===6,'aux']);continue
+       }
        if(u.sword&&arm){
           const status=a.act?.knife?(a.act.blocked?'被挡':['拔刀','回钩','斜切','贯刺'][a.act.step]):cd?cd.toFixed(1)+'s':distance>impulseReach.knife?impulseReach.knife+' m':'就绪';
           rows.push([k,m.name,status,1-cd/1.45,!!a.act?.knife,'aux']);continue
@@ -406,7 +409,7 @@ export class HUD{
     this.bar(x+9,y+5,45,19,active||full?accent:'#284258',4);
     this.text(this.app.input.usingPad?this.app.input.xbox.label('awaken'):'CTRL',x+31,y+15,14,active||full?'#071423':white,'center',digit,800,0,46);
     this.text(a.fatigue?'疲劳':active?name:full?'觉醒就绪':'觉醒',x+65,y+14,15,accent,'left',font,750,0,94);
-    this.text(active?a.awake.toFixed(1)+'s':a.fatigue?a.fatigue.toFixed(1)+'s':Math.floor(a.resolve)+'%',x+202,y+15,16,white,'right',digit,700);
+    this.text(active&&a.st.dragon?'常驻':active?a.awake.toFixed(1)+'s':a.fatigue?a.fatigue.toFixed(1)+'s':Math.floor(a.resolve)+'%',x+202,y+15,16,white,'right',digit,700);
     for(let i=0;i<12;i++)this.rect(x+9+i*16.6,y+27,14,3,i<12*f?accent:'#33485a')
  }
  weapons(a){

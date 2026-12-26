@@ -60,6 +60,7 @@ export const recommendations=[
 ];
 recommendations.push(['光翼突围','BIK','蜂巢多线牵制，棱盾守住正面，箔云掩护脱身']);
 recommendations.push(['破阵突入','JAM','标记目标，飞锚拉近，双刀追击后撤离']);
+recommendations.push(['圣神追击','MRX','冰封后贴身挥剑，刃口校准提高连斩伤害']);
 export const handsFree=[
  ['远程伴射','QTU','快速换弹，40 米外增伤，命中后翼炮补射'],
  ['近身反击','MRX','近战增伤，砍中追电，被砍反击'],

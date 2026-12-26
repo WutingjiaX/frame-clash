@@ -219,6 +219,8 @@ input[type=range]{appearance:none;-webkit-appearance:none;flex:1;min-width:6em;a
 .move-list .move:nth-child(6){color:var(--lime)}
 .move-list .move:nth-child(5):not(:last-child){color:var(--kit)}
 .slots:has(.weapon:nth-child(6)){gap:.3em}
+.lobby .slots:has(.weapon:nth-child(11)) .weapon{padding-inline:0}
+.lobby .slots:has(.weapon:nth-child(11)) .weapon .sel-name{font-size:clamp(9px,.76vw,16px);letter-spacing:-.04em}
 .slots:has(.weapon:nth-child(6)) .weapon .sel-name{font-size:min(.94em,2.58vw);letter-spacing:0}
 @media(max-width:600px){.handheld .slots .weapon{min-width:0}.handheld .move-list .move{gap:.3em}}
 @media(orientation:portrait){
@@ -704,6 +706,8 @@ body:has(.pt-studio) #view{background:radial-gradient(ellipse at 51% 40%,#64798d
  .cpu-room .hub-seat{min-height:3em;padding-block:.32em}
 }
 
+.nu-demo.dragon-demo nav.many-takes{grid-template-columns:repeat(7,minmax(0,1fr))}
+.nu-demo.dragon-demo nav.many-takes button{height:auto;min-height:3.45em}
 .nu-demo.impulse-demo nav.many-takes button{height:auto;min-height:max(4.35em,7.4vh);font-size:clamp(10px,.91vw,18px)}
 @media(min-width:1060px){
  .nu-demo.impulse-demo nav.many-takes{gap:.21em;grid-template-columns:repeat(var(--takes),minmax(min-content,1fr))}

@@ -75,8 +75,10 @@ function plume(parent,color,side){
  return mat.uniforms.phase
 }
 
+import {DragonRig} from './dragonRig.js';
 export class Frame{
  constructor(parent,id,team=0,custom=null,options={}){
+   if(units[id].dragon)return custom?new Frame(parent,0,team,custom,options):new DragonRig(parent,id,team);
    if(units[id].office)return custom?new Frame(parent,0,team,custom,options):new Employee(parent,id,team);
    this.id=id;this.team=team;this.custom=custom;this.root=group(parent);this.parts={};this.bones=[];
    const impulse=this.impulse=units[id].sword&&!custom;

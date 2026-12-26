@@ -1,4 +1,4 @@
-import {SI,SF} from './common.js';
+import {SI,SF,WATARU} from './common.js';
 export const awakenings=[
  ['火控超频',0x56eaff,'主射间隔与装填时间缩短三分之一，副武器加速冷却'],
  ['移动要塞',0xffae53,'受伤降低 30%，爆破榴弹、迫击炮与轨道炮增伤 20%'],
@@ -11,19 +11,22 @@ export const awakenings=[
 awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
 export const redArmorReduction=.5;
 awakenings[SI]=['SEED · 赤影',0xff102a,`双刀对接，切换连结刀法。受到的伤害降低 ${redArmorReduction*100}%，霸体免硬直、击退和倒地。近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%`];
+awakenings[WATARU]=['超魔神龙神号',0xffcd54,'积攒较慢，变身后本局常驻，复活保留。剑王之剑替换全部武器，按 J 突刺、K 连斩、L 防御、U 连切、I 突进上挑、M 回旋横扫'];
 export function resetAwakening(a,training){
-   a.awake=a.fatigue=0;a.resolve=training?100:20
+   if(a.st?.dragon&&a.awake)return;
+   a.awake=a.fatigue=0;a.resolve=training?100:a.st?.dragon?0:20
 }
 export const redArmor=a=>!!a.st?.sword&&a.awake>0;
 // Apply before rounding, including hazards that bypass Battle.damage.
 export const redArmorScale=a=>redArmor(a)?1-redArmorReduction:1;
 export const canPilot=a=>a.isPlayer||!!a.bot?.pilot;
 export function earn(a,n){
-   if(canPilot(a)&&!a.awake&&!a.fatigue)a.resolve=Math.min(100,a.resolve+n)
+   if(canPilot(a)&&!a.awake&&!a.fatigue)a.resolve=Math.min(100,a.resolve+n*(a.st?.dragon ? .65 : 1))
 }
 export function amplify(a,kind){
    if(!a.awake)return 1;
    switch(a.id){
+      case WATARU:return kind==='slash'?1.25:1;
       case SI:return kind==='slash'||kind==='thrust'?1.3:1;
       case 1:return ['shell','mortar','rail'].includes(kind)?1.2:1;
       case 2:return kind==='slash'||kind==='thrust'?1.18:1;
@@ -37,7 +40,7 @@ const reduce=(a,key,n)=>a[key]=Math.max(0,a[key]-n);
 export function stepAwakening(sim,a,tap,dt){
    if(a.fatigue)reduce(a,'fatigue',dt);
    if(a.awake){
-      reduce(a,'awake',dt);
+      if(!a.st?.dragon)reduce(a,'awake',dt);
       if(a.awake<1e-7){
          a.awake=0;
          if(a.id===5)a.fatigue=3;
@@ -46,10 +49,14 @@ export function stepAwakening(sim,a,tap,dt){
    }else if(sim.training&&a.isPlayer)earn(a,dt*32);
    const trigger=tap&&canPilot(a)&&!a.awake&&awakenings[a.id];
    if(trigger){
-      if(a.resolve<100||a.down||a.stun||a.fall||a.fatigue){
+      if(a.st?.dragon&&a.act||a.resolve<100||a.down||a.stun||a.fall||a.fatigue){
          sim.emit('awakeDenied',{a});return false
       }
       a.resolve=0;a.awake=12;
+      if(a.st?.dragon){
+         a.sub=a.ex=a.rail=a.headGun=a.fired=a.cd=a.reload=0;
+         a.mag=a.st.mag
+      }
       sim.emit('awaken',{a,pos:a.p.clone().add({x:0,y:4.2,z:0})});
    }
    if(!a.awake)return false;

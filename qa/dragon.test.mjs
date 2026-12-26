@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Battle,centerOf} from '../src/battle.js';
+import {WATARU,units,V} from '../src/common.js';
+import {earn} from '../src/awakening.js';
+import {formOf,impactAt} from '../src/dragon.js';
+import {showcase} from '../src/showcase.js';
+import {Rooms} from '../server/matches.mjs';
+import {applyFrame} from '../src/online.js';
+
+function duel(d=15,enemy=0){
+   const s=new Battle({mode:0,online:true,slot:WATARU,enemy,map:2},93);
+   const [a,b]=s.actors;s.cd=0;s.cover=[];a.p.set(0,0,0);b.p.set(0,0,d);
+   const events=[];
+   function tick(frames,c={},other={}){
+      for(let j=0;j<frames;j++){
+         s.step(1/120,{},{[a.key]:c,[b.key]:other});events.push(...s.drain())
+      }
+   }
+   return {s,a,b,tick,events}
+}
+const skills=[
+ ['fire','lion',41],['melee','king',12],['sub','phoenix',32],['ex','tiger',32],
+ ['ult','toryu',58],['rail','moon',25],['vulcan','thunder',64]
+];
+for(const [slot,[key,form,range]] of skills.entries()){
+   for(const asc of [false,true])test('Wataru '+key+(asc?' in permanent form':' returns from '+form),()=>{
+      const {a,b,tick,events}=duel(asc&&key==='sub'?16:asc&&key==='vulcan'?12:range);
+      a.hp-=500;a.gauge=a.resolve=100;
+      tick(1,{awaken:asc});tick(1,{[key]:true,meleeTap:key==='melee'});
+      assert.equal(formOf(a),asc?'super':form);
+      tick(41);
+      if(asc&&key==='rail')assert.ok(a.inv>0);
+      if(!asc&&key==='ex')assert.ok(b.stun>.33);
+      tick(355);
+      assert.equal(a.act,null);
+      assert.equal(formOf(a),asc?'super':'base');
+      if(key==='rail'){
+         assert.equal(a.hp,a.max-500+(asc?0:198));assert.ok(a.rail>0)
+      }else{
+         const name=asc?a.st.ascended[slot]:slot===6?'冰牙雷龙拳':a.st.moves[slot];
+         assert.ok(a.weaponDamage[name]>0,JSON.stringify(a.weaponDamage));
+         if(key==='ult')assert.equal(events.filter(e=>e.type==='ult').length,1);
+         if(!asc&&key==='sub')assert.equal(events.filter(e=>e.type==='shoot').length,5)
+      }
+   })
+}
+test('permanent form charges slowly, survives respawn, resets in a new match',()=>{
+   const {a,s,tick}=duel();
+   assert.equal(a.resolve,0);earn(a,100);assert.equal(a.resolve,65);
+   earn(a,70);tick(1,{awaken:true});tick(1801);
+   s.respawn(a);assert.equal(formOf(a),'super');assert.equal(a.resolve,0);
+   assert.equal(formOf(duel().a),'base')
+});
+test('Toryu tracks the original lock during a guard, dash, remote field and cross-up behind cover',()=>{
+   const {a,b,tick,s,events}=duel(70,3);
+   a.gauge=100;a.yaw=Math.PI;
+   const other=s.spawn(1,1,42,42,true);
+   tick(1,{ult:true});assert.equal(a.act.target,b);
+   tick(175);a.target=other;
+   b.p.set(0,24,-57);b.awake=10;
+   s.cover=[{x:0,z:-21,left:-30,right:30,near:-22,far:-20,h:48,alive:true}];
+   tick(34);
+   b.inv=1;b.guard=true;b.dash=.1;b.field=1;
+   tick(13,{}, {block:true});
+   assert.ok(b.hp<b.max);assert.equal(other.hp,other.max);
+   assert.equal(events.filter(e=>e.type==='damage'&&e.kind==='ult').length,1);
+   assert.equal(events.find(e=>e.type==='damage'&&e.kind==='ult').guard,false)
+});
+test('Toryu waits out a protected victim and settles only once',()=>{
+   const {s,a,b,tick,events}=duel();
+   a.gauge=100;tick(1,{ult:true});tick(199);
+   const h=a.act;
+   s.damage(a,b,230,'slash',centerOf(b),true,V(0,0,1),true,true);
+   assert.ok(b.down);tick(29);assert.equal(h.tick,0);assert.ok(h.t<=impactAt);
+   tick(430);assert.equal(events.filter(e=>e.type==='damage'&&e.kind==='ult').length,1)
+});
+test('all fourteen demonstration sequences execute with the corresponding form',()=>{
+   const takes=showcase(WATARU);assert.equal(takes.length,14);
+   for(const take of takes){
+      const {a,tick}=duel(take.range);
+      a.gauge=a.resolve=100;
+      let played=false;
+      for(let n=0;n<take.frames;n++){
+         tick(1,take.input(n));
+         if(a.fired||a.act){
+            assert.equal(formOf(a)==='super',!!take.variant,take.name);played=true
+         }
+      }
+      assert.ok(played,take.name);
+      if(take.key!=='L')assert.ok(a.dealt>0,take.name)
+   }
+});
+test('both room perspectives retain the permanent form, target and slash lock',()=>{
+   const rooms=new Rooms(),{code}=rooms.change('alpha','create',{unit:WATARU,map:0,capacity:2}).room;
+   rooms.change('beta','join',{unit:1,code});
+   for(const n of ['alpha','beta'])rooms.change(n,'ready',{code,ready:true});
+   rooms.change('alpha','start',{code});
+   const {sim}=rooms.rooms.get(code);
+   sim.cd=0;sim.cover=[];sim.actors[0].resolve=sim.actors[0].gauge=100;
+   rooms.sync('alpha',{code,input:{awaken:true}});rooms.step();
+   rooms.sync('alpha',{code,input:{ult:true}});rooms.step();
+   for(const [index,name] of ['alpha','beta'].entries()){
+      const view=new Battle(sim.cfg);
+      applyFrame(view,JSON.parse(JSON.stringify(rooms.sync(name,{code,after:0}))),index+1,true);
+      const a=view.actors[0];
+      assert.equal(a.st.name,units[WATARU].name);
+      assert.equal(formOf(a),'super');assert.equal(a.act.dragon,4);
+      assert.equal(a.act.target,view.actors[1]);assert.ok(a.act.lock.isVector3)
+   }
+})
+
+test('four spectator CPUs can transform, awaken and use the finisher without player input',()=>{
+   const s=new Battle({watch:'ffa',slot:WATARU,enemy:WATARU,other:WATARU,ally:WATARU,map:2,mode:0,diff:2},81);
+   const seen=new Set();
+   for(let j=0;j<18000&&!s.result;j++){
+      s.step(1/120,{});
+      for(const e of s.drain())if(e.type==='awaken'){
+         assert.ok(!seen.has(e.a.key));seen.add(e.a.key)
+      }
+   }
+   assert.equal(s.actors.length,4);
+   assert.ok(s.result&&seen.size);
+   assert.ok(s.actors.some(a=>a.weaponDamage['必胜登龙剑']>0));
+   for(const a of s.actors){
+      assert.equal(a.id,WATARU);
+      if(seen.has(a.key))assert.equal(formOf(a),'super')
+   }
+})

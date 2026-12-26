@@ -5,7 +5,7 @@ for(const [a,b] of pairs)labels.push(labels[a]+'+'+labels[b]);
 const rows=[
  ['fire','主射击',2],['melee','近战',0],['sub','副武器',3],['ex','特殊武器',1],
  ['rail','星环屏障 / 旗鱼炮 / 连结',4],['ult','必杀',16],['block','格挡',6],['awaken','觉醒',21],
- ['vulcan','头部火神炮 / 机关炮',17],['gatling','右臂机枪 / 短刀',18],['shieldBeam','盾内光束炮',19],['missile','盾载四联导弹',20],
+ ['vulcan','头部火神炮 / 机关炮 / 冰牙雷龙拳',17],['gatling','右臂机枪 / 短刀',18],['shieldBeam','盾内光束炮',19],['missile','盾载四联导弹',20],
  ['dash','冲刺',10],['up','上升',5],['down','下降',13],['lock','切换锁定',11],
  ['reload','装填',22],['part','部位锁定',23],['view','驾驶舱',8],['dummy','切换靶机 / 指令',24],
  ['aux1','追加武装 1',14],['aux2','追加武装 2',12],['aux3','追加武装 3',15],
@@ -46,7 +46,7 @@ export class Xbox{
  move(unit,i,kind){
     if(kind)return this.label(kind);
     if(i<5)return this.label(['fire','melee','sub','ex','ult'][i]);
-    return unit.sf||unit.sword?this.label('rail'):unit.pt30?this.label('block')+'+'+this.label('ult'):'被动'
+    return unit.sf||unit.sword||unit.dragon?this.label('rail'):unit.pt30?this.label('block')+'+'+this.label('ult'):'被动'
  }
  set(k,n){
     const keys=this.config.keys,other=rows.find(([id])=>n>=0&&keys[id]===n);

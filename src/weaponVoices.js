@@ -1,4 +1,4 @@
-import {SI,SF} from './common.js';
+import {SI,SF,WATARU} from './common.js';
 // One acoustic identity per emitter. Pairs describe the leading transient
 // and the material that rings out afterwards. Pitch jitter is applied later.
 export const hulls=['stock','lockup','shutter','turbine','pulse','ratchet','core','shards'];
@@ -70,6 +70,10 @@ deploy.ult[SF]=['thruster','horizon'];
 deploy.reload[SF]=['stock','servo'];
 deploy.swing[SF]=['blade','splice'];
 
+hulls[WATARU]='edge';boltTones[WATARU]='flux';
+contacts.bolt[WATARU]=['arc','shimmer'];contacts.slash[WATARU]=['edge','breach'];
+deploy.sub[WATARU]=['burn','whip'];deploy.ex[WATARU]=['shards','jet'];deploy.ult[WATARU]=['horizon','blade'];
+deploy.reload[WATARU]=['edge','ratchet'];deploy.swing[WATARU]=['blade','turbine'];
 hulls[SI]='plate';boltTones[SI]='trace';
 contacts.bolt[SI]=['photon','stock'];contacts.slash[SI]=['blade','breach'];contacts.thrust[SI]=['jet','shear'];
 deploy.sub[SI]=['fin','splice'];deploy.ex[SI]=['jet','blade'];deploy.ult[SI]=['breach','horizon'];

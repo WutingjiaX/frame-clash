@@ -70,6 +70,7 @@ class Game{
     if(new URLSearchParams(location.search).get('unit')?.match(/^(axiom|hinu)$/))this.cfg.slot=3;
     if(/^(mark42|comet)$/.test(new URLSearchParams(location.search).get('unit')))this.cfg.slot=MARK42;
     if(/^(huckebein|30th|huckebein30th)$/.test(new URLSearchParams(location.search).get('unit')))this.cfg.slot=units.findIndex(u=>u.pt30);
+    if(new URLSearchParams(location.search).get('unit')==='wataru')this.cfg.slot=units.findIndex(u=>u.dragon);
     if(new URLSearchParams(location.search).get('unit')==='impulse')this.cfg.slot=units.findIndex(u=>u.sword);
     if(new URLSearchParams(location.search).get('unit')==='freedom')this.cfg.slot=units.findIndex(u=>u.sf);
     if(new URLSearchParams(location.search).get('unit')==='byte')this.cfg.slot=units.findIndex(u=>u.office);

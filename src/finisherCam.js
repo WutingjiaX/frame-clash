@@ -30,6 +30,7 @@ export class FinisherCam{
     this.scene.add(this.flare);this.links=[];this.left=0
  }
  start(a,name){
+    if(a.st?.dragon)return; // The pilot cut-in leads straight into the full-frame sword impact.
     this.actor=a;this.name=name;this.left=this.duration=a.id===3||a.id===6&&!a.guard?1.03:.67
  }
  clear(){

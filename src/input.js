@@ -217,7 +217,7 @@ export class Controls{
    const battle=app.screen==='battle'&&!app.ui.modal;
    const menu={up:0,down:1,melee:2,dash:4,sub:5,block:6,fire:7,pause:9,left:14,right:15};
    const now=battle?{x:axis(0),z:-axis(1),pause:raw[9],...box.battle(raw,app.sim?.player?.rack)}:{};
-   if(battle&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword){
+   if(battle&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword&&!app.sim?.player?.st?.dragon){
       now.barrier=app.sim?.player?.id===3&&now.rail;now.rail=false
    }
    const tapped=k=>battle?now[k]&&!this.padOld[k]:raw[menu[k]]&&!prior[menu[k]];
@@ -270,12 +270,14 @@ export class Controls{
      else if(on('shieldBeam')){result.block=result.fire=true;result.fireTap=false}
      else if(on('missile')){result.block=true;result.ex=hit('missile')}
      else if(on('gatling')){result.assist=result.fire=true;result.fireTap=false}
+   }else if(this.app.sim?.player?.st?.dragon){
+      result.rail=hit('rail')
    }else if(this.app.sim?.player?.st?.sword){
       if(on('gatling'))result.fire=result.assist=true;
       result.rail=hit('rail')
    }else if(hit('assist'))result.lock=true;
    if(this.app.sim?.player?.st?.sf){result.rail=hit('rail');result.assist=on('ult')}
-   else if(!this.app.sim?.player?.st?.sword&&hit('rail'))result.ex=true;
+   else if(!this.app.sim?.player?.st?.sword&&!this.app.sim?.player?.st?.dragon&&hit('rail'))result.ex=true;
    this.pulse={};return result
  }
  centerHead(){

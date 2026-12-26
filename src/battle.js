@@ -1,3 +1,4 @@
+import {invoke,shine,dragonAction,dragonWeapon,dragonMoves} from './dragon.js';
 import {linkedTiming,poleThrust,poleSpin} from './impulseForm.js';
 import {extraUnits,formation,sizes} from './formation.js';
 import * as freedom from './freedom.js';
@@ -40,6 +41,10 @@ const moveSlot={longRifle:0,xiphias:5,dragoon:2,calidus:3,wheel:2,gravity:3,salv
                 thrust:3,rail:3,ult:4,artillery:4,salvo:4,legion:4};
 const auxiliary={vulcan:'头部火神炮',gatling:'右臂机枪',shieldBeam:'盾内光束炮',missile:'盾载四联导弹'};
 export function weaponName(a,kind){
+   if(a.st?.dragon){
+      const name=dragonWeapon(a,kind);
+      if(name)return name
+   }
    if(a.st?.sword){
       if(kind==='vulcan')return 'MMI-GAU25A 20mm胸部近防机关炮';
       if(kind==='gatling'||kind==='slash'&&a.act?.knife)return 'M71-AAK 折叠式反装甲短刀';
@@ -245,7 +250,7 @@ export class Battle{
     if(this.fleet){a.p.y=a.alt=32;a.airborne=true}
     if(id===3)resetArray(a);
     if(a.st.sf)freedom.resetFreedom(a);
-    if(a.st.sword)a.rail=a.headGun=a.gatling=0;
+    if(a.st.sword||a.st.dragon)a.rail=a.headGun=a.gatling=0;
     resetSprint(a);resetAwakening(a,this.training);restore(a);
     if(st.office)a.desk=newDesk();
     if(this.cfg.kits)equip(a,this.cfg.kits[this.actors.length]);
@@ -437,7 +442,7 @@ export class Battle{
    }
    if(a.string&&a.string.until<=this.t)clearLinks(a);
    const link=follow(a,b,this.t);
-   if(st.sword){
+   if(st.sword||st.dragon){
       for(const k of ['rail','headGun','gatling'])a[k]=Math.max(0,(a[k]||0)-dt);
       if(c.assist)a.fireBuf=0
    }
@@ -505,7 +510,7 @@ export class Battle{
      if(shieldCommand&&(a.request==='ex'||a.request==='sub'))a.request='';
      // Save the chord as a weapon, even when both keys are released during hitstop.
      const knife=st.sword&&c.assist&&(c.fire||c.fireTap)&&!a.gatling;
-     const queue=c.dash&&(!a.down||a.launch)?'dash':c.ult?'ult':knife?'knife':c.rail&&(st.sf||st.sword)?'rail':shieldCommand?'':c.ex?'ex':c.sub?'sub':'';
+     const queue=c.dash&&(!a.down||a.launch)?'dash':c.ult?'ult':knife?'knife':c.rail&&(st.sf||st.sword||st.dragon)?'rail':shieldCommand?'':c.ex?'ex':c.sub?'sub':'';
      if(queue){
         a.request=queue;
         a.inputGrace=queue==='dash'?((a.stun||a.fall) ? .32 : .134):st.sword&&striking(a)?.39:.283;
@@ -560,11 +565,11 @@ export class Battle{
    // A glancing first K can overshoot the rifle cone during braking.
    // Allow the wrist to turn into this same marked target, never a new lock.
    const knifeAim=aligned||switchKnife&&b?.impulseHold&&b.meleeSource===a&&facing(a,b)<.82;
-   const switchSkill=hasTarget&&(switchKnife&&knifeAim||aligned&&(((st.sf||st.sword)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
+   const switchSkill=hasTarget&&(switchKnife&&knifeAim||aligned&&(((st.sf||st.sword||st.dragon)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
       (c.ex&&!a.ex&&!a.hot&&a.energy>=st.cost&&(a.id!==2||d<=48))));
    const ultRequested=c.ult&&a.gauge>=99.99&&!a.overdrive&&hasTarget;
    const blockedRush=ultRequested&&st.sword&&rushBlock(this,a,b);
-   const superReady=ultRequested&&!blockedRush&&(st.sword||aligned||a.id===2||a.id===MARK42||a.nodes);
+   const superReady=ultRequested&&!blockedRush&&(st.sword||st.dragon||aligned||a.id===2||a.id===MARK42||a.nodes);
    const finishCancel=superReady&&!st.sword&&a.act?.heavy&&a.act.target===b&&b.down;
    const change=canPilot(a)&&(link||finishCancel)&&!locked&&!c.block&&!c.dash&&
       (switchGun||switchSkill||superReady);
@@ -623,7 +628,9 @@ export class Battle{
       if(c.block&&!a.guard&&(c.fire||c.ex))c={...c,fire:false,ex:false};
       auxiliaries(this,a,c,dt,free,aligned)
    }
-   if(free&&!a.guard&&!hasTarget&&a.isPlayer&&(a.meleeBuf||repeat)){
+   if(free&&!a.guard&&!hasTarget&&st.dragon&&c.rail&&!a.rail){
+      invoke(this,a,a,5)
+   }else if(free&&!a.guard&&!hasTarget&&a.isPlayer&&(a.meleeBuf||repeat)){
       // In training the next target can spawn mid-string.
       this.slash(a,null,Infinity,c)
    }
@@ -633,7 +640,8 @@ export class Battle{
          this.emit('arrayInfo',{a,name:'对舰刀全力突贯 · '+blockedRush})
       }else if(!st.pt30&&superReady){
          a.request='';a.gauge=0;
-         if(st.sword){
+         if(st.dragon)invoke(this,a,b,4);
+         else if(st.sword){
             rushStep(a,b,0);a.inv=Math.max(a.inv,.28);a.chain=a.comboWait=a.meleeBuf=0;
             if(d>10)this.emit('rush',{a,pos:centerOf(a)})
          }else if(st.sf)freedom.burst(this,a,b);
@@ -650,6 +658,10 @@ export class Battle{
             a.inv=Math.max(a.nodes?fireAt:.32,a.inv);a.brace=a.act.len;a.aim=a.act.len
          }
          this.emit('ult',{a,pos:centerOf(a),name:st.moves[4]})
+       }else if(st.dragon&&c.rail&&!a.rail){
+         invoke(this,a,b,5)
+       }else if(st.dragon&&c.vulcan&&!a.headGun&&(a.awake||aligned)){
+         invoke(this,a,b,6)
        }else if(st.sword&&c.rail&&!a.rail){
          a.request='';a.rail=st.railCD;a.aim=a.chain=a.comboWait=a.meleeBuf=0;
          a.act={kind:'slash',heading:a.yaw,spin:true,step:4,heavy:true,t:0,len:.74,contact:.49,target:b,style:'normal'};
@@ -696,7 +708,7 @@ export class Battle{
       !(a.dash||a.sprinting&&following)))a.crossTime=0;
    const guided=!a.crossTime&&!!hasTarget&&!locked&&!a.tech&&!a.retreat&&!c.up&&!c.down&&
       (a.dash>0?a.lockRush||following:a.sprinting&&following);
-   const mobility=st.sf&&a.awake?1.25:a.nodes&&a.awake?1.16:a.awake&&a.id===2?1.22:a.fatigue?.78:1;
+   const mobility=st.dragon&&a.awake?1.14:st.sf&&a.awake?1.25:a.nodes&&a.awake?1.16:a.awake&&a.id===2?1.22:a.fatigue?.78:1;
    const boostSpeed=mobility*(st.sf&&a.wings&&!a.awake?1.2:1)*(a.dash?st.dash*(1.47-.95*(1-a.dash/st.dashTime)):st.speed*2.12);
    const goal=dir.clone();
    a.closing=!!guided&&!a.act&&!a.guard;
@@ -972,6 +984,7 @@ export class Battle{
    if(!a.overdrive)a.mag--;
    a.cd=st.rate*(a.overdrive?.62:st.sf&&a.awake?.7:1);a.gunSide=a.id===2||a.id===MARK42||st.sf?-a.gunSide:-1;a.recoilTime=.165;a.shots++;a.fired=.18;
    if(!a.mag)a.reload=st.reload;
+   if(st.dragon)return shine(this,a,b,damage);
    let from=this.muzzle(a);
    if(d<10||this.coverHit(centerOf(a,5),from).cover)from=centerOf(a,5.1).addScaledVector(right(a.yaw),-a.gunSide*.85);
    torqueAt(a,from,forward(a.yaw),a.id===1?-525:a.id===2?-91:-64);
@@ -1019,6 +1032,7 @@ export class Battle{
    }
  }
  slash(a,b,d,c,queued=0,follow=''){
+   if(a.st.dragon)a.fired=0;
    const pursuit=follow==='pursuit',rebound=follow==='rebound';
    const step=a.chain%a.st.melee.length;
    let style='normal';
@@ -1049,7 +1063,8 @@ export class Battle{
  useSub(a,b){
    a.sub=a.st.subCD;
    if(!a.st.sf&&!a.st.sword)a.aim=.54;
-   this.emit('sub',{a,pos:centerOf(a),name:a.st.moves[2]});
+   this.emit('sub',{a,pos:centerOf(a),name:(a.st.dragon?dragonMoves(a):a.st.moves)[2]});
+   if(a.st.dragon)return invoke(this,a,b,2);
    if(a.st.sf)return freedom.launch(this,a,b);
    if(a.st.sword)return wheel(this,a,b);
    if(a.st.pt30)return wheel(this,a,b);
@@ -1087,7 +1102,8 @@ export class Battle{
  }
  useEx(a,b,d){
     a.ex=a.st.exCD;a.energy-=a.st.cost;a.regenWait=.65;
-    this.emit('ex',{a,pos:centerOf(a),name:a.st.moves[3],launcher:!!a.nodes});
+    this.emit('ex',{a,pos:centerOf(a),name:(a.st.dragon?dragonMoves(a):a.st.moves)[3],launcher:!!a.nodes});
+    if(a.st.dragon)return invoke(this,a,b,3);
     if(a.desk){
        const samples=a.desk.sampleKey===b.key?a.desk.samples:0;
        const origin=centerOf(a,5.1);
@@ -1158,6 +1174,7 @@ export class Battle{
        h.chaseLeft=0;h.heading=a.yaw
     }
     h.t+=dt;const u=h.t/h.len;
+    if(h.dragon!=null)return dragonAction(this,a,h);
     if(a.st.sf&&['xiphias','calidus','ult'].includes(h.kind))return freedom.action(this,a,h,c);
     if(h.kind==='bazooka')return;
     if(h.kind==='gravity'||h.kind==='collapse'||h.kind==='overdriveCut')return gravityStep(this,a,h);
@@ -1747,7 +1764,7 @@ export class Battle{
    for(const k of timers)a[k]=0;
     if(id===3)resetArray(a);
     if(a.st.sf)freedom.resetFreedom(a);
-    if(a.st.sword)a.rail=a.headGun=a.gatling=0;
+    if(a.st.sword||a.st.dragon)a.rail=a.headGun=a.gatling=0;
    if(this.training){
       const at=this.watching?this.actors[0]:this.player;
       if(this.cfg.drill!=null){

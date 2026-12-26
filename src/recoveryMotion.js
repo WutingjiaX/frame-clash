@@ -53,10 +53,10 @@ export function poseRecovery(rig,a){
       const lean=smoothstep(elapsed,.07,Math.max(.21,d.duration-recovery-.025));
       const crash=1-smoothstep(contact,0,.9);
       const id=rig.custom?0:rig.id;
-      pitch=-.31*Math.sin(PI*sat(elapsed/.212))+pitchAtRest[id]*lean*(1-release)+
+      pitch=-.31*Math.sin(PI*sat(elapsed/.212))+(pitchAtRest[id]??1.57)*lean*(1-release)+
           (rig.hip?1:-1)*(.10*shock-.11*brace);
       yaw=(id===1?-1:d.side)*.16*lean*(1-release);
-      bank=((id===1?-1:-d.side)*camber[id]*lean+d.side*(.082*crash*lean-.109*shock))*(1-release)+roll;
+      bank=((id===1?-1:-d.side)*(camber[id]??.13)*lean+d.side*(.082*crash*lean-.109*shock))*(1-release)+roll;
       rig.floorWeight=swivel*smoothstep(elapsed,.08,d.duration-recovery)*(1-smoothstep(up,.76,1));
       rig.bounce=swivel*(.34*4*bounce*(1-bounce)+.72*tuck);
       if(!d.groundAt&&left<=rise||a.alt>.04&&d.move==='lift')rig.floorWeight*=1-load;

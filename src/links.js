@@ -2,7 +2,7 @@ import {assistHit} from './modules.js';
 // A hit counter includes every pellet. A combat string counts one volley
 // per weapon and follows the victim, including crossfire in a team battle.
 export const downLimit=7,linkDuration=.82;
-const group={longRifle:'J',dragoon:'E',calidus:'R',xiphias:'L',bolt:'J',pellet:'J',charged:'J',slash:'K',thrust:'R',rail:'R',gravity:'R',
+const group={fireOrb:'E',royalCut:'E',ice:'R',royalLift:'R',thunder:'M',royalSpin:'M',longRifle:'J',dragoon:'E',calidus:'R',xiphias:'L',bolt:'J',pellet:'J',charged:'J',slash:'K',thrust:'R',rail:'R',gravity:'R',
    facts:'R',node:'E',wheel:'E',drone:'E',unibeam:'E',pink:'E',blue:'E',gold:'E',
    missile:'E',mortar:'E',shieldBeam:'FJ'};
 function weapon(a,kind){

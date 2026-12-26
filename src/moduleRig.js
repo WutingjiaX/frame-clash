@@ -400,6 +400,10 @@ export class Mounted{
       if(!visible(o,root)||o.isInstancedMesh&&o.count<=idx){bounds.makeEmpty();continue}
       matrix.multiplyMatrices(rootSpace,o.matrixWorld);
       if(o.isInstancedMesh){o.getMatrixAt(idx,instance);matrix.multiply(instance)}
+      if(this.rig.form&&r.local!==o.geometry.boundingBox){
+         r.local=o.geometry.boundingBox;
+         r.pieces=partitions(o.geometry).map(base=>({base,box:new T.Box3()}))
+      }
       bounds.copy(r.local).applyMatrix4(matrix);
       if(bounds.isEmpty())continue;
       for(const part of r.pieces)body.push(part.box.copy(part.base).applyMatrix4(matrix))

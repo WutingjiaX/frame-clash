@@ -34,6 +34,7 @@ const gravity=new Set(['gravity','singularity','nucleus','overShot']);
 const muzzleKinds=new Set(['charged','photon','rail','ult','unibeam']);
 const colors={photon:0xfa189f,nucleus:0x9b17ff,gravity:0xb40010,singularity:0xde1259,overShot:0xbf0013};
 function spectrum(a,tint,kind){
+   if(a.st?.dragon&&kind==='thunder')return colour(0x70bfff);
    if(a.st?.sword&&kind==='bolt')return colour(0x55ff73);
    if(a.st?.sword&&kind==='vulcan')return colour(0xffd479);
    if(a.st?.sf)return colour(sfBeam(kind)??tint);
@@ -223,9 +224,11 @@ export class BeamFX{
     windup(this,start,axis,spectrum(a,hex,kind),sat(power),radius,true,a.key*73)
  }
  bolt(fx,s,dir,hex){
-    const color=spectrum(s.a,hex,'bolt'),comet=s.a.id===4;
+    const fire=s.damageKind==='fireOrb';
+    const color=fire?colour(0xff3505):spectrum(s.a,hex,'bolt'),comet=s.a.id===4;
+    if(fire)fx.glow(s.p,3.78,0xff610d,1.19);
     const speed=s.v.length(),d=speed*s.age;
-    const len=comet?17:34,seed=(s.key*73)&511,r=comet?.66:.57;
+    const len=fire?4.1:comet?17:34,seed=(s.key*73)&511,r=fire?1.08:comet?.66:.57;
     let path=this.paths.get(s.key);
     if(!path||path.ballistic||path.a!==s.a||path.age>s.age+.07){
        const from=s.p.clone().addScaledVector(dir,-d);
@@ -366,6 +369,14 @@ export class BeamFX{
           if(tip&&!a.dead&&(hold||!r.emitted||kind==='calidus')){
              tip.getWorldPosition(gun);
              if(gun.distanceToSquared(r.from)<64&&axis.subVectors(r.to,gun).dot(out.subVectors(r.to,r.from))>0)
+                (r.attachment??=V()).copy(gun)
+          }
+          start.copy(r.attachment||r.from)
+       }else if(a.st?.dragon&&kind==='bolt'&&a.awake){
+          const tip=fx.rigs.get(a.key)?.rig.blades?.[0]?.tip;
+          if(tip&&a.fired&&!a.act&&!a.dead){
+             tip.getWorldPosition(gun);
+             if(axis.subVectors(gun,r.from).dot(out.subVectors(r.to,gun))>0)
                 (r.attachment??=V()).copy(gun)
           }
           start.copy(r.attachment||r.from)

@@ -212,6 +212,17 @@ export class Chase{
       dolly.y-=1.39;
       cam.position.lerp(dolly,weight);look.lerp(aim,weight)
    }
+   if(a.act?.dragon===4){
+      const h=a.act,t=h.t,cut=smoothstep(t,0,.36)*(1-smoothstep(t,2.02,h.len));
+      const pan=smoothstep(t,1.22,1.77),lift=smoothstep(t,.08,1.09)*(1-smoothstep(t,1.53,1.83));
+      const side=right(a.yaw),face=forward(a.yaw);
+      const eye=p.clone().addScaledVector(side,(25+12*lift+4*pan)*Math.max(view,1)).addScaledVector(face,21+11*lift-32*pan);
+      eye.y+=4+5*pan;
+      const focus=p.clone().lerp(h.lock,pan*Math.min(.54,11/Math.max(1,p.distanceTo(h.lock))));
+      focus.y+=9.4*lift;
+      focus.addScaledVector(face,-6*lift);
+      cam.position.lerp(eye,cut);look.lerp(focus,cut)
+   }
    if(a.act?.support){
       const t=a.act.t;
       // Hold the pilot on the near side of the barrel while it settles, then track the muzzle.

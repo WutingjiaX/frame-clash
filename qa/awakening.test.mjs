@@ -14,12 +14,17 @@ function duel(slot,enemy=1,training=false){
 for(const [slot,skill] of awakenings.entries()){
  if(!skill)continue;
  const [name]=skill;
- test(name+' / independent meter, activation, expiry, no stacking, reset',()=>{
+ test(name+' / independent meter, activation, duration, no stacking, reset',()=>{
     const {s,a,tick}=duel(slot);
     tick(1,{awaken:true});assert.equal(a.awake,0);
     a.resolve=100;a.gauge=50;a.stun=.1;tick(1,{awaken:true});assert.equal(a.resolve,100);
     tick(15);const ev=tick(3,{awaken:true});
     assert.equal(ev.filter(e=>e.type==='awaken').length,1);
+    if(a.st.dragon){
+       assert.equal(a.awake,12);assert.ok(a.gauge>50);assert.equal(a.resolve,0);
+       tick(1800);assert.equal(a.awake,12);
+       s.respawn(a);assert.equal(a.awake,12);assert.equal(a.resolve,0);return
+    }
     assert.ok(a.awake<12&&a.awake>11.97&&a.gauge>50);assert.equal(a.resolve,0);
     tick(1438);assert.equal(a.awake,0);assert.equal(a.fatigue,slot===5?3:0);
     s.respawn(a);assert.equal(a.fatigue,0);assert.equal(a.resolve,20)
