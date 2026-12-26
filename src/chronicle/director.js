@@ -1,5 +1,6 @@
 import {V,sat,damp,wrap,clamp} from '../common.js';
 import {centerOf} from '../battle.js';
+import {redArmorScale} from '../awakening.js';
 import {missionTip} from '../campaigns.js';
 import {oneYear} from './oneYear.js';
 import {conflicts} from './conflicts.js';
@@ -253,7 +254,7 @@ export class Director{
     // the projected floor/rail use the same horizontal radius as this test.
     if(gap>h.r||p.inv||p.down||p.dash)return;
     this.impacts++;this.hitLog[h.kind]=(this.hitLog[h.kind]||0)+1;
-    const loss=Math.min(p.hp,Math.ceil(h.power*(p.guard?.23:1)*[.72,1,1.23,1.48][s.cfg.diff]*(p.st.aptitude?.armor||1)));
+    const loss=Math.min(p.hp,Math.ceil(h.power*(p.guard?.23:1)*[.72,1,1.23,1.48][s.cfg.diff]*(p.st.aptitude?.armor||1)*redArmorScale(p)));
     p.hp-=loss;p.received+=loss;p.flashTime=.15;
     s.emit('storyHit',{a:p,pos:centerOf(p),dir:h.to.clone().sub(h.from).normalize(),
        power:sat(loss/600)+.27,amount:loss,heavy:loss>=400,guard:!!p.guard});

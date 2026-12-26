@@ -3,7 +3,7 @@ import {extraUnits,formation,sizes} from './formation.js';
 import * as freedom from './freedom.js';
 import {newBrain,pilotCommand} from './cpu.js';
 import {registerHit,clearLinks,opening,canRecover,chaseBonus,follow} from './links.js';
-import {redArmor,canPilot,earn,resetAwakening,stepAwakening,amplify,deflectShell} from './awakening.js';
+import {redArmor,redArmorScale,canPilot,earn,resetAwakening,stepAwakening,amplify,deflectShell} from './awakening.js';
 import {syncPose} from './flightTape.js';
 import {rated,boostScale,attackPower} from './career.js';
 import {prepareStrike,strikeContact,stationRadius} from './strike.js';
@@ -1506,7 +1506,7 @@ export class Battle{
     if(ordinary&&melee&&!guard&&a.rack?.code.includes('R'))value*=1.1;
     if(stockShot&&a.rack?.code.includes('T')&&dist(a,b)>=40)value*=1.14;
     if(b.rack&&!guaranteed&&shellActive(b))value*=.55;
-    value*=amplify(a,kind)*(b.id===1&&b.awake?.7:1);
+    value*=amplify(a,kind)*(b.id===1&&b.awake?.7:1)*redArmorScale(b);
     value*=attackPower(a,kind)*(b.st.aptitude?.armor??1);
     // Some campaign encounters have a physical second layer. Clamp after all
     // pilot and armour multipliers, including splash and simultaneous hits.

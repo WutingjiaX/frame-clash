@@ -4,6 +4,7 @@ import {Accounts} from '../server/accounts.mjs';
 import {Pilots} from '../server/pilots.mjs';
 import {replay} from '../server/verify.mjs';
 import {centerOf} from '../src/battle.js';
+import {SI,V} from '../src/common.js';
 import {hardpoint} from '../src/campaign.js';
 import {credit,fresh} from '../src/career.js';
 import {launchData} from '../src/flightTape.js';
@@ -79,6 +80,24 @@ test('carrier loss, timeout and the last chance to intercept are terminal, even 
  assert.match(s.result.reason,/窗口关闭/);
  const e=sortie('reentry');e.entry.altitude=78;e.checkResult(1/120);
  assert.match(e.result.reason,/至少击退一架/)
+});
+test('Red SEED halves campaign hazard and reentry damage before rounding',()=>{
+ const s=sortie('breach',SI);
+ s.step(1/120,{skip:true});
+ const p=s.player,d=s.story;
+ p.p.set(0,49,0);p.inv=p.dash=0;
+ d.warn('fan',V(0,30,60),V(0,30,-60),6,1.7,515,true);
+ const hit=awake=>{
+    p.awake=awake;
+    const hp=p.hp,e=entryState();
+    d.impact(d.hazards.at(-1));
+    e.heat=100;e.altitude=70;
+    let heat=0;
+    for(let i=0;i<4;i++)heat+=descend(e,p,{},1/120,2,true);
+    return [hp-p.hp,heat]
+ };
+ assert.deepEqual(hit(12),[258,15]);
+ assert.deepEqual(hit(0),[515,30])
 });
 test('thermal load scales with airflow, film, off-course flight and sustained boost',()=>{
  const s=sortie('reentry');

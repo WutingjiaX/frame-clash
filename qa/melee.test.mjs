@@ -221,12 +221,17 @@ test('Sword Impulse / SEED changes pursuit and pressure, armour is conditional',
       for(let i=0;i<75;i++)step({});
       assert.equal(b.hp<b.max,awake)
    }
-   const damage=running=>{
-      const {s,a,b}=spar(slot);
+   const damage=(running,awake)=>{
+      const {s,a,b,step}=spar(slot);
+      a.resolve=100;step({awaken:awake});
       a.sprinting=running;s.damage(b,a,200,'bolt',a.p.clone(),false);
       return a.received
    };
-   assert.equal(damage(true),Math.round(damage(false)*.88));
+   // Both reductions apply before the final rounding of the 142 HP hit.
+   assert.equal(damage(false,false),142);
+   assert.equal(damage(true,false),125);
+   assert.equal(damage(false,true),71);
+   assert.equal(damage(true,true),62);
 });
 
 test('Impulse / real short blade and thrust contacts, range limits, K continuation and early guard',()=>{

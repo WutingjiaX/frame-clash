@@ -9,12 +9,14 @@ export const awakenings=[
  ['奇点领域',0xff456e,'近身扭偏来袭实弹，双管重力步枪与黑洞增伤 25%']
 ];
 awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
-awakenings[SI]=['SEED · 赤影',0xff102a,'双刀对接，切换连结刀法。霸体免硬直、击退和倒地，近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%'];
+export const redArmorReduction=.5;
+awakenings[SI]=['SEED · 赤影',0xff102a,`双刀对接，切换连结刀法。受到的伤害降低 ${redArmorReduction*100}%，霸体免硬直、击退和倒地。近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%`];
 export function resetAwakening(a,training){
    a.awake=a.fatigue=0;a.resolve=training?100:20
 }
-// Super armor only resists control. It grants neither invulnerability nor brace DR.
 export const redArmor=a=>!!a.st?.sword&&a.awake>0;
+// Apply before rounding, including hazards that bypass Battle.damage.
+export const redArmorScale=a=>redArmor(a)?1-redArmorReduction:1;
 export const canPilot=a=>a.isPlayer||!!a.bot?.pilot;
 export function earn(a,n){
    if(canPilot(a)&&!a.awake&&!a.fatigue)a.resolve=Math.min(100,a.resolve+n)

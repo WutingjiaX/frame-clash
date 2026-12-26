@@ -1,4 +1,5 @@
 import {V,clamp,sat,damp,wrap,smoothstep} from './common.js';
+import {redArmorScale} from './awakening.js';
 import {massProperties} from './dynamics.js';
 
 // Compressed descent in a moving reference frame. Height (km) and inertial
@@ -40,7 +41,7 @@ export function descend(e,p,c,dt,diff,clear){
  e.peak=Math.max(e.peak,e.heat);
  if(e.heat<100)return 0;
  e.overheat=true;
- e.stress+=dt*[520,720,900][diff];
+ e.stress+=dt*[520,720,900][diff]*redArmorScale(p);
  // Batch damage instead of rounding away energy at the fixed 120 Hz step.
  const loss=Math.floor(e.stress);e.stress-=loss;return loss
 }

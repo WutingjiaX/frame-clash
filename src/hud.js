@@ -1,7 +1,7 @@
 import {raidHUD} from './raidHUD.js';
 import {formatSize,sizes} from './formation.js';
 import {follow,downLimit,linkDuration} from './links.js';
-import {awakenings} from './awakening.js';
+import {awakenings,redArmorReduction} from './awakening.js';
 import {missionHUD,opening} from './campaignHUD.js';
 import {cycleTime} from './career.js';
 import {canopy} from './canopy.js';
@@ -110,7 +110,7 @@ export class HUD{
    if(type==='rework'&&a.isPlayer)this.message('没盖着！返工 0.8 秒',.86,orange);
    if(type==='damage'&&b.isPlayer&&a.desk&&e.kind==='slash')this.message('问题暴露  ·  受伤 +15%',1.1,orange);
    if(type==='damage'&&a.isPlayer&&e.kind==='facts')this.message('数据说话  ·  '+e.amount,.9,cyan);
-   if(type==='awaken')this.message((a.tint?a.badge+' 觉醒':a.isPlayer?'觉醒':a.team?'敌方觉醒':'友军觉醒')+'  /  '+awakenings[a.id][0],1.25,a.tint||(a.team?red:cyan));
+   if(type==='awaken')this.message((a.tint?a.badge+' 觉醒':a.isPlayer?'觉醒':a.team?'敌方觉醒':'友军觉醒')+'  /  '+awakenings[a.id][0]+(a.st.sword?'　减伤 '+redArmorReduction*100+'%':''),1.25,a.tint||(a.team?red:cyan));
    if(type==='awakeDenied'&&a.isPlayer)this.message(a.fatigue?'大小周结束 · 疲劳':a.resolve<100?'觉醒充能  '+Math.floor(a.resolve)+'%':'恢复行动后可觉醒',.68,orange);
    if(type==='awakeEnd'&&a.isPlayer)this.message(a.fatigue?'大小周结束 · 疲劳 3 秒':'觉醒结束',.82,silver);
    if(type==='evade'&&a.isPlayer)this.message('精准闪避  /  推进 +11',.67,cyan);
