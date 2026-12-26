@@ -4,11 +4,12 @@ import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
 import {attackPower} from './career.js';
 import {formation} from './formation.js';
-import {RAID,raidMap,raidSpec} from './raidData.js';
+import {RAID,raidMap,raidSpec,discPivot,discPose,chargeTime,drawingScale,armPitch,deployment,shoulderBend,elbowBend} from './raidData.js';
 
 // Hardpoints are targetable like a ship, but never take seats or act as pilots.
 // All five positions and the muzzle cues share this local coordinate frame.
-const sockets=[[0,17,5,5.6],[-11,15,3,4],[11,15,3,4],[0,26,0,4.7],[0,6,1,5.4]];
+const X=V(1,0,0);
+const ringAngles=Array.from({length:20},(_,i)=>(i%10-4.5)*.214);
 const fractions=[1,.12,.12,.155,.105];
 const alive=a=>a&&!a.dead&&a.hp>0;
 const lineTime=(p,a,d)=>clamp(p.clone().sub(a).dot(d)/(d.lengthSq()||1),0,1);
@@ -23,11 +24,12 @@ export class Raid extends Battle {
  }
  setupActors(c){
     this.raid=true;this.spec=raidSpec(c);
+    this.pilotIndex=this.seed&1;this.burstAt=null;this.armAt=-5;this.burstReady=0;this.walkTime=0;
     const squad=formation(c);
     this.reserves=[squad.length,0];this.initialReserves=[...this.reserves];
     this.origin=V(0,0,10);this.heading=PI;this.volley=0;this.next=.48;this.stagger=0;this.pattern=[];
     const hp=Math.round(this.spec.hp*(1+.69*(squad.length-1))*[.8,1,1.16][c.diff]);
-    this.parts=sockets.map(([,,,r],section)=>{
+    this.parts=this.spec.sockets.map(([,,,r],section)=>{
        const max=Math.round(hp*fractions[section]),port=section+1;
        return {port,section,shipId:0,key:-port,team:1,hp:max,max,r:r*this.spec.scale,meleeRadius:r*this.spec.scale,dead:false,
           p:V(),v:V(),kick:V(),yaw:PI,brace:1,ground:0,airborne:true,gauge:0,hit:0,highCombo:0,kills:0,dealt:0,
@@ -45,9 +47,26 @@ export class Raid extends Battle {
  get phase(){return this.boss.hp<=this.boss.max*.3?3:this.boss.hp<=this.boss.max*.65?2:1}
  get fractures(){return this.parts.slice(1).filter(b=>b.dead).length}
  local(x,y,z){return V(x,y,z).multiplyScalar(this.spec.scale).applyAxisAngle(V(0,1,0),this.heading).add(this.origin)}
+ socket([x,y,z],part=0,pose=this.deployed,pitch=this.pitch(part)){
+    const v=V(x,this.spec.floor-y,z);
+    const rotate=([cx,cy,cz],angle)=>{
+       const origin=V(part===1?-cx:cx,this.spec.floor-cy,cz);
+       v.sub(origin).applyAxisAngle(X,angle).add(origin)
+    };
+    if(part===1||part===2){
+       rotate(this.spec.elbow,pitch*elbowBend);
+       rotate(this.spec.arm,pitch*shoulderBend)
+    }else if(part===3&&this.cfg.boss){
+       const [angle,lift,travel]=discPose(pose);
+       rotate(discPivot,angle);v.y+=lift;v.z+=travel
+    }
+    return this.local(...v.multiplyScalar(drawingScale).toArray())
+ }
+ get deployed(){return deployment(this.t,this.burstAt)}
+ pitch(i){return armPitch(i,this.t,this.armAt,this.deployed,this.stagger)}
  place(dt){
     this.parts.forEach((b,i)=>{
-       const [x,y,z]=sockets[i],p=this.local(x,y,z);p.y-=4.1;
+       const p=this.socket(this.spec.sockets[i],i);p.y-=4.1;
        if(dt)b.v.subVectors(p,b.p).divideScalar(dt);
        b.p.copy(p);b.yaw=this.heading
     })
@@ -110,11 +129,12 @@ export class Raid extends Battle {
     if(b.section&&!b.hp){
        b.dead=true;a.fractures++;
        this.stagger=this.t+2.65;this.next=this.stagger;this.pattern=[];
+       this.burstAt=null;this.armAt=-5;this.place();
        this.emit('systemDown',{a,raidPart:b.st.name,pos:centerOf(b)});
        for(const pilot of this.actors)if(pilot.target===b)pilot.target=this.boss
     }
     if(!this.boss.hp){
-       a.kills++;this.boss.dead=true;this.pattern=[];
+       a.kills++;this.boss.dead=true;this.burstAt=null;this.pattern=[];
        for(const part of this.parts)this.emit('sunk',{pos:centerOf(part)})
     }
     return true
@@ -160,33 +180,55 @@ export class Raid extends Battle {
        }
        this.pattern.push({part,kind,from,to,start:this.t,fire,width,power})
     };
-    const arms=()=>[1,2].forEach(i=>{
-       if(this.parts[i].dead)return;
-       const aim=lead(target(i),.21),from=this.local(i===1?-11:11,siege?14:12,7);
-       for(let j=-2-phase;j<=2+phase;j++){
-          const r=j*2.4,offset=V(Math.cos(this.heading)*r*2,Math.sin(j*2)*2,-Math.sin(this.heading)*r*2);
-          if(siege)cue(i,'rocket',from,aim.clone().add(offset),1.24+.065*j,6,138);
-          else cue(i,'beam',from,aim.clone().add(offset),.69+.04*j,.53,106)
+    const arms=()=>{
+       this.armAt=this.t;
+       for(const i of [1,2]){
+          if(this.parts[i].dead)continue;
+          const aim=lead(target(i),.21),side=i===1?-1:1;
+          const muzzle=siege?[174*side,388,75]:[179*side,354,80];
+          const from=this.socket(muzzle,i,0,-.93);
+          for(let j=-2-phase;j<=2+phase;j++){
+             const r=j*2.4,offset=V(Math.cos(this.heading)*r*2,Math.sin(j*2)*2,-Math.sin(this.heading)*r*2);
+             if(siege)cue(i,'rocket',from,aim.clone().add(offset),1.24+.065*j,6,138);
+             else cue(i,'beam',from,aim.clone().add(offset),.69+.04*j,.53,106)
+          }
        }
-    });
+    };
     const crown=()=>{
        if(this.parts[3].dead)return;
        const count=siege?20:6+phase*2;
        for(let i=0;i<count;i++){
           const angle=TAU*i/count+n*.52;
-          const from=this.local(Math.sin(angle)*(siege?15:28),siege?25:18+12*Math.cos(angle*3),Math.cos(angle)*(siege?15:28));
+          const a=ringAngles[i],side=i<10?-1:1;
+          const from=siege?this.socket([side*330*Math.cos(a),405+315*Math.sin(a),-108],3):
+             this.local(Math.sin(angle)*28,18+12*Math.cos(angle*3),Math.cos(angle)*28);
           const aim=lead(target(i),.13+.04*(i%4));
-          if(siege&&i%3!==0)aim.copy(from).add(V(Math.sin(angle)*53,-23,Math.cos(angle)*53));
+          if(siege&&i%3!==0)aim.copy(from).add(V(side*Math.cos(a)*53,-23,Math.sin(a)*53).applyAxisAngle(V(0,1,0),this.heading));
           else aim.x+=(i%5-2)*4;
           cue(3,'beam',from,aim,.82+i*.045,siege?.92:.62,148)
        }
     };
     const main=()=>{
        const aim=lead(target(0),.25);
-       const spread=siege?1:4;
-       for(let i=-spread;i<=spread;i++){
-          const from=this.local(i*(siege?3.7:.39),siege&&i?14:17,6.1);
-          cue(0,'lance',from,aim.clone().add(V(i*(siege?10:5),0,0)),1.35,siege?3.15:1.42,siege?548:345)
+       const muzzles=siege?[[-47,392,97],[0,401,98],[47,392,97]]:
+          [[-165,108,59],[-99,279,41],[-70,311,91],[0,168,101],[0,204,101],
+           [0,258,101],[70,311,91],[99,279,41],[165,108,59]];
+       muzzles.forEach((m,i)=>{
+          const part=!siege&&[2,5,6].includes(i)?4:0;
+          if(this.parts[part].dead)return;
+          const offset=(i-(muzzles.length-1)/2)*(siege?10:5);
+          cue(part,'lance',this.socket(m),aim.clone().add(V(offset,0,0)),special?chargeTime:1.35,siege?3.15:1.42,siege?548:345)
+       });
+       if(!special)return;
+       this.burstAt=this.t;this.burstReady=this.t+14;
+       this.emit('bossStrike',{pos:centerOf(this.boss)});
+       if(!alive(this.parts[3]))return;
+       // The four elevated barrels come to rest before their cues go live.
+       for(const side of [-1,1])for(let j=0;j<2;j++){
+          const from=siege?this.socket([side*60,19,-209-47*j],3,1):
+             this.local(side*(22+8*j),25-12*j,-16+24*j);
+          const goal=lead(target(j),.2).add(V(side*(4+9*j),0,0));
+          cue(3,'lance',from,goal,chargeTime+.06*j,1.8,240)
        }
     };
     const near=live.some(a=>a.p.distanceTo(this.origin)<25*scale);
@@ -196,9 +238,10 @@ export class Raid extends Battle {
     const actions=[main];
     if(alive(this.parts[1])||alive(this.parts[2]))actions.push(arms);
     if(alive(this.parts[3]))actions.push(crown);
-    actions[(n+1)%actions.length]();
-    if(phase>=2&&actions.length>1&&n%2===0)actions[n%actions.length]();
-    this.next=this.t+([0,1.92,1.57,1.24][phase]+[.32,0,-.13][this.cfg.diff])
+    const first=actions[(n+1)%actions.length],special=first===main&&this.t>=this.burstReady;
+    first();
+    if(!special&&phase>=2&&actions.length>1&&n%2===0)actions[n%actions.length]();
+    this.next=this.t+(special?chargeTime+1.3:([0,1.92,1.57,1.24][phase]+[.32,0,-.13][this.cfg.diff]))
  }
  checkResult(dt){
     const live=this.living(0),win=this.boss.dead;
@@ -211,11 +254,13 @@ export class Raid extends Battle {
        else if(!this.cfg.online&&this.player.respawn<=0)this.transferTo(live[0])
     }
     if(live.length&&this.t>=this.stagger){
+       const braced=this.deployed>0||this.t-this.armAt<1;
        const aim=live[this.volley%live.length].p;
-       this.heading=angleLerp(this.heading,Math.atan2(aim.x-this.origin.x,aim.z-this.origin.z),dt*1.25);
-       if(!this.parts[4].dead){
-          this.origin.x=9*Math.sin(this.t*.21);this.origin.z=6+4*Math.cos(this.t*.22);
-          this.origin.y=.55+.48*Math.sin(this.t*1.8)
+       if(!braced)this.heading=angleLerp(this.heading,Math.atan2(aim.x-this.origin.x,aim.z-this.origin.z),dt*1.25);
+       if(!this.parts[4].dead&&!braced){
+          this.walkTime+=dt;
+          this.origin.x=9*Math.sin(this.walkTime*.21);this.origin.z=6+4*Math.cos(this.walkTime*.22);
+          this.origin.y=.025*Math.sin(this.walkTime*1.8)
        }
        this.place(dt);
        if(this.t>=this.next)this.volleyAt(live)
@@ -234,11 +279,11 @@ export class Raid extends Battle {
     this.pattern=this.pattern.filter(q=>q.fire+.34>this.t)
  }
  snapshot(){
-    const {origin,heading,pattern,stagger}=this;
-    return {origin,heading,stagger,pattern,hp:this.parts.map(b=>b.hp)}
+    const {origin,heading,pattern,stagger,burstAt,armAt,pilotIndex,walkTime}=this;
+    return {origin,heading,stagger,pattern,burstAt,armAt,pilotIndex,hp:this.parts.map(b=>b.hp)}
  }
- readRaid({origin,heading,pattern,stagger,hp}){
-    Object.assign(this,{origin,heading,pattern,stagger});
+ readRaid({origin,heading,pattern,stagger,burstAt,armAt,pilotIndex,walkTime,hp}){
+    Object.assign(this,{origin,heading,pattern,stagger,burstAt,armAt,pilotIndex,walkTime});
     this.parts.forEach((b,i)=>{b.hp=hp[i];b.dead=b.hp<=0});this.place()
  }
 }

@@ -1,3 +1,4 @@
+import {raidCutin} from './raidCutin.js';
 import sampleURL from '../assets/psycho-sample.webp';
 import seedURL from '../assets/seed-awake.webp';
 import amuroURL from '../assets/amuro-cutin.webp';
@@ -191,6 +192,7 @@ export class PilotCutin{
     if(src||a.id===PT30||a.id===SF||a.id===SI||a.id===3||this.custom.has(a.id))this.enqueue(shot)
  }
  draw(hud,dt){
+    if(hud.app.sim.raid)raidCutin(hud,hud.app.sim);
     if(hud.app.sim.watching)return this.drawBroadcast(hud,dt);
     const shot=this.shot;
     if(!shot)return;

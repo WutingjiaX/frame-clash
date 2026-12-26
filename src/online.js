@@ -39,7 +39,7 @@ function unpack(value,actors){
 }
 export function applyFrame(sim,packet,selfKey,first){
  const state=packet.state,actors=sim.actors,team=state.actors[selfKey-1].team;
- if(sim.raid){actors.ports=sim.parts;sim.readRaid(unpack(state.raid,actors))}
+ if(sim.raid)actors.ports=sim.parts;
  if(sim.armada)actors.ports=sim.fleet.ports;
  for(const [index,fields] of state.actors.entries()){
   const actor=actors[index],old=actor.p,oldYaw=actor.yaw,wasDead=actor.dead;
@@ -85,6 +85,7 @@ export function applyFrame(sim,packet,selfKey,first){
  }
  sim.player=actors[selfKey-1];sim.reserves=team?[...state.reserves].reverse():state.reserves;
  for(const key of ['t','timeLeft','cd','halt'])sim[key]=state[key];
+ if(sim.raid)sim.readRaid(unpack(state.raid,actors));
  for(const key of ['shots','drones','zones'])sim[key]=unpack(state[key],actors);
  state.cover.forEach((alive,index)=>{sim.cover[index].alive=alive});
  if(sim.fleet){

@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Raid,exposedTo} from '../src/raid.js';
 import {centerOf,seats} from '../src/battle.js';
-import {V} from '../src/common.js';
+import {T,V} from '../src/common.js';
+import {RaidArt} from '../src/raidArt.js';
 import {raidMap} from '../src/raidData.js';
 import {Rooms} from '../server/matches.mjs';
 import {launchData,FlightTape} from '../src/flightTape.js';
@@ -81,4 +82,66 @@ test('deterministic raid replay matches the local result, including elevated lau
  }
  assert.ok(s.result);assert.ok(s.actors.every(a=>Number.isFinite(a.p.length())));
  assert.equal(replay({...config,ratings:s.cfg.ratings},tape.rows)?.win,s.result.win)
+});
+test('raid models preserve front-view extents, articulated targets and the per-machine face budget',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss},13),scene=new T.Scene();
+    s.heading=0;s.origin.set(0,0,0);s.place();
+    const art=new RaidArt(scene,s),bounds=new T.Box3().setFromObject(art.body,true);
+    const size=bounds.getSize(V());
+    assert.ok(Math.abs(size.y-(boss?38.28:30.88))<.2);
+    assert.ok(Math.abs(size.x-(boss?26.4:21.3))<.25);
+    let triangles=0;
+    art.body.traverse(o=>{
+       if(!o.isMesh)return;
+       triangles+=(o.geometry.index||o.geometry.attributes.position).count/3;
+       for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
+    });
+    assert.ok(triangles>0&&triangles<=500000);
+    for(const {hip,knee,ankle} of art.rig.legs){
+       assert.equal(knee.parent,hip);assert.equal(ankle.parent,knee);
+       assert.equal(knee.userData.at[1],boss?677:453);
+       assert.equal(ankle.userData.at[1],boss?880:699)
+    }
+    s.heading=2.2;s.origin.set(8,0,14);s.t=1;s.volleyAt(s.actors);
+    s.t+=.66;s.place();art.update(s);
+    for(const [j,elbow] of art.rig.elbows.entries()){
+       const i=j+1,[x,y,z]=s.spec.sockets[i],[cx,cy,cz]=elbow.userData.at;
+       const world=elbow.localToWorld(V(x-cx,cy-y,z-cz));
+       assert.ok(world.distanceTo(centerOf(s.parts[i]))<1e-5)
+    }
+    art.destroy();assert.equal(scene.children.length,0)
+ }
+});
+test('boss special, pilot and disc replicate through the charge, then a break interrupts the cut-in',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss},7),copy=new Raid({boss},8);
+    const art=new RaidArt(new T.Scene(),s);
+    assert.notEqual(s.pilotIndex,copy.pilotIndex);
+    s.t=5;s.volley=2;s.volleyAt(s.actors);
+    assert.equal(s.burstAt,5);
+    const extra=s.pattern.filter(p=>p.part===3);
+    assert.equal(extra.length,4);
+    for(const age of [.1,.68,1.4,2.1]){
+       s.t=5+age;s.place();art.update(s);
+       copy.t=s.t;copy.readRaid(s.snapshot());
+       assert.equal(s.pilotIndex,copy.pilotIndex);
+       assert.equal(s.burstAt,copy.burstAt);
+       assert.ok(s.parts[3].p.distanceTo(copy.parts[3].p)<1e-5);
+       if(boss&&age>=1.4){
+          const disc=art.parts[3];
+          assert.equal(disc.rotation.x,Math.PI/2);
+          for(const x of [-60,60])for(const z of [-209,-256]){
+             const muzzle=disc.localToWorld(V(x,405-19,z+124));
+             assert.ok(extra.some(p=>p.from.distanceTo(muzzle)<1e-5))
+          }
+       }
+    }
+    s.damage(s.player,s.parts[3],1e6,'bolt',centerOf(s.parts[3]));art.update(s);
+    assert.equal(s.burstAt,null);assert.equal(s.pattern.length,0);
+    assert.equal(art.parts[3].visible,false);
+    s.t=21;s.volley=1;s.volleyAt(s.actors);
+    assert.equal(s.burstAt,21);assert.ok(s.pattern.length>0&&s.pattern.every(p=>p.part!==3));
+    art.destroy()
+ }
 });

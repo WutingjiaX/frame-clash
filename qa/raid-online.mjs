@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createArena} from '../server/http.mjs';
 import {units} from '../src/common.js';
+import {raidBosses} from '../src/raidData.js';
 
 
 await mkdir('shots',{recursive:true});
@@ -20,7 +21,10 @@ try{
  async function pilot(name,transfer){
    const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:.71});
    await context.addInitScript(()=>{
-     localStorage.setItem('local-arena-v1-options',JSON.stringify({quality:0,volume:0,music:0,shake:0}))
+     localStorage.setItem('local-arena-v1-options',JSON.stringify({quality:0,volume:0,music:0,shake:0,cutin:true}));
+     const ctx=CanvasRenderingContext2D.prototype,draw=ctx.fillText;
+     window.labels=new Set();
+     ctx.fillText=function(label,...args){window.labels.add(label);return draw.call(this,label,...args)}
    });
    const page=await context.newPage();page.setDefaultTimeout(45000);
    page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
@@ -50,6 +54,10 @@ try{
  assert.equal(packet.state.actors[1].target.$port,2);
  assert.ok(packet.state.raid.hp[0]<start.state.raid.hp[0]);
  await host.keyboard.up('j');
+ const boss=raidBosses[1],pilotName=boss.pilots[packet.state.raid.pilotIndex];
+ assert.ok(pilotName);
+ await Promise.all([host,peer].map(p=>p.waitForFunction(([name,move])=>labels.has(name)&&labels.has(move),[pilotName,boss.ultimate])));
+ console.log('PASS synchronized cut-in',pilotName,boss.ultimate);
  await host.screenshot({path:'shots/raid-room.jpg',quality:94});
  assert.deepEqual(errors,[]);
  console.log('PASS raid with two players and two CPU allies',packet.state.raid.hp)
