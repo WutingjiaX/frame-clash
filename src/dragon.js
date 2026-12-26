@@ -7,7 +7,7 @@ import {charging} from './support.js';
 // Simulation owns the transformation. Both the local and network rigs derive
 // their appearance from the current action, never from a presentation timer.
 export const forms=['lion','king','phoenix','tiger','toryu','moon','thunder'];
-export const colors={base:0xff4436,lion:0xffc238,king:0xff8b25,phoenix:0xff4c13,tiger:0x7de3ff,
+export const colors={base:0xff4436,lion:0xff2032,king:0xff8b25,phoenix:0xff4c13,tiger:0x7de3ff,
    toryu:0xffdf55,moon:0x36ffe1,thunder:0xae8bff,super:0xffd85c};
 export const dragonMoves=a=>a.awake?a.st.ascended:a.st.moves;
 export function formOf(a){
@@ -23,6 +23,10 @@ export function dragonWeapon(a,kind){
 }
 const live=b=>b&&!b.dead&&b.hp>0;
 const chest=(a,y=4.2)=>a.p.clone().add(V(0,y,0));
+// Simulation and presentation sample the same beat for each repeated action.
+export const volley={start:.17,period:.116,count:5};
+export const flurry={start:.18,period:.167,count:4};
+export const healing={start:.35,period:.29,count:3};
 const times=[0,0,.84,.72,2.48,1.23,.8];
 const superTimes=[0,0,.89,.65,2.48,.92,.7];
 export function invoke(sim,a,b,i){
@@ -102,19 +106,19 @@ export function dragonAction(sim,a,h){
    else if(i===5){
       if(a.awake){
          if(t<.78)a.inv=Math.max(a.inv,.04)
-      }else if(n<3&&t>=.35+.29*n){
+      }else if(n<healing.count&&t>=healing.start+healing.period*n){
          h.tick++;
          a.hp=Math.min(a.max,a.hp+66);a.energy=Math.min(a.st.boost,a.energy+14)
       }
    }else if(i===2&&!a.awake){
-      if(live(b)&&n<5&&t>=.17+n*.116){
+      if(live(b)&&n<volley.count&&t>=volley.start+n*volley.period){
          h.tick++;
          const p=chest(a,4.35),v=sim.aimAt(a,b,p,155,1);
          sim.shots.push({key:++sim.lastID,a,b,p,v:v.multiplyScalar(155),type:'bolt',damageKind:'fireOrb',radius:.64,dmg:93,age:0,life:1.1});
          sim.emit('shoot',{a,from:p.clone(),pos:p.clone(),dir:v.clone().normalize()})
       }
    }else if(i===2){
-      if(n<4&&t>=.18+n*.167){
+      if(n<flurry.count&&t>=flurry.start+n*flurry.period){
          h.tick++;sweep(sim,a,27,.12,149,'royalCut',.2);
          sim.emit('swing',{a,step:n%2,pos:chest(a),finish:n===3})
       }
@@ -133,6 +137,7 @@ export function dragonAction(sim,a,h){
       else if(live(b)){
          const before=b.hp;
          const hit=sim.cast(a,chest(a,4.7),chest(b),281,'thunder',1.24,.38);
+         h.lock.copy(hit.point);
          if(hit.target===b&&b.hp<before)stop(b,.73)
       }
    }

@@ -1,5 +1,5 @@
 import {V,PI,TAU,sat,rand,smoothstep as ease} from './common.js';
-import {colors,impactAt} from './dragon.js';
+import {colors,impactAt,volley,healing,flurry} from './dragon.js';
 
 const sky=[0xfe3658,0xff813d,0xffdc56,0x4affa3,0x46edff,0x217cff,0xce5aff];
 const at=(a,y=4.27)=>a.p.clone().add(V(0,y,0));
@@ -66,14 +66,36 @@ export function dragonArt(fx,rec,a,t,dt,inside){
          fx.chunk(q,V(rand(-2,2),rand(3,10),-3),gold,.071,.53,'spark',8)
       }
    }
+   if(form==='lion'||form==='phoenix'){
+      const gem=rig.reactor.getWorldPosition(V());
+      const fire=form==='phoenix',pulse=fire?.5+.5*Math.cos((h.t-volley.start)*TAU/volley.period):sat(a.fired/.22);
+      fx.glow(gem,1.57+1.86*pulse,fire?0xff580e:0xff001a,.77+pulse*.41);
+      fx.glow(gem,.95+pulse,white,.87);
+      if(!fire){
+         for(let j=0;j<3;j++){
+            const w=t*24+j*TAU/3;
+            arc(fx,gem,r,V(0,1,0),1.1+.46*pulse,w,w+1.8,0,c,pulse)
+         }
+      }
+   }
+   if(h?.kind==='slash'){
+      const {base,tip}=rig.blades[0],shine=Math.sin(PI*sat(u));
+      fx.beam(base.getWorldPosition(V()),tip.getWorldPosition(V()),.18,gold,shine)
+   }
    if(!h||i==null)return;
    const tip=rig.blades[0].tip.getWorldPosition(V());
    const base=rig.blades[0].base.getWorldPosition(V());
    if(i===4){
+      if(!rig.blades[0].node.visible)return;
       const v=h.t,build=ease(v,0,1.39),glow=build*(1-ease(v,impactAt+.14,2.36));
       const up=tip.clone().sub(base).normalize();
       fx.beam(base,tip,.28+.46*build,c,glow);
       fx.glow(tip,3+4*build,white,.87*glow);
+      if(v>1.56&&v<1.99){
+         const hand=rig.arms[0].wrist.getWorldPosition(V());
+         const angle=-.49+2.5*ease(v,1.56,1.94);
+         arc(fx,hand,V(0,1,0),f,base.distanceTo(tip),-.49,angle,0,white,.97*(1-ease(v,1.82,1.99)))
+      }
       if(!h.tick){
          if(dt>0&&Math.random()<dt*38){
             const theta=rand(0,TAU);
@@ -101,43 +123,70 @@ export function dragonArt(fx,rec,a,t,dt,inside){
          fx.glow(q,15*spread,gold,1.1*spread)
       }
    }else if(i===5){
-      if(a.awake)fx.beam(base,tip,.29,c);
-      else{
-         const q=rig.halo.getWorldPosition(V());
-         fx.glow(q,5,c,.47);
-         for(let j=0;j<4;j++){
-            const theta=t*5+PI*.5*j;
-            const ray=q.clone().addScaledVector(f,Math.cos(theta)*2.85).addScaledVector(r,Math.sin(theta)*2.85);
-            fx.beam(ray,p,.078,c)
+      if(a.awake){
+         const w=ease(h.t,0,.14)*(1-ease(h.t,.78,.92));
+         fx.beam(base,tip,.36,c,w);
+         const guard=base.clone().lerp(tip,.18).addScaledVector(f,1.29);
+         for(const side of [-1,1])arc(fx,guard,r,V(0,1,0),4.48,side*.14,side*2.96,0,gold,w*.74)
+      }else{
+         const q=rig.shield.getWorldPosition(V()),w=ease(h.t,.24,.35)*(1-ease(h.t,.98,1.1));
+         const pulse=w*(.56+.44*Math.cos(TAU*(h.t-healing.start)/healing.period));
+         fx.glow(q,3+6*pulse,0xfff0a2,.49+.31*pulse);
+         if(w>0){
+            const floor=at(a,.21);
+            for(let j=0;j<9;j++){
+               const theta=t*1.93+TAU*j/9;
+               const side=f.clone().multiplyScalar(Math.cos(theta)).addScaledVector(r,Math.sin(theta));
+               const ray=q.clone().addScaledVector(side,1.44),end=floor.clone().addScaledVector(side,5.3);
+               fx.beam(ray,end,.028+.072*pulse,j%3?c:white,w);
+               if(dt>0&&Math.random()<dt*5)fx.chunk(ray,end.sub(ray).multiplyScalar(2.1),white,.11,.47,'spark')
+            }
+            const drop=((h.t-.24)/healing.period)%1;
+            arc(fx,q.clone().lerp(floor,drop),f,r,1.44+drop*3.86,0,TAU,0,c,w)
          }
       }
    }else if(i===2&&!a.awake){
-      fx.glow(p.clone().addScaledVector(f,1.91),3+Math.sin(t*56),0xff6126,1);
       for(const {wing,s} of rig.arms){
          const q=wing.localToWorld(V(s*5,1.21,-.3));
-         if(dt>0)fx.chunk(q,f.clone().multiplyScalar(-14),0xff4c10,1.34,.27,'flame')
+         if(dt>0&&Math.random()<dt*56)fx.chunk(q,f.clone().multiplyScalar(-14),0xff4c10,1.34,.27,'flame')
       }
-   }else if(i===6&&!a.awake){
-      if(h.t>.28&&h.t<.73){
-         let from=tip;
-         for(let j=1;j<=14;j++){
-            const q=tip.clone().lerp(h.lock,j/14);
-            if(j<14)q.add(V().randomDirection().multiplyScalar(1.38));
-            fx.beam(from,q,.16,j%2?0x97efff:0xc698ff);from=q
+   }else if(!a.awake&&(i===6||i===3)){
+      const cold=0x6fe3ff,charge=ease(h.t,0,.19)*(1-ease(h.t,.31,.44));
+      // Run the icy light up the articulated tail before it reaches the blade.
+      if(h.t<.32){
+         const wave=h.t*61;
+         for(let j=0;j<9;j++){
+            const glow=sat(1-Math.abs(11-j-wave)/4.2);
+            if(glow)fx.glow(rig.tail[j].getWorldPosition(V()),2.25*glow,cold,glow)
          }
-      }
-   }else if(i===3&&!a.awake){
-      if(h.t>.22){
-         const distance=3+35*ease(u,.3,.99);
-         arc(fx,p,f,r,distance,-1.11,1.11,1,0x7ce5ff);
-         for(let j=0;j<6&&dt>0;j++){
-            const q=p.clone().addScaledVector(f,distance*.81).addScaledVector(r,rand(-.61,.61)*distance);
-            fx.chunk(q,V(rand(-6,6),rand(-9,13),0).addScaledVector(f,16),0xb4ebff,.12,.33,'spark')
+         const travel=ease(h.t,.135,.31);
+         const orb=base.clone().lerp(tip,travel);
+         fx.glow(orb,1.41+4.74*travel,cold,charge);
+         if(travel>0)fx.beam(base,orb,.54,cold,charge);
+         if(i===6){
+            const crown=rig.head.localToWorld(V(0,2.08,.71));
+            fx.glow(crown,2.78,white,charge);
+            if(h.t>.14)fx.lightPaths.arc(crown,orb,orb.clone().sub(crown).normalize(),crown.distanceTo(orb),t,9,charge,0xfdd233,0xc7faff)
          }
-      }
+      }else if(i===3){
+         const fade=1-ease(h.t,.49,.72);
+         for(let j=0;j<3;j++){
+            const d=9+29*ease(h.t,.31+.051*j,.48+.07*j);
+            arc(fx,p,f,r,d,-1.1,1.1,1.4-j,cold,fade);
+            if(dt>0&&Math.random()<dt*51){
+               const theta=rand(-1,1),wind=f.clone().multiplyScalar(Math.cos(theta)).addScaledVector(r,Math.sin(theta));
+               const q=p.clone().addScaledVector(wind,d*.76);
+               fx.chunk(q,wind.multiplyScalar(26).add(V(0,rand(-13,14),0)),0xb4ebff,.17,.28,'spark')
+            }
+         }
+      }else if(h.t<.7)fx.glow(tip,3.13,cold,1-ease(h.t,.5,.7))
    }else{
       fx.beam(base,tip,.22,gold);
-      if(i===6)arc(fx,p,f,r,4+16*u,-TAU*u,TAU*(1-u),.12,gold);
-      if(i===2)arc(fx,p,f,r,7+19*((h.t*6)%1),-1.39,1.39,(h.tick%2?1:-1)*2.9,white)
+      if(i===6&&h.t>.21)arc(fx,p,f,r,7+14*ease(h.t,.21,.43),-TAU*u,TAU*(1-u),.12,gold,1-ease(h.t,.45,.66));
+      if(i===3&&h.t>.32)arc(fx,p,f,V(0,1,0),10,-.36,1.58*ease(h.t,.32,.49),0,white,1-ease(h.t,.49,.63));
+      if(i===2&&h.tick){
+         const age=h.t-(flurry.start+(h.tick-1)*flurry.period);
+         arc(fx,p,f,r,8+19*ease(age,0,.16),-1.39,1.39,(h.tick%2?1:-1)*3.37,white,1-ease(age,.08,.16))
+      }
    }
 }

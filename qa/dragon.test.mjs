@@ -167,3 +167,82 @@ test('dragon forms keep a single visible loadout and share geometry across insta
    }
    rig.destroy();other.destroy()
 });
+
+test('thunder thrust aims the blade at the collision evaluated on release',()=>{
+   const {a,b,tick,events}=duel(54);
+   tick(1,{vulcan:true});tick(17);
+   const early=a.act.lock.clone();
+   b.p.x+=11;
+   tick(23);
+   const ray=events.find(e=>e.type==='beam'&&e.kind==='thunder');
+   assert.ok(ray);
+   assert.ok(ray.to.distanceTo(early)>8);
+   assert.ok(a.act.lock.distanceTo(ray.to)<1e-5);
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   rig.root.position.copy(a.p);rig.root.rotation.y=a.yaw;
+   rig.pose(a,0,.01);
+   const {base,tip}=rig.blades[0];
+   const point=tip.getWorldPosition(V());
+   const edge=point.clone().sub(base.getWorldPosition(V())).normalize();
+   assert.ok(edge.dot(ray.to.clone().sub(point).normalize())>.999);
+   rig.destroy()
+});
+
+test('moon shield detaches, pulses over the pilot, and returns without moving the carrier',()=>{
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   const act={kind:'dragon',dragon:5,t:0,len:1.23};
+   rig.pose({act},0,.01);
+   const back=rig.halo.position.clone();
+   for(const t of [0,.35,.64,.93,1.23]){
+      act.t=t;rig.pose({act},t,.01);
+      assert.ok(back.equals(rig.halo.position));
+      if(t>0&&t<1.23)assert.ok(rig.shield.position.y>rig.head.position.y+4);
+      else assert.ok(rig.shield.position.distanceTo(back)<.001);
+      assert.ok(!rig.blades[0].node.visible);
+   }
+   rig.pose({},2,.01);
+   assert.ok(!rig.shield.visible&&!rig.halo.visible);
+   rig.destroy()
+});
+
+test('royal trails distinguish all four cuts and stay off during sword guard',()=>{
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   const {a,tick}=duel(16);
+   a.resolve=100;
+   tick(1,{awaken:true});tick(1,{sub:true});
+   let beat=0;
+   for(let i=0;i<120&&a.act;i++){
+      tick(1);
+      if(!a.act||a.act.tick===beat)continue;
+      rig.pose(a,i/120,1/120);
+      assert.equal(rig.trail,++beat);
+      assert.equal(rig.paired,true);
+   }
+   assert.equal(beat,4);
+   rig.pose({awake:12,act:{kind:'dragon',dragon:5,t:.41,len:.92}},2,.01);
+   assert.equal(rig.trail,0);
+   rig.destroy()
+});
+
+test('sword switches from back to hand once, clears the crest, then descends through contact',()=>{
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   const act={kind:'ult',dragon:4,t:0,len:2.48};
+   const {tip,node}=rig.blades[0];
+   for(const awake of [0,12]){
+      const height=t=>{
+         act.t=t;rig.pose({act,awake},t,.01);
+         assert.equal(node.visible,!rig.sheath.visible);
+         return node.visible?tip.getWorldPosition(V()).y:rig.sheath.localToWorld(V(0,8.61,0)).y
+      };
+      height(.08);assert.equal(rig.sheath.visible,!awake);
+      height(.13);assert.ok(node.visible);
+      assert.ok(height(1.56)>18);
+      const mid=height(impactAt);
+      const base=rig.blades[0].base.getWorldPosition(V()),end=tip.getWorldPosition(V());
+      const contact=base.clone().lerp(end,(7.5-base.z)/(end.z-base.z));
+      assert.ok(Math.abs(contact.y-4.2)<.6);
+      assert.ok(height(1.95)<mid);
+      for(let j=0;j<298;j++)assert.ok(height(j/120)>.15,'grounded sword at '+j);
+   }
+   rig.destroy()
+});

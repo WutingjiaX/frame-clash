@@ -193,13 +193,26 @@ export class WeaponDemo{
     if(a.st.dragon){
        const at=t-(take.variant?195:56)/120;
        if(take.key==='O'){
-          const pull=smoothstep(at,.01,.95),hit=smoothstep(at,1.52,1.84);
-          d=34+22*pull-16*hit;h=6+5.8*pull-6.8*hit;tilt=.035+.16*hit;
-          mix=.51*hit;az=.48+.58*pull+1.06*hit
+          const pull=smoothstep(at,.01,.95),hit=smoothstep(at,1.67,1.92);
+          d=34+32*pull-24*hit;h=5.38+5.47*pull-6.47*hit;tilt=.035+.16*hit;
+          mix=.51*hit;az=.48+.58*pull+1.06*smoothstep(at,1.29,1.85)
        }else{
-          d=Math.max(d,a.awake?39:32);h=5.9;
-          if(take.key==='L'){mix=0;az=.43+at*.5;h=6.9}
-          if(take.key==='M/G')mix=.17
+          // Keep the chest emitter and the exit side of the stroke in shot.
+          const sweep=smoothstep(at,-.1,.75);
+          d=take.variant?38:31;h=5.44;mix=0;tilt=.09;
+          az=-.57-.55*sweep;
+          if(take.key==='L'){az=.51+.45*sweep;h=6.26}
+          if(take.key==='M/G'||take.key==='J'||take.key==='U'){
+             mix=.21*sweep;d+=7*sweep;az=-.84-.78*sweep
+          }
+          if(take.key==='K'||take.key==='I'){
+             mix=.24;az=-.81-.61*sweep;tilt=.23;
+             if(take.key==='K')az=-.83-.62*smoothstep(at,.42,1.36)
+          }
+          if(take.variant&&at<0){
+             const reveal=1-smoothstep(at,-.63,0);
+             h+=6*reveal;d+=19*reveal
+          }
        }
     }
     // Limit the pan at the end of a launcher hit. A long knockback

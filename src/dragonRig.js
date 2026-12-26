@@ -2,12 +2,13 @@ import {T,PI,V,UP,group,sides,clamp,sat,smoothstep as ease} from './common.js';
 import {hardMaterial} from './geometry.js';
 import {installCradle,poseRecovery,settleRecovery} from './recoveryMotion.js';
 import {contactPhase} from './melee.js';
-import {formOf,forms,impactAt} from './dragon.js';
-import {SwingBlend} from './swingMotion.js';
+import {formOf,forms} from './dragon.js';
+import {dragonMotion} from './dragonMotion.js';
+import {SwingBlend,swingProgress} from './swingMotion.js';
 import {armor,warmForms} from './dragonArmor.js';
 
 const down=V(0,-1,0);
-function armPose({arm,elbow,wrist,s},p){
+function armPose({arm,elbow,wrist,s},p,bladeAxis){
    // Solve in chest space, elbow out and behind the grip. Even the second
    // hand is driven by a point on the shaft, not an independent animation.
    const diff=p.clone().sub(arm.position),dist=diff.length(),axis=diff.normalize();
@@ -15,12 +16,29 @@ function armPose({arm,elbow,wrist,s},p){
    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
    const bend=Math.sqrt(Math.max(.018,1.52**2-(dist*.5)**2));
    const v=axis.multiplyScalar(dist*.5).addScaledVector(pole,bend);
+   // Sword King has no wrist hinge. Bias the forearm along the blade.
+   if(bladeAxis)v.lerp(p.clone().sub(arm.position).addScaledVector(bladeAxis,-1.21),.61);
    const lower=p.clone().sub(arm.position).sub(v);
+   arm.children[0].scale.y=Math.max(1,v.length()/1.52);
+   elbow.children[0].scale.y=Math.max(1,lower.length()/1.52);
+   wrist.position.y=-lower.length();
    arm.quaternion.setFromUnitVectors(down,v.clone().normalize());
    elbow.position.y=-v.length();
    elbow.quaternion.setFromUnitVectors(down,lower.normalize()).premultiply(arm.quaternion.clone().invert());
-   wrist.position.y=-v.length();
    wrist.quaternion.multiplyQuaternions(arm.quaternion,elbow.quaternion).invert()
+}
+// Limit the downstroke at the floor without changing the bearing or
+// shortening the sword. The attack bake samples this same pose.
+function clearFloor(rig,grip,axis,length){
+   const q=rig.body.quaternion;
+   const handY=rig.hip.position.y+rig.body.position.y+grip.clone().applyQuaternion(q).y;
+   const limit=clamp((.21-handY)/length,-1,.98);
+   const dir=axis.clone().applyQuaternion(q);
+   if(dir.y>=limit)return;
+   dir.y=0;
+   if(dir.lengthSq()<1e-6)dir.z=1;
+   dir.setLength(Math.sqrt(1-limit*limit));dir.y=limit;
+   axis.copy(dir).applyQuaternion(q.clone().invert())
 }
 export class DragonRig{
  constructor(parent,id,team){
@@ -39,6 +57,8 @@ export class DragonRig{
     this.body=piece(this.hip,'body','chest',0,1.47,0);
     this.head=piece(this.body,'head','head',0,1.93,.17);
     this.eye=group(this.head,0,-.17,1.46);
+    this.reactor=group(this.body,0,.024,2.07);
+    this.shield=piece(this.body,'disc','moonShield',0,1.3,-1.77);
     this.halo=piece(this.body,'halo','halo',0,1.22,-1.95);
     for(const s of sides){
        const leg=piece(this.hip,'leg','thigh',1.52*s,.04,0,s);
@@ -73,9 +93,7 @@ export class DragonRig{
     // The opening catch already has an authored draw. Blend chained cuts only.
     this.carry.begin(a,cut?h:null,dt,false);
     const u=h?sat(h.t/h.len):0,time=h?.t||0;
-    const lift=i===4?ease(time,.12,1.09)*(1-ease(time,1.57,impactAt)):0;
-    const finish=i===4?ease(time,1.56,impactAt)*(1-ease(time,2.09,2.48)):0;
-    const k=cut?u-contactPhase(h):0,sign=h?.step===1?-1:1;
+    const k=cut?swingProgress(h)-contactPhase(h):0,sign=h?.step===1?-1:1;
     if(f!==this.form){
        this.summon=asc&&this.form&&!park?1:0;
        this.form=f;
@@ -86,14 +104,32 @@ export class DragonRig{
     this.mat.userData.flash.value=(a.flash||0)*.7+this.flare*1.7;
     const run=park?0:sat((a.speed||0)/24),air=!!a.airborne,walk=air?0:run;
     const sway=Math.sin(t*2.7),pulse=Math.sin(u*PI),hit=a.stun?sat(a.stun*4):0;
-    this.hip.position.y=this.baseH+(asc?1.071:0)+.049*sway+walk*.087*Math.sin(t*27)+lift*2.66-finish*.23;
-    this.body.rotation.set(.16*run-.26*hit-.24*lift+.38*finish,
-       cut?.69*sign*Math.sin(k*5.1):i===6&&asc?ease(u,.06,.79)*2*PI:0,-(a.strafe||0)*.24+.07*hit);
+    const drift=run*Math.sin(t*13.5);
+    const grip=V(asc?-4.169:-3.58,asc?-1.67:-1.36,1.43+drift*.42),off=V(asc?4.169:3.58,asc?-1.67:-1.36,1.43-drift*.42);
+    const axis=asc?V(-.73,.082,.74):V(-.65,-.08,.8);
+    const m=dragonMotion(a,grip,off,axis);
+    if(cut){
+       const drive=ease(k,-.22,.04)*(1-ease(k,.13,.51));
+       m.step=sign*drive*.73;m.rise=-drive*.17;m.fan=drive*.23
+    }
+    this.trail=m.trail;
+    this.hip.position.y=this.baseH+(asc?1.071:0)+.049*sway+walk*.087*Math.sin(t*27)+m.rise;
+    this.body.rotation.set(.16*run-.26*hit+m.pitch,
+       cut?.69*sign*Math.sin(k*5.1):m.yaw,-(a.strafe||0)*.24+.07*hit+m.roll);
     this.head.position.z=asc?1.117:.781;
-    this.head.rotation.set(-.042+.037*sway-.43*lift,.024*sway-this.body.rotation.y*.38,hit*.13);
-    this.halo.visible=f==='moon';
-    this.halo.position.set(0,1.3+pulse*2.09,-1.77);
-    this.halo.rotation.set(-pulse*1.39,0,t*.89);
+    this.head.rotation.set(-.042+.037*sway-.32*m.pitch,.024*sway-clamp(this.body.rotation.y,-1,1)*.38,hit*.13);
+    if(i===6&&asc)this.head.rotation.y=0;
+    this.halo.visible=this.shield.visible=f==='moon';
+    if(this.shield.visible){
+       // Leave the gold carrier on the back. Clear the crest before
+       // turning the disc face down and moving it over the pilot.
+       const fly=ease(time,0,.33)*(1-ease(time,.98,1.23));
+       const tilt=ease(fly,.55,1);
+       this.shield.position.set(0,1.22+6.32*fly,-1.95-1.44*Math.sin(fly*PI)+2.92*tilt);
+       this.shield.rotation.set(tilt*(PI/2+.17),0,2*PI*fly)
+    }
+    this.arms[0].wrist.children[0].visible=f!=='king';
+    this.blades[0].tip.position.set(f==='king'?-1.55:0,f==='king'?9.12:8.61,0);
     this.tail[0].visible=asc||f==='tiger'||f==='thunder';
     if(this.tail[0].visible){
        // Describe the arc in pelvis space so curls cannot stack pitch and
@@ -102,35 +138,41 @@ export class DragonRig{
        for(const [j,part] of this.tail.entries()){
           const pitch=asc?-.376+.041*Math.min(j,5):-.192+.038*Math.min(j,6);
           const yaw=asc?-1.244-.063*j-.287*Math.max(0,j-5):-.39-.107*j;
-          part.rotation.set(pitch,yaw+.098*Math.sin(t*3-j*.32),0,'YXZ');
+          part.rotation.set(pitch,yaw+.098*Math.sin(t*3-j*.32)+(asc?0:.48*Math.sin(time*11-j*.24)),0,'YXZ');
           part.quaternion.premultiply(basis.invert());
           basis.invert().multiply(part.quaternion)
        }
     }
     for(const {leg,knee,ankle,s} of this.legs){
-       const stride=s*walk*Math.sin(t*13.5);
+       const stride=s*(walk*Math.sin(t*13.5)+m.step);
        leg.position.x=(asc?1.247:1.52)*s;
-       leg.rotation.set(-.26+stride*.54-(air?.43*(s+1):0)-lift*.48,s*(asc?.23:.13),s*(asc?.426:.351));
+       leg.rotation.set(-.26+stride*.54-(air?.43*(s+1):0)-m.charge*.44,s*(asc?.23:.13),s*(asc?.426:.351));
        knee.rotation.x=.48+Math.max(0,stride)*.56+(air?.57:0);
        ankle.rotation.set(asc?-.606:-.22+(air?.43:0),asc?0:.283*s,asc?.446*s:-.351*s)
     }
     const blade=this.arms[0].blade;
-    blade.visible=!!(asc||cut||[3,4,6].includes(i));this.sheath.visible=!blade.visible&&(f==='base'||f==='lion');
+    const drawing=i===4&&!asc&&time<.12;
+    blade.visible=!drawing&&!!(asc||cut||[3,4,6].includes(i));
+    this.sheath.visible=drawing||(!blade.visible&&(f==='base'||f==='lion'));
+    if(i===4&&!asc&&time<.17){
+       // Match the carried hilt in chest coordinates at the hand-off.
+       const q=this.body.quaternion.clone().invert();
+       const w=ease(time,0,.12)*(1-ease(time,.12,.17));
+       grip.lerp(this.sheath.position.clone().sub(this.body.position).applyQuaternion(q),w);
+       axis.lerp(UP.clone().applyQuaternion(this.sheath.quaternion).applyQuaternion(q),w)
+    }
     // A first attack catches the falling sword immediately. The flourish
     // never holds up a command or changes the replicated combat state.
     this.summon=h||a.fired||a.guard||a.down||a.dead?0:Math.max(0,this.summon-dt);
     const summon=this.summon,reach=ease(summon,0,.23)*(1-ease(summon,.76,1));
     blade.position.y=19*ease(summon,.24,.67);
     if(summon>.67)blade.visible=false;
-    const drift=run*Math.sin(t*13.5);
-    const grip=V(asc?-4.169:-3.58,asc?-1.67:-1.36,1.43+drift*.42),off=V(asc?4.169:3.58,asc?-1.67:-1.36,1.43-drift*.42);
-    const axis=asc?V(-.73,.082,.74):V(-.65,-.08,.8);
     this.paired=false;
     if(summon){
        grip.lerp(V(-3.01,2.57,1.18),reach);
        axis.lerp(UP,reach)
     }
-    if(a.guard||i===5){
+    if(a.guard&&!h&&!a.fired){
        grip.set(-1.19,.32,2.11);off.set(1.19,.32,2.11);axis.set(.85,.62,.12)
     }
     if(cut){
@@ -141,6 +183,16 @@ export class DragonRig{
           const y=h.style==='lift'?angle:-angle;
           axis.set(.14,Math.sin(y),Math.cos(y));grip.y=.16+1.45*Math.sin(y)
        }else axis.set(Math.sin(angle),-.29*angle,Math.cos(angle));
+       off.lerp(V(3.61,.16,-1.31),ease(angle,-1.24,.91));
+       if(!asc){
+          if(vertical){
+             grip.z+=.67;grip.x=-1.46;
+             this.body.rotation.x+=.23*Math.sin(angle)
+          }else{
+             grip.x+=1.11*Math.sin(angle);grip.z+=.37;
+             this.body.rotation.z-=.18*Math.sin(angle)
+          }
+       }
        if(asc){
           // The two-handed sword drives a rising stroke, return cut and
           // overhead finish. Keep the blade centre line on the baked path.
@@ -157,32 +209,33 @@ export class DragonRig{
           axis.normalize().lerp(aim.normalize(),1-ease(Math.abs(k),.028,.161))
        }
 
-    }else if(i===4){
-       grip.set(-.18,1+lift*2.3-finish*1.36,1.98+finish*.69);
-       const angle=1.44*ease(time,1.56,impactAt)+.54*finish;
-       axis.set(.04,Math.cos(angle),Math.sin(angle));this.paired=true
-    }else if(i===6&&asc){
-       grip.set(-1.85,.18,2.33);axis.set(-1,.03,.28)
-    }else if(i===3||i===2&&asc){
-       const rot=i===2?-1.42*Math.cos((time-.097)*PI/.167):clamp((time-.32)*6,-1.62,1.47);
-       grip.set(-1.21+Math.sin(rot)*.95,.18,2.46);
-       if(i===3&&asc)axis.set(.18,Math.sin(rot),Math.cos(rot));
-       else axis.set(Math.sin(rot),-.19,Math.cos(rot))
-    }else if(i===6||asc&&a.fired>0){
-       grip.set(-.72,.19,2.71);axis.set(.13,0,1)
-    }else if(f==='phoenix'||f==='lion'){
-       grip.set(-3.83,-.43,.87);off.set(3.83,-.43,.87)
+    }
+    if((i===6&&!asc||asc&&!h&&a.fired)&&a.p){
+       const dest=i===6?h.lock:a.target?.p?.clone().add(V(0,4.2,0));
+       if(dest){
+          const aim=dest.clone().sub(a.p).applyAxisAngle(UP,-a.yaw).sub(this.hip.position).sub(this.body.position);
+          aim.applyQuaternion(this.body.quaternion.clone().invert()).sub(grip);
+          const w=i===6?ease(time,.235,.32)*(1-ease(time,.658,.8)):ease(a.fired,.04,.2);
+          axis.normalize().lerp(aim.normalize(),w)
+       }
     }
     axis.normalize();
-    if(this.paired)off.copy(grip).addScaledVector(axis,-.86);
+    const scale=1+m.charge*.81;
+    if(!air&&blade.visible&&(cut||i===4||asc&&i===2)){
+       clearFloor(this,grip,axis,this.blades[0].tip.position.length()*scale)
+    }
+    if(m.bind===1)this.paired=true;
+    if(this.paired||m.bind)off.lerp(grip.clone().addScaledVector(axis,-.86*scale),this.paired?1:m.bind);
     for(const {s,pauldron,wing} of this.arms){
        pauldron.position.x=s*(asc?2.35:2.06);
-       pauldron.rotation.z=s*(.043*sway+.25*lift+.086*pulse);
-       wing.rotation.set(.05*sway,s*((asc?.056:.095)+.063*sway),s*(.067*sway+.23*lift));
+       pauldron.rotation.z=s*(.043*sway+.36*m.fan+.086*pulse);
+       wing.rotation.set(.05*sway,s*((asc?.056:.095)+.063*sway),s*(.067*sway+m.fan));
     }
-    armPose(this.arms[0],grip);armPose(this.arms[1],off);
+    armPose(this.arms[0],grip,f==='king'?axis:null);armPose(this.arms[1],off);
     blade.quaternion.setFromUnitVectors(UP,axis);
-    blade.scale.setScalar(i===4?1+lift*.69+finish*.96:1);
+    // The hook is offset from the root of the curved blade.
+    if(f==='king')blade.rotateZ(-Math.atan2(1.55,9.12));
+    blade.scale.setScalar(scale);
     this.swing=cut?1:0;
     if(this.carry.fade)for(const node of this.carry.parts.keys())this.carry.mix(node);
     poseRecovery(this,a);settleRecovery(this,a)

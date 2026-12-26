@@ -15,7 +15,8 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
     const live = h?.spin
       ? phase >= spinWindow.start && phase <= spinWindow.end
       : phase > (h?.knife ? -0.148 : -0.235) && phase < (h?.knife ? 0.27 : 0.335);
-    const on =
+    const special = a.st.dragon && h?.dragon != null;
+    const on = special ? !!rig.trail && b.node.visible :
       !!h &&
       (a.id !== SIEGE || h.style === 'dive' || h.style === 'lift' || h.style === 'flank') &&
       b.node.visible &&
@@ -34,9 +35,14 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       );
       trails[i].life = h.form ? (h.form === 'cleave' ? 0.21 : 0.138) : h.knife ? 0.115 : h.assault ? 0.175 : 0.278;
     }
-    if (on && trails[i].swing !== a.attackNum) {
+    if (a.st.dragon && on) {
+      trails[i].life = h.dragon === 2 ? .092 : .17;
+      trails[i].color.setHex(rig.form === 'tiger' ? 0x80eaff : 0xffc330);
+    }
+    const swing = special ? h.dragon + '/' + rig.trail : a.attackNum;
+    if (on && trails[i].swing !== swing) {
       trails[i].nodes.length = 0;
-      trails[i].swing = a.attackNum;
+      trails[i].swing = swing;
     }
     trails[i].update(on, a.hitStop && on ? dt * 0.23 : dt);
     if (on) {

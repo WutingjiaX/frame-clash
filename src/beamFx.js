@@ -35,6 +35,7 @@ const gravity=new Set(['gravity','singularity','nucleus','overShot']);
 const muzzleKinds=new Set(['charged','photon','rail','ult','unibeam']);
 const colors={photon:0xfa189f,nucleus:0x9b17ff,gravity:0xb40010,singularity:0xde1259,overShot:0xbf0013};
 function spectrum(a,tint,kind){
+   if(a.st?.dragon&&kind==='bolt'&&!a.awake)return colour(a.act?.dragon===2?0xff5209:0xff1023);
    if(a.st?.dragon&&kind==='thunder')return colour(0x70bfff);
    if(a.st?.sword&&kind==='bolt')return colour(0x55ff73);
    if(a.st?.sword&&kind==='vulcan')return colour(0xffd479);
@@ -74,7 +75,7 @@ function mount(fx,a,kind,at,side,limit=4.35){
       if(!a.act?.support||a.act.t>=releaseAt+.18)return at;
       gun.copy(gunPose(a).muzzle)
    }else{
-      const tip=kind==='unibeam'?rig.reactor:rig.guns?.find(g=>g.s===side)?.front||rig.guns?.[0]?.front;
+      const tip=kind==='unibeam'||a.st?.dragon&&rig.form==='phoenix'?rig.reactor:rig.guns?.find(g=>g.s===side)?.front||rig.guns?.[0]?.front;
       if(!tip)return at;
       tip.getWorldPosition(gun)
    }
@@ -114,6 +115,7 @@ export class BeamFX{
     return burst
  }
  flash(e,tint){
+    if(e.a.st?.dragon&&e.a.act?.dragon!==2)return;
     if(e.a.id===PT30||e.a.desk||e.a.breed)return;
     if(this.shots.length<32)this.shots.push({a:e.a,from:e.pos.clone(),side:e.a.gunSide,color:spectrum(e.a,tint,'bolt')})
  }
@@ -169,6 +171,10 @@ export class BeamFX{
              if(d<best){best=d;r.index=m.i}
           }
        }
+       if(a.st?.dragon){
+          if(kind==='thunder')r.source='ice';
+          if(kind==='bolt')r.source=a.awake?'royal':'lion'
+       }
        this.channels.push(r)
     }
     r.from.copy(from);r.to.copy(to);
@@ -186,22 +192,36 @@ export class BeamFX{
  guide(a,b,width,hex,gain=1,sight=false){
     if(a.distanceToSquared(b)>.01)this.rays.put(a,b,width,sight?SIGHT:GUIDE,colour(hex),gain,0,this.time)
  }
- arc(a,b,dir,len,time,seed,power){
+ arc(a,b,dir,len,time,seed,power,main=0xffdb05,fork=0xffcf08,spread=.79){
     const side=V(-dir.z,0,dir.x).normalize(),up=V().crossVectors(side,dir);
     const steps=Math.min(42,Math.max(6,Math.ceil(len/1.68)));
     const phase=Math.floor(time*26)+seed*53;
     const p=a.clone(),point=V(),twig=V();
     for(let j=1;j<=steps;j++){
        const u=j/steps,k=phase+j*9.162;
-       const radius=Math.min(.79,len*.071)*Math.sin(Math.PI*u)**.45;
+       const radius=Math.min(spread,len*(spread>1?.105:.071))*Math.sin(Math.PI*u)**.45;
        point.copy(a).lerp(b,u).addScaledVector(side,radius*Math.sin(k*2.732))
           .addScaledVector(up,radius*Math.cos(k*13.17));
-       this.coil(p,point,.089,0xffdb05,power*1.36);
+       this.coil(p,point,.089,main,power*1.36);
        if(j%4===1&&j+1<steps){
           twig.copy(point).addScaledVector(dir,len/steps*1.77).addScaledVector(side,radius*Math.sin(k)*1.89);
-          this.coil(point,twig,.054,0xffcf08,power*.8)
+          this.coil(point,twig,.054,fork,power*.8)
        }
        p.copy(point)
+    }
+ }
+ // A pair of counterposed streaks spins around the actual, clipped ray.
+ lion(a,b,dir,length,t,gain){
+    const side=V(-dir.z,0,dir.x).normalize(),up=V().crossVectors(side,dir);
+    const count=Math.min(60,Math.ceil(length*1.8));
+    for(const sign of [-1,1]){
+       const p=a.clone(),q=V();
+       for(let j=1;j<=count;j++){
+          const u=j/count,angle=u*Math.min(22,length*.91)-t*41;
+          const r=sign*Math.min(1.27,length*.067)*Math.sin(u*Math.PI)**.53;
+          q.copy(a).lerp(b,u).addScaledVector(side,r*Math.sin(angle)).addScaledVector(up,r*Math.cos(angle));
+          this.coil(p,q,.138,0xff182c,gain);p.copy(q)
+       }
     }
  }
  coil(a,b,width,hex,pulse){
@@ -227,11 +247,9 @@ export class BeamFX{
     windup(this,start,axis,spectrum(a,hex,kind),sat(power),radius,true,a.key*73)
  }
  bolt(fx,s,dir,hex){
-    const fire=s.damageKind==='fireOrb';
-    const color=fire?colour(0xff3505):spectrum(s.a,hex,'bolt'),comet=s.a.id===MARK42;
-    if(fire)fx.glow(s.p,3.78,0xff610d,1.19);
+    const color=spectrum(s.a,hex,'bolt'),comet=s.a.id===MARK42;
     const speed=s.v.length(),d=speed*s.age;
-    const len=fire?4.1:comet?17:34,seed=(s.key*73)&511,r=fire?1.08:comet?.66:.57;
+    const len=comet?17:34,seed=(s.key*73)&511,r=comet?.66:.57;
     let path=this.paths.get(s.key);
     if(!path||path.ballistic||path.a!==s.a||path.age>s.age+.07){
        const from=s.p.clone().addScaledVector(dir,-d);
@@ -381,12 +399,15 @@ export class BeamFX{
                 (r.attachment??=V()).copy(gun)
           }
           start.copy(r.attachment||r.from)
-       }else if(a.st?.dragon&&kind==='bolt'&&a.awake){
-          const tip=fx.rigs.get(a.key)?.rig.blades?.[0]?.tip;
-          if(tip&&a.fired&&!a.act&&!a.dead){
-             tip.getWorldPosition(gun);
-             if(axis.subVectors(gun,r.from).dot(out.subVectors(r.to,gun))>0)
-                (r.attachment??=V()).copy(gun)
+       }else if(r.source){
+          const rig=fx.rigs.get(a.key)?.rig;
+          const socket=r.source==='lion'?rig?.reactor:rig?.blades?.[0]?.tip;
+          const active=r.source==='ice'?rig?.form==='thunder':a.fired&&!a.act&&(r.source==='royal')===!!a.awake;
+          if(socket&&active&&!a.dead){
+             socket.getWorldPosition(gun);
+             // Keep the effect on the near side of a wall or point-blank victim.
+             const ray=out.subVectors(r.to,r.from),delta=axis.subVectors(gun,r.from);
+             if(delta.dot(ray)>0&&delta.dot(ray)<ray.lengthSq())(r.attachment??=V()).copy(gun)
           }
           start.copy(r.attachment||r.from)
        }else if(r.bore!=null){
@@ -422,6 +443,8 @@ export class BeamFX{
        if(length<.002){r.fresh=false;continue}
        axis.divideScalar(length);
        if(electric)this.arc(start,end,axis,length,now,seed,glow);
+       if(r.source==='ice')this.arc(start,end,axis,length,now,seed,glow,0xb1efff,0xa088ff,1.73);
+       if(r.source==='lion')this.lion(start,end,axis,length,now,glow);
        const power=glow*(electric?1.09:salvo?(thin?.68:large?1:.58):large?.81:thin?1.13:.99);
        const force=(r.final?1.3:.72)*Math.exp(-r.age*24);
        const batch=shape===PLASMA?this.umbra:this.rays;

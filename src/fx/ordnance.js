@@ -161,6 +161,22 @@ export function shots(fx, sim, t, dt, poseDT) {
       fx.glow(s.p, 0.84, 0xffc035);
       continue;
     }
+    if (s.damageKind === 'fireOrb') {
+      // Keep all five spheres distinct. A normal rifle trace would leave
+      // a bright unbroken line between consecutive shots.
+      const age = s.age, core = s.p.clone();
+      const rig = fx.rigs.get(s.a.key)?.rig;
+      if (age < .031 && rig?.form === 'phoenix') {
+        const gem = rig.reactor.getWorldPosition(V());
+        if (gem.distanceToSquared(core) < 16) core.lerp(gem, 1 - age / .031);
+      }
+      const size = 4.09 + .35 * Math.cos(51 * age);
+      fx.fireballs.add(core, size, size, 1, new T.Color(.09 + .053 * Math.sin(age * 25), 0, 0), fx.cameraQ);
+      fx.glow(core, 4.88, 0xff5208, .91);
+      if (poseDT > 0 && Math.random() < poseDT * 75)
+        fx.chunk(core, dir.clone().multiplyScalar(-9), 0xff5204, .92, .079, 'flame');
+      continue;
+    }
     if (s.type === 'bolt') {
       fx.lightPaths.bolt(fx, s, dir, c);
       continue;

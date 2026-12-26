@@ -1924,9 +1924,16 @@ function sword(b, f) {
     );
     b.cyl(0, -1.54, 0, 0.19, 0.69, red, 'y', 12);
   }
-  b.cyl(0, -0.12, 0, 0.177, 2.32, king ? gold : red, 'y', 28);
-  for (let j = 0; j < 9; j++)
-    b.at(0, -1.2 + 0.21 * j, 0, [PI / 2 + 0.14, 0, 0], () => torus(b, 0, 0, 0, 0.178, 0.024, king ? night : ruby, 26, 9));
+  if (king) {
+    // Concentric arm socket in place of a hilt and a separate fist.
+    b.cyl(0, 0, 0, .71, 1.38, night, 'y', 32);
+    b.cyl(0, .26, 0, .78, .27, gold, 'y', 32);
+    b.cyl(0, -.35, 0, .72, .12, bronze, 'y', 32);
+  } else {
+    b.cyl(0, -0.12, 0, 0.177, 2.32, red, 'y', 28);
+    for (let j = 0; j < 9; j++)
+      b.at(0, -1.2 + 0.21 * j, 0, [PI / 2 + 0.14, 0, 0], () => torus(b, 0, 0, 0, 0.178, 0.024, ruby, 26, 9));
+  }
   b.pair(() => {
     leaf(b, 0, 0.65, 1.39, superForm ? 2.05 : 1.23, 0, 0.44, superForm ? gold : red);
     leaf(b, 0.14, 0.58, 0.95, 0.13, 0, 0.36, gold);
@@ -1978,7 +1985,7 @@ function sword(b, f) {
     blade
   );
   b.pair(() => {
-    leaf(b, 0.46, 1.33, 0.05, 8.46, 0, 0.241, superForm ? gold : sun);
+    leaf(b, 0.46, 1.33, 0.05, 8.46, 0, 0.241, f === 'thunder' ? jade : superForm ? gold : sun);
     if (superForm) leaf(b, 0.23, 1.4, 0.83, 3.38, 0, 0.265, gold);
   });
   for (const s of [-1, 1])
@@ -1991,16 +1998,16 @@ function sword(b, f) {
       ],
       s * 0.184,
       0.038,
-      superForm ? gold : sun
+      f === 'thunder' ? jade : superForm ? gold : sun
     );
 }
 
 // Reuse complete buffers when both shape and vertex finishes match.
 // Each pose still owns its transform, visibility and damage material.
 function shapeFor(f, key) {
-  if (key === 'halo') return 'moon';
+  if (key === 'halo' || key === 'disc') return 'moon';
   if (key === 'tail' || key === 'tip') return f === 'super' ? 'super' : 'tiger';
-  if (key === 'sword') return ['king', 'thunder', 'super'].includes(f) ? f : 'base';
+  if (key === 'sword') return f === 'tiger' ? 'thunder' : ['king', 'thunder', 'super'].includes(f) ? f : 'base';
   if (f === 'thunder' && key !== 'head') f = 'tiger';
   if (f === 'toryu' && ['hip', 'elbow', 'arm', 'leg', 'shin', 'boot'].includes(key)) return 'lion';
   if (key === 'wing' && (f === 'lion' || f === 'toryu')) return 'base';
@@ -2071,6 +2078,15 @@ export function armor(f, key) {
       break;
     case 'boot':
       boot(b, f, a, d);
+      break;
+    case 'disc':
+      b.cyl(0, 0, 0, 2.81, .32, blue, 'z', 64);
+      torus(b, 0, 0, 0, 2.72, .134, sun, 60, 12);
+      for (const s of [-1, 1]) {
+        torus(b, 0, 0, .17*s, 2.41, .061, jade, 48, 9);
+        b.plate([[-1.65,1.36],[-1.17,-.58],[0,-1.73],[1.17,-.58],[1.65,1.36],[.81,-.46],[0,1.72],[-.81,-.46]],
+          .198*s,.058,violet,'z',.035);
+      }
       break;
     case 'halo':
       torus(b, 0, 0, 0, 3.24, 0.326, gold, 96, 22);
