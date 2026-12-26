@@ -65,7 +65,7 @@ export function modeHub(ui,watch=false){
  const desc=watch?'全员由电脑驾驶，观战不获得经验。':modes[c.mode].desc;
  const tabs=watch?`<div class="hub-tabs">${Object.entries(watchFormats).map(([k,name])=>btn('watch:'+k,name,c.watch===k)).join('')}</div>`:'';
  const raid=c.mode===RAID;
- const map=raid?`<div class="raid-list">${raidBosses.map((b,i)=>btn((watch?'watchSize:boss:':'config:boss:')+i,`<small>0${i+1}</small> <b>${b.name}</b> <span>${i?'区域轰炸':'多向折射'}</span>`,b===raidSpec(c))).join('')}</div>`:fleet?`<div class="hub-orbit"><b>星海会战　 /　轨道战区</b><span>2 艘旗舰　14 艘护航舰　72 架量产机</span></div>`:
+ const map=raid?`<div class="raid-list">${raidBosses.map((b,i)=>btn((watch?'watchSize:boss:':'config:boss:')+i,`<small>0${i+1}</small> <b>${b.name}</b> <span>${i?'区域轰炸':'多向折射'}</span>`,b===raidSpec(c))).join('')}</div>`:fleet?`<div class="hub-orbit"><b>地球圈或巨行星轨道　·　随机</b><span>2 艘旗舰　14 艘护航舰　72 架量产机</span></div>`:
     campaign?select('operation','战役任务',operations.map(m=>campaignOf(m.id).name+' / '+m.name),c.operation,true):maps(c,watch);
  const group=formation(c);
  const special=campaign||ffa;

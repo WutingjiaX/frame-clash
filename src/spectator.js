@@ -30,7 +30,7 @@ const titleOf=c=>['free','2v2'].includes(c.watch)?'自由对战  '+formatSize(c)
 export function broadcast(ui,sim){
  const list=ui.castList=roster(sim);
  ui.close();ui.main.className='broadcast';ui.main.scrollTop=0;
- ui.main.innerHTML=`<div class="cast-head"><small title="ECLIPSE-09 / 2026.12.22-r2">E/09</small><span>●　${titleOf(sim.cfg)}</span><strong></strong>${btn('pause',icon('pause')+'暂停')}</div>
+ ui.main.innerHTML=`<div class="cast-head"><small title="ECLIPSE-09 / 2026.12.22-r2">E/09</small><span>●　${titleOf(sim.cfg)}${sim.armada?' · '+sim.orbitName:''}</span><strong></strong>${btn('pause',icon('pause')+'暂停')}</div>
    <div class="cast-seats" style="--count:${list.length}">
    ${list.map((a,i)=>`<button data-act="camera:${i}" style="--seat:${a.tint}" title="跟随 ${a.badge}（${i+1}）">
      <span>${label(ui,a)}</span><em></em><i></i><small></small></button>`).join('')}</div>
@@ -77,7 +77,7 @@ export function standings(ui,sim){
     ${weaponResults([a]).map(w=>`<div>${esc(w.name)}<b>${w.damage}</b></div>`).join('')||'<div>未造成伤害</div>'}
     </details>`).join('');
  ui.close();ui.main.className='cast-result';ui.main.scrollTop=0;
- ui.main.innerHTML=`<section class="panel watch-panel"><div class="code">${titleOf(c)}　/　${sim.mission?.name||arenas[c.map].name}　/　${fmtTime(t)}</div>
+ ui.main.innerHTML=`<section class="panel watch-panel"><div class="code">${titleOf(c)}　/　${sim.mission?.name||sim.orbitName||arenas[c.map].name}　/　${fmtTime(t)}</div>
     <h2>${title}</h2>
     <div class="watch-table"><span>参战机体</span><span>击破</span><span>输出</span><span>耐久</span></div>
     ${rows}<p>${timeout?'时间到。':''}点击机体查看各武器输出。</p>

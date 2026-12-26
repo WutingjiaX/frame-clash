@@ -28,6 +28,17 @@ function clearEscorts(sim,team=1){
    for(const u of f.ships)if(u.team===team&&!u.flag&&active(u))f.strike(sim,u.ports[HULL],99999,u.p);
    assert.equal(f.guards(f.flag(team)),0)
 }
+test('fleet sky is stable for a match and shared by pilots and CPU spectators',()=>{
+   for(const seed of [0,1,518,519,0x7fffffff]){
+      const pilot=new Armada({},seed),watch=new Armada({watch:'fleet'},seed);
+      assert.equal(pilot.earthOrbit,seed%2===0);
+      assert.equal(watch.orbitName,pilot.orbitName);
+      assert.equal(watch.watching,true);
+      pilot.cd=0;run(pilot,12);
+      assert.equal(pilot.earthOrbit,watch.earthOrbit)
+   }
+   assert.equal(new Battle({map:3},518).earthOrbit,undefined)
+});
 test('dedicated theatre leaves orbital duels intact and puts both fleets inside the play space',()=>{
    const duel=new Battle({map:3});assert.equal(duel.mode,0);assert.ok(!duel.armada);
    const {sim,a,f}=war({map:0,mode:2});
@@ -285,8 +296,10 @@ for(const capacity of [2,4])test('network fleet perspective, devices, relaunch a
    rooms.sync('beta',{code,input:{part:true}});
    for(let i=0;i<282;i++)rooms.step();
    const packet=name=>JSON.parse(JSON.stringify(rooms.sync(name,{code,after:0})));
-   const state=packet('beta'),view=new Armada(sim.cfg,9881);
+   const state=packet('beta'),view=new Armada(sim.cfg,sim.fleet.seed^1);
+   assert.notEqual(view.earthOrbit,sim.earthOrbit);
    const events=applyFrame(view,state,2,true);
+   assert.equal(view.earthOrbit,sim.earthOrbit);
    assert.equal(view.player.team,0);assert.equal(view.fleet.flag(0).index,1);
    assert.equal(view.actors[0].target,view.fleet.ships[target.shipId].ports[HULL]);
    assert.equal(view.player.target.section,BATTERY);

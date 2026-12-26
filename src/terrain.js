@@ -39,14 +39,14 @@ function skyMesh(idx,clock){
  const cfg=arenas[idx];
  const material=new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,toneMapped:false,
- uniforms:{uTime:clock,uLean:{value:false},uNoise:{value:getNoise()},sunDir:{value:cfg.dir},horizon:{value:new T.Color(cfg.horizon)},zenith:{value:new T.Color(cfg.sky)},sunTint:{value:new T.Color(cfg.sun)}},
+ uniforms:{uTime:clock,uLean:{value:false},uEarthOrbit:{value:false},uNoise:{value:getNoise()},sunDir:{value:cfg.dir},horizon:{value:new T.Color(cfg.horizon)},zenith:{value:new T.Color(cfg.sky)},sunTint:{value:new T.Color(cfg.sun)}},
  defines:{STAGE:idx},
  vertexShader:`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}`,
  fragmentShader:noiseShader+`
+ varying vec3 vDir;uniform vec3 sunDir,zenith,horizon,sunTint;
  #if STAGE==3
  ${orbitSky}
  #endif
- varying vec3 vDir;uniform vec3 sunDir,zenith,horizon,sunTint;
  void main(){
   vec3 rd=normalize(vDir);
   #if STAGE==3
@@ -309,6 +309,13 @@ export class Terrain{
      ao.material.color.set(0x060911);ao.renderOrder=2;
    }
    this.pad.visible=this.lobby;
+ }
+ setEarthOrbit(enabled=false){
+   const uniforms=this.sky.material.uniforms;
+   if(uniforms.uEarthOrbit.value===enabled)return;
+   uniforms.uEarthOrbit.value=enabled;
+   this.sunDir=enabled?arenas[3].dir:orbitalKey;
+   uniforms.sunDir.value=this.sunDir
  }
  update(cam,focus,t){
    if(this.bucketWheels)for(const wheel of this.bucketWheels){wheel.quaternion.copy(wheel.userData.initial);wheel.rotateX(-.147*t)}

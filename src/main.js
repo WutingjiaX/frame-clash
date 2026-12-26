@@ -596,6 +596,7 @@ class Game{
     const particleDT=renderDT+(dt-renderDT)*.44;
     this.cockpit.sync(this);
     this.audio.drive(sim,this.cockpit.active);
+    if(this.land.idx===3&&!sim.mission)this.land.setEarthOrbit(sim.earthOrbit);
     if(this.finale){
        const shot=this.finale;
        shot.cues(this.finishTime,this.audio);

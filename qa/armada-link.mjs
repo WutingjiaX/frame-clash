@@ -47,17 +47,20 @@ try{
  const get=p=>p.evaluate(()=>{
     const s=game.sim,a=s.player;
     return {armada:s.armada,ships:s.fleet.ships.length,seed:s.fleet.seed,hue:s.fleet.flag(0).index,
+      earth:game.land.sky.material.uniforms.uEarthOrbit.value,
       player:a.key,home:a.team,target:a.target.shipId,enemy:a.target.team,sec:a.target.section,
       damage:s.actors[0].shipDamage,ping:s.t,position:a.target.p.toArray(),error:game.online.problem}
  });
  const [a,b]=await Promise.all([get(one),get(two)]);
  console.log({a,b});
  assert.equal(a.seed,b.seed);assert.equal(a.ships,16);assert.equal(b.ships,16);
+ assert.equal(a.earth,a.seed%2===0);assert.equal(a.earth,b.earth);
  assert.deepEqual([a.home,b.home,a.enemy,b.enemy],[0,0,1,1]);
  assert.deepEqual([a.hue,b.hue,b.sec],[0,1,1]);assert.ok(a.target>1);assert.ok(a.damage&&b.damage);
  await one.screenshot({path:'shots/armada-host.jpg'});await two.screenshot({path:'shots/armada-guest.jpg'});
  await two.reload();await two.waitForFunction(()=>game.sim?.armada&&game.sim.player.key===2&&game.sim.player.target?.port);
  const recovered=await get(two);assert.ok(recovered.damage>=b.damage);assert.equal(recovered.seed,b.seed);assert.equal(recovered.hue,1);
+ assert.equal(recovered.earth,a.earth);
  console.log('rejoined',recovered.ping);
  assert.deepEqual(errors,[])
 }finally{

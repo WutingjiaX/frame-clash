@@ -7,6 +7,32 @@ import {cruisers,escorts} from './fleet.js';
 
 export const orbitSky=`
  uniform bool uLean;
+ uniform bool uEarthOrbit;
+ vec3 earthOrbit(vec3 rd,vec3 c){
+   vec3 earth=normalize(vec3(.26,-1.,.505));
+   float dotP=dot(rd,earth);
+   float h=dotP-.625;
+   float day=clamp(.55-.78*rd.x+.18*rd.z,0.,1.);
+   c+=vec3(.065,.34,1.)*exp(-abs(h)*25.)*(.35+day);
+   c+=vec3(.54,.8,1.)*exp(-abs(h)*178.)*(.2+day)*1.6;
+   if(h>0.){
+     vec3 normal=normalize(rd*(dotP-sqrt(max(0.,dotP*dotP-.390625)))-earth);
+     vec2 uv=vec2(dot(normal,vec3(.968,.252,0.)),dot(normal,vec3(-.11,.43,.897)));
+     float land=fb(uv*8.+fb(uv*3.)*3.);
+     float storm=fb(uv*vec2(11.,28.)+1.9*fb(uv*6.));
+     float fine=uLean?storm:fb(uv*vec2(43.,98.)+storm*4.);
+     vec3 sea=mix(vec3(.007,.044,.18),vec3(.037,.19,.29),smoothstep(.47,.55,land));
+     vec3 continent=mix(sea,vec3(.07,.15,.145),smoothstep(.52,.58,land));
+     float clouds=smoothstep(.4,.7,storm*.7+fine*.3);
+     vec3 lit=mix(continent,vec3(.62,.81,1.)*(.61+.58*fine),clouds);
+     float city=smoothstep(.69,.84,n(uv*525.))*smoothstep(.55,.74,fine)*(1.-smoothstep(.025,.10,abs(land-.56)));
+     vec3 night=vec3(.005,.011,.044)+city*vec3(1.,.46,.08)*1.55+clouds*vec3(.016,.021,.06);
+     vec3 surface=mix(night,lit,smoothstep(.13,.85,day))*.69;
+     c=mix(c,surface+vec3(.01,.06,.23)*exp(-h*9.),smoothstep(0.,.029,h));
+   }
+   float r=length(rd-sunDir);
+   return c+vec3(1.,.66,.36)*(.012/(.013+r*r)+3.*exp(-r*45.)+6.*(1.-smoothstep(.024,.026,r)));
+ }
  vec3 space(vec3 rd){
    vec2 st=vec2(rd.x+.38*rd.z,rd.y-.13*rd.z);
    float band=rd.y+.32*rd.x-.16*rd.z;
@@ -14,6 +40,10 @@ export const orbitSky=`
    float cloud=uLean?dust:fb(st*vec2(5.,13.)+dust*2.8);
    float veil=exp(-abs(band+dust*.32-.18)*5.2);
    vec3 c=vec3(.0015,.003,.007)+mix(vec3(.018,.046,.064),vec3(.078,.055,.073),dust)*veil*pow(cloud*1.16,3.);
+   if(uEarthOrbit){
+      c=vec3(.0008,.0022,.009)+mix(vec3(.026,.075,.19),vec3(.155,.054,.18),dust)*veil*pow(cloud*1.28,3.);
+      c+=vec3(.022,.08,.18)*pow(cloud,3.);
+   }
    for(int j=0;j<3;j++){
       vec3 proj=j==0?rd.xyz:j==1?rd.zyx:rd.xzy;
       vec2 p=proj.xy*(j==0?236.:j==1?158.:190.);
@@ -22,8 +52,9 @@ export const orbitSky=`
       float d=length(fract(p)-.5);
       c+=visibility*vec3(.76,.87,1.)*smoothstep(.977,1.,b)*exp(-d*(j==0?13.:14.))*(j==0?2.1:3.4);
    }
+   if(uEarthOrbit)return earthOrbit(rd,c);
    vec3 planet=normalize(vec3(.94,-.15,.27))*1.36;
-   vec3 axis=normalize(vec3(.63,.74,-.24)),sun=normalize(vec3(-.58,.44,-.60));
+   vec3 axis=normalize(vec3(.63,.74,-.24)),sun=sunDir;
    float radius=.43,along=dot(planet,rd),disc=radius*radius-dot(planet,planet)+along*along;
    float nearHit=along-sqrt(max(0.,disc));
    bool globe=along>0.&&disc>0.;

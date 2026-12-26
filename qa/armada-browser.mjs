@@ -17,6 +17,15 @@ try{
  await click('match:mode');await click('config:mode:6');await p.locator('.matcher').waitFor();
  assert.equal(await p.locator('.hub-intro h2').textContent(),'舰队决战');
  await p.locator('.matcher footer [data-act=close]').click();await click('start');
+ const skies=await p.evaluate(()=>{
+    const g=game;
+    return [109,110,111,110].map(seed=>{
+       g.sim.reset(seed);g.updateSim(.017);
+       const u=g.land.sky.material.uniforms;
+       return [u.uEarthOrbit.value,u.sunDir.value.z>0,g.sim.orbitName]
+    })
+ });
+ assert.deepEqual(skies,Array(2).fill([[false,false,'巨行星轨道'],[true,true,'地球圈']]).flat());
  const first=await p.evaluate(()=>{
     const g=game,s=g.sim;s.reset(110);s.cd=0;g.updateSim(.0167);
     return [s.mode,s.cfg.map,s.fleet.ships.length,s.actors.length]

@@ -22,6 +22,9 @@ export class Armada extends Battle{
  constructor(config={},seed){
     super({...config,map:3,mode:ARMADA,watch:!config.online&&config.watch==='fleet'?'fleet':null},seed)
  }
+ // Fleet snapshots already carry the match seed, including on reconnect.
+ get earthOrbit(){return (this.fleet.seed&1)===0}
+ get orbitName(){return this.earthOrbit?'地球圈':'巨行星轨道'}
  setupActors(cfg){
     this.armada=true;this.edge=370;this.fleet=new WarFleet(this.fleet.seed);
     const count=cfg.online&&cfg.seats===4?6:4;

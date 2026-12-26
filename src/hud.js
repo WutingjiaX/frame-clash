@@ -184,7 +184,7 @@ export class HUD{
     const a=sim.player,w=this.w,h=this.h,mode=modes[sim.mode];
     const x=81,y=32;
     this.text(sim.mission?sim.mission.name:sim.cfg.driveTest?'动力试驾':sim.cfg.online?'联机对战':mode.name,x,y+5,20,white,'left',font,700,3);
-    this.text(sim.mission?(sim.story?.chapter.era||'U.C. 0079')+'　/　'+sim.mission.place:arenas[sim.cfg.map].name+'   /   '+(sim.training?(this.app.input.usingPad?this.app.input.xbox.label('dummy'):'T')+' 切换靶机 · '+dummies[sim.dummy]:sim.mode===1?formatSize(sizes(sim.cfg)):mode.tag),x,y+32,15,pale,'left',font,600,2);
+    this.text(sim.mission?(sim.story?.chapter.era||'U.C. 0079')+'　/　'+sim.mission.place:(sim.orbitName||arenas[sim.cfg.map].name)+'   /   '+(sim.training?(this.app.input.usingPad?this.app.input.xbox.label('dummy'):'T')+' 切换靶机 · '+dummies[sim.dummy]:sim.mode===1?formatSize(sizes(sim.cfg)):mode.tag),x,y+32,15,pale,'left',font,600,2);
     if(sim.mode===1){
        for(let i=0;i<2;i++){
           this.text(i?'敌方增援':'我方增援',x+2,94+i*23,14,pale,'left',font,600,3);
