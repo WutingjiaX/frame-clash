@@ -1,3 +1,4 @@
+import {tickRate} from './simulation/clock.js';
 import {V,PI,clamp,wrap} from './common.js';
 import {CEILING} from './layout.js';
 import {clearDeck,at} from './warfleet.js';
@@ -16,11 +17,11 @@ function point(path,t,out){
 }
 function valid(u,path){
    const prev=path.start.clone(),p=V();
-   const steps=Math.round(path.duration*120);
+   const steps=Math.round(path.duration*tickRate);
    for(let i=1;i<=steps;i++){
       point(path,i/steps,p);
       // Reserve 3 m/s for ship motion on longer detours.
-      if(prev.distanceToSquared(p)>(179/120)**2||!clearDeck(u,prev,p))return false;
+      if(prev.distanceToSquared(p)>(179/tickRate)**2||!clearDeck(u,prev,p))return false;
       prev.copy(p)
    }
    return true
@@ -32,7 +33,7 @@ export function chart(a,u){
    const start=a.p.clone().sub(u.p),end=at(u,18.9,6.5,15).sub(u.p);
    const tangent=a.v.clone().add(a.kick).sub(u.v).clampLength(0,68);
    const gap=start.distanceTo(end),h=clamp(6+gap*.13+(end.y-start.y)*.18,4,19);
-   const path={start,end,tangent,pitch:a.pitch,floor:-u.p.y,roof:CEILING-u.p.y,duration:Math.max(87,Math.ceil(gap*120/76))/120,
+   const path={start,end,tangent,pitch:a.pitch,floor:-u.p.y,roof:CEILING-u.p.y,duration:Math.max(87,Math.ceil(gap*tickRate/76))/tickRate,
       early:V(0,h,0),late:V(0,h,0),yaw:a.yaw,turn:wrap((u.face>0?PI:0)-a.yaw)};
    if(!valid(u,path)){
       // Pick a bow, flank or high pass. A belly approach needs to clear
@@ -49,7 +50,7 @@ export function chart(a,u){
                path.early.copy(side).multiplyScalar(radius*1.88);
                path.late.set(u.face*radius*.44,h+radius*.66,0);
                if(start.y<0)path.early.y-=radius*.50;
-               path.duration=Math.max(87,Math.ceil((gap+radius*2.54)*120/79))/120;
+               path.duration=Math.max(87,Math.ceil((gap+radius*2.54)*tickRate/79))/tickRate;
                if(valid(u,path)){ok=true;break route}
             }
          }
@@ -61,7 +62,7 @@ export function chart(a,u){
          outer:for(const x of [-.28,0,.28])for(const z of [0,1,-1]){
             path.early.set(x*u.face,-1,z*u.face).multiplyScalar(41*u.size);
             path.late.set(53*u.face,0,16*z*u.face).multiplyScalar(u.size);
-            path.duration=Math.ceil((gap+102*u.size)*120/75)/120;
+            path.duration=Math.ceil((gap+102*u.size)*tickRate/75)/tickRate;
             if(valid(u,path)){ok=true;break outer}
          }
       }

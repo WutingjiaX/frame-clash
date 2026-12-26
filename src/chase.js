@@ -2,8 +2,8 @@ import {chronicleCamera} from './chronicle/cameras.js';
 import {launcherAge} from './shoulderLauncher.js';
 import {groundedPose} from './knockdown.js';
 import {landAt,mountAt,fireAt,releaseAt,supportLen,gunPose} from './support.js';
-import {T,V,clamp,lerp,sat,damp,angleLerp,wrap,PI,TAU,smoothstep} from './common.js';
-import {centerOf,forward,right,boxHit} from './battle.js';
+import {T,V,clamp,lerp,sat,damp,angleLerp,wrap,PI,smoothstep} from './common.js';
+import {centerOf,forward,right,boxHit} from './simulation/rules.js';
 export class Chase{
  constructor(camera,settings){
     this.cam=camera;this.config=settings;this.yaw=0;this.y=0;this.shake=0;this.zKick=0;this.turn=0;

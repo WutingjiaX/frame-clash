@@ -1,5 +1,6 @@
+import {SIEGE,RAPTOR,MARK42,PT30,RANGER} from './content/roster.js';
 import {Battle,centerOf,forward,right} from './battle.js';
-import {V,TAU,clamp,rng,units} from './common.js';
+import {V,TAU,rng,units} from './common.js';
 import {proposals} from './office.js';
 
 export const ROGUE=5,goal=9;
@@ -214,7 +215,7 @@ export class RogueBattle extends Battle{
        if(attackStyle(kind))value*=1+.45*(L.edge||0)
     }else{
        value*=(a.strength??1)*(1-.08*(L.shield||0))*(L.glass?1.3:1);
-       if(b.id===1&&L.signature&&(b.reload>0||b.act?.kind==='cannon'))value*=.65
+       if(b.id===SIEGE&&L.signature&&(b.reload>0||b.act?.kind==='cannon'))value*=.65
     }
     const before=b.hp,hit=super.damage(a,b,value,kind,...extra);
     if(!hit)return false;
@@ -231,7 +232,7 @@ export class RogueBattle extends Battle{
     // Extra hits carry their own weapon tag so they cannot recursively retrigger.
     const n=L.signature;
     if(n&&(a.st.code==='X'||a.st.dragon)&&kind==='bolt'&&alive(b))this.zap(a,b,centerOf(b).add(V(0,5,0)),65*n,'signature');
-    if(n&&(a.id===2||a.st.sword)&&melee){
+    if(n&&(a.id===RAPTOR||a.st.sword)&&melee){
        for(let i=0;i<n;i++)this.schedule(.064+.075*i,()=>{
           if(!alive(b)||!alive(a))return;
           const cross=right(a.yaw).multiplyScalar(i%2?5:-5);cross.y=4;
@@ -240,7 +241,7 @@ export class RogueBattle extends Battle{
           this.damage(a,b,68,'signature',pos)
        })
     }
-    if(n&&a.id===4&&(kind==='bolt'||melee)){
+    if(n&&a.id===MARK42&&(kind==='bolt'||melee)){
        for(let i=0;i<n;i++)this.schedule(.06+i*.10,()=>{
           if(!alive(a))return;
           const pos=centerOf(b);
@@ -249,7 +250,7 @@ export class RogueBattle extends Battle{
           else if(alive(b))this.zap(a,b,pos.add(V(6-i*5,9,-3)),melee?107:64,'signature')
        })
     }
-    if(n&&a.id===6&&kind==='bolt'&&++this.photonHits%3===0)this.mark(a,centerOf(b),12+4*n,.56,120*n,'gravity',true);
+    if(n&&a.id===PT30&&kind==='bolt'&&++this.photonHits%3===0)this.mark(a,centerOf(b),12+4*n,.56,120*n,'gravity',true);
     if(b.dead&&L.nova){
        a.gauge=Math.min(100,a.gauge+12*L.nova);
        const pos=centerOf(b);
@@ -259,7 +260,7 @@ export class RogueBattle extends Battle{
  }
  blast(a,pos,dmg,radius,kind,contact=null){
     super.blast(a,pos,dmg,radius,kind,contact);
-    if(a===this.player&&a.id===1&&kind==='shell'&&this.levels.signature){
+    if(a===this.player&&a.id===SIEGE&&kind==='shell'&&this.levels.signature){
        // Predict once at impact. A direction change still evades the later blasts.
        const target=contact||a.target;
        const drift=target?target.v.clone().clampLength(0,28):V();
@@ -274,7 +275,7 @@ export class RogueBattle extends Battle{
     super.shoot(a,b,d,st);
     if(a!==this.player)return;
     const L=this.levels;
-    if((a.id===0||a.st.sf)&&L.signature){
+    if((a.id===RANGER||a.st.sf)&&L.signature){
        const side=right(a.yaw),p=centerOf(a,6),aim=centerOf(b);
        for(let i=1;i<=L.signature;i++)for(const sign of [-1,1]){
           const from=p.clone().addScaledVector(side,sign*(1.5+1.13*i));from.y+=i*.61;
@@ -383,11 +384,11 @@ export class RogueBattle extends Battle{
     b.nextStrike=this.elapsed+(b.enraged?4.5:6.7);
     const p=this.player,pos=centerOf(p),style=this.lineup.boss.attack;
     const side=right(b.yaw),axis=forward(b.yaw);
-    this.mark(b,pos,14,1.43,550,style,b.id===6);
-    if(b.id===2||b.enraged){
+    this.mark(b,pos,14,1.43,550,style,b.id===PT30);
+    if(b.id===RAPTOR||b.enraged){
        for(const sign of [-1,1])this.mark(b,pos.clone().addScaledVector(side,19*sign),12,1.65,420,style)
     }
-    if(b.id===6&&b.enraged){
+    if(b.id===PT30&&b.enraged){
        for(const sign of [-1,1])this.mark(b,pos.clone().addScaledVector(axis,19*sign),12,1.92,430,style)
     }
     this.emit('bossStrike',{a:b,pos})

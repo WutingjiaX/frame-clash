@@ -1,3 +1,4 @@
+import {RAPTOR,SIEGE,CLERK,MARK42} from './content/roster.js';
 import {SI} from './common.js';
 // Wire format is three ordered sockets, one ASCII letter per item. 0 is empty.
 // Keep costs here: the hangar, the simulation and the room host use one ledger.
@@ -67,7 +68,7 @@ export const handsFree=[
  ['自动护航','VYZ','拦截来弹，近敌自动开火，脱战后修复'],
  ['长途奔袭','PSW','加速回冲刺条，减少远程伤害，低能量时补充推进']
 ];
-export const automaticKit=id=>handsFree[id===SI||id===2?1:id===1||id===5?2:id===4?3:0];
+export const automaticKit=id=>handsFree[id===SI||id===RAPTOR?1:id===SIEGE||id===CLERK?2:id===MARK42?3:0];
 export const builds=[
  ['爆破钓手','EAF','先布雷再用飞锚拉入雷区，潮汐井限制走位'],
  ['零操作','MNO','挥刀带电，精防回能，低耐久自动脱壳'],

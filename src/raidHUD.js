@@ -1,4 +1,4 @@
-import {centerOf} from './battle.js';
+import {centerOf} from './simulation/rules.js';
 import {chargeTime} from './raidData.js';
 import {exposedTo} from './raid.js';
 export function raidHUD(h,sim,cam){

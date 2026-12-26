@@ -1,3 +1,4 @@
+import {PT30,CLERK,MARK42} from './content/roster.js';
 import {SI,SF,WATARU} from './common.js';
 const paths={
  [WATARU]:'<path d="M1 6 16 13 31 24 40 22 30 4 46 17 50 0 54 17 70 4 60 22 69 24 84 13 99 6 78 40 66 33 50 47 34 33 22 40ZM42 27l8 9 8-9-8 3Z"/>',
@@ -53,5 +54,5 @@ export const icon=(name,cls='')=>{
 };
 export const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const keys=['J','K','U','I','O'],actions=['射击','格斗','副武器','特殊','必杀'];
-export const moveIcons=(i,id)=>id===WATARU?['palm','blade','burst','blade','ultimate','shield'][i]:id===SI?['0','blade','drone','blade','ultimate','blade'][i]:id===SF?['0','blade','drone','reactor','ultimate','1'][i]:id===6?['0','blade','reactor','1','ultimate','blade'][i]:id===5?['memo','board','drone','target','seal','level'][i]:id===4?['palm','burst','reactor','burst','4'][i]:[String(id),'blade','drone','burst','ultimate'][i];
+export const moveIcons=(i,id)=>id===WATARU?['palm','blade','burst','blade','ultimate','shield'][i]:id===SI?['0','blade','drone','blade','ultimate','blade'][i]:id===SF?['0','blade','drone','reactor','ultimate','1'][i]:id===PT30?['0','blade','reactor','1','ultimate','blade'][i]:id===CLERK?['memo','board','drone','target','seal','level'][i]:id===MARK42?['palm','burst','reactor','burst','4'][i]:[String(id),'blade','drone','burst','ultimate'][i];
 export const fmtTime=t=>!Number.isFinite(t)?'∞':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');

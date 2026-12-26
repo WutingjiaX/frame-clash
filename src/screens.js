@@ -1,3 +1,4 @@
+import {TRAINING,SQUAD} from './content/modes.js';
 import {modeHub} from './modeHub.js';
 import {formatSize,sizes} from './formation.js';
 import {awakenings} from './awakening.js';
@@ -7,9 +8,9 @@ import {units,arenas} from './common.js';
 import {drawWorkshop} from './workshop.js';
 import {RAID,raidSpec,raidMap} from './raidData.js';
 import {ARMADA} from './armada.js';
-import {modes,difficulties} from './battle.js';
+import {modes,difficulties} from './simulation/match.js';
 import {loadoutMoves,auxiliaryMoves} from './showcase.js';
-import {icon,escapeHTML as esc,actions,moveIcons,fmtTime} from './icons.js';
+import {icon,escapeHTML as esc,moveIcons,fmtTime} from './icons.js';
 export const $=s=>document.getElementById(s);
 const button=(fn,inner,cls='',label='')=>`<button type="button" data-act="${fn}" class="${cls}" ${label?'title="'+esc(label)+'" aria-label="'+esc(label)+'"':''}>${inner}</button>`;
 const ib=(type,text,cls='')=>button(type,icon(type),cls+' square',text);
@@ -107,7 +108,7 @@ export class UI{
       <div class="stage-config">
         ${row('模式选择',c.mode<2?formatSize(sizes(c)):modes[c.mode].tag,modes[c.mode].name,'target','mode')}
         ${row(c.mode===RAID?'讨伐目标':'战场','',c.mode===RAID?raidSpec(c).name:c.mode===ARMADA?'轨道战区':arenas[c.map].name,'pin','map')}
-        ${row(c.mode===3?'训练目标':'出击编成',c.mode===3?'':difficulties[c.diff],c.mode===RAID?sizes(c).blue+' 机协同':c.mode===1||c.mode===ARMADA?'我方 '+sizes(c).blue+'　敌方 '+sizes(c).red:esc(this.name(c.enemy)),'level','enemy')}
+        ${row(c.mode===TRAINING?'训练目标':'出击编成',c.mode===TRAINING?'':difficulties[c.diff],c.mode===RAID?sizes(c).blue+' 机协同':c.mode===SQUAD||c.mode===ARMADA?'我方 '+sizes(c).blue+'　敌方 '+sizes(c).red:esc(this.name(c.enemy)),'level','enemy')}
         ${button('start',`<span>出击</span><small>ENTER ${icon('enter')}</small><b>❯❯</b>`,'deploy')}
       </div>
     `;
@@ -201,6 +202,7 @@ export class UI{
     ${range('ambience','战场环境音',0,100,1,s.ambience+'%')}
     ${range('zoom','战斗视距',.84,1.46,.01,Math.round(s.zoom*100)+'%')}
     <div class="option"><span>画面精度</span><div class="choices">${['流畅','均衡','精细'].map((n,i)=>button('quality:'+i,n,s.quality===i?'chosen':'')).join('')}</div></div>
+    ${toggle('adaptive','动态分辨率　·　优先保持 60 帧')}
     ${toggle('cockpit','全周天驾驶舱　F2')}${range('cabinMotion','座舱颠簸',0,150,5,s.cabinMotion+'%')}
     ${toggle('shake','镜头震动')}${toggle('damage','伤害数值')}${toggle('fps','显示帧率')}${toggle('intro','开场镜头')}
     <div class="actions">${button('restoreOptions','恢复默认','alt')}${button('close','完成','accent')}</div>`,'options')
@@ -232,7 +234,7 @@ export class UI{
  }
  results(r){
     const m=this.app.sim.mission,summary=m&&debrief(this.app.sim,this.app.pilots.profile);
-    const c=this.app.sim.cfg,team=(c.mode===1||c.mode===ARMADA||c.mode===RAID)&&!c.online;
+    const c=this.app.sim.cfg,team=(c.mode===SQUAD||c.mode===ARMADA||c.mode===RAID)&&!c.online;
     const rows=(r.weapons||[]).map(({unit,name,damage})=>{
        const share=r.damage?100*damage/r.damage:0;
        const source=team?'<small>'+(unit?'僚机 '+unit:'主机')+'</small>':'';

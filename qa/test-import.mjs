@@ -59,7 +59,7 @@ try{
  await click('match:enemy');await p.selectOption('[data-fit="fit_enemy"]','2');
  await p.selectOption('[data-fit="fit_ally"]','2');await p.selectOption('[data-fit="fit_other"]','2');
  await click('close');
- await click('start');await p.evaluate(()=>{game.stepping=false;game.raf=requestAnimationFrame(now=>game.frame(now))});await p.keyboard.press('Enter');await p.waitForFunction(()=>game.sim.cd===0&&game.sim.t>0);await p.keyboard.press('1');await p.keyboard.down('j');await p.keyboard.down('Space');
+ await click('start');await p.evaluate(()=>{game.stepping=false;game.raf=requestAnimationFrame(now=>game.frame(now))});await p.keyboard.press('Enter');await p.waitForFunction(()=>game.sim.cd===0&&game.sim.t>0);await p.keyboard.press('7');await p.keyboard.down('j');await p.keyboard.down('Space');
  await p.waitForTimeout(740);await p.keyboard.up('Space');await p.keyboard.up('j');await shot('multi-battle');
  const count=await p.evaluate(()=>Array.from(game.fx.rigs.values()).filter(m=>m.rig.custom).length);assert.equal(count,4);
  const fitted=await p.evaluate(()=>[game.sim.player.rack.code,game.sim.player.rack.cells[0].cd>0,...Array.from(game.fx.rigs.values(),rec=>{

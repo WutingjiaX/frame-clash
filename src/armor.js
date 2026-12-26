@@ -1,3 +1,4 @@
+import {RAPTOR,SIEGE} from './content/roster.js';
 import {T,PI,TAU,sides,lerp} from './common.js';
 import {paint,chrome,whiteglow,Parts} from './geometry.js';
 
@@ -60,7 +61,7 @@ function nozzle(b,x,y,z,r,light){
 }
 // Low optical module, pitched brow, offset rangefinder. No face mask.
 function sensor(b,id,p,d,m,light){
- const fast=id===2,heavy=id===1;
+ const fast=id===RAPTOR,heavy=id===SIEGE;
  b.cyl(0,-.14,.12,.27,.41,core,'y',9);
  b.loft([[-.12,0,.33,.47,.97,.13],[.061,0,.45,.72,1.38,.18],[.32,0,.28,.76,1.28,.21],[.49,0,-.04,.49,.66,.12]],d);
  b.plate([[-.43,.16],[-.19,.54],[.53,.48],[fast?1.54:1.27,.22],[.72,.17]],0,heavy?.79:.54,p,'x',.16);
@@ -103,7 +104,7 @@ function sensor(b,id,p,d,m,light){
  }
 }
 function hull(b,id,p,d,m,light){
- const heavy=id===1,fast=id===2;
+ const heavy=id===SIEGE,fast=id===RAPTOR;
  b.loft([[-.31,0,0,.87,.79,.17],[.35,0,-.13,1.25,1.1,.21],[1.06,0,-.12,2.18,1.51,.38],[1.66,0,-.32,1.77,1.2,.24]],core);
  for(let j=0;j<3;j++)b.cyl(0,j*.16,-.035,.56+j*.09,.098,j===1?iron:alloy,'y',8);
  if(heavy){
@@ -152,9 +153,9 @@ function waist(b,id,p,d,m){
  b.pair(()=>{
    b.rod([.486,-.282,.223],[.886,-.112,.147],.254,core,8);
    b.at(.594,-.283,.592,[.128,-.188,.29],()=>{
-      b.plate([[-.34,.35],[.267,.334],[.45,-.076],[.158,-.681],[-.241,-.326]],0,id===1?.453:.277,d,'z',.12);
-      b.box(0,.089,id===1?.224:.139,.419,.074,.056,m);
-      b.box(0,.206,id===1?.228:.14,.493,.084,.042,alloy)
+      b.plate([[-.34,.35],[.267,.334],[.45,-.076],[.158,-.681],[-.241,-.326]],0,id===SIEGE?.453:.277,d,'z',.12);
+      b.box(0,.089,id===SIEGE?.224:.139,.419,.074,.056,m);
+      b.box(0,.206,id===SIEGE?.228:.14,.493,.084,.042,alloy)
    })
  });
  b.loft([[-.531,0,.09,.732,.77,.12],[.016,0,-.04,1.523,1.31,.252],[.36,0,0,1.22,1.06,.17]],core);
@@ -177,7 +178,7 @@ function waist(b,id,p,d,m){
 
 // Large shoulder plates have their own pivot so a raised weapon cannot turn the hull over.
 export function shoulder(b,id,s,team,light){
- const [p,d,m]=schemes[id+3*team],heavy=id===1,fast=id===2;
+ const [p,d,m]=schemes[id+3*team],heavy=id===SIEGE,fast=id===RAPTOR;
  const w=heavy?1.81:fast?1.21:s===1?1.49:1.37;
  b.cyl(.18,0,0,.51,1.22,core,'x',10);
  b.box(.29,.116,-.02,w*.92,.83,1.6,iron,.16);
@@ -252,7 +253,7 @@ function lower(b,id,s,p,d,m,light){
  b.box(.14,-.726,.411,.412,.643,.159,iron,.042,[.124,0,0]);
  b.box(.167,-.891,.482,.376,.111,.041,m,.014);
  b.cyl(.026,-1.329,.01,.298,.136,alloy,'y',8);
- if(s>0&&id!==2){
+ if(s>0&&id!==RAPTOR){
    b.at(.661,-.753,-.21,[.067,0,.053],()=>{
      b.plate([[-1.09,.918],[-.45,1.286],[.526,.933],[.858,-.753],[.097,-1.329],[-.83,-.52]],0,.494,d,'x',.169);
      b.plate([[-1,.821],[-.45,1.193],[.436,.87],[.737,-.53],[.026,-.414]],.235,.19,p,'x',.11);
@@ -278,16 +279,16 @@ function thigh(b,id,p,d,m){
  hinge(b,0,0,0,.689,.321);
  b.rod([.018,-.095,0],[-.006,-1.768,.04],.257,core,8);
  b.loft([[-1.342,0,.083,.53,.729,.129],[-1.025,.084,.057,.714,.919,.144],[-.527,.102,-.028,.889,.984,.132],[-.311,.026,-.077,.542,.612,.112]],d);
- b.plate([[.121,-1.508],[.551,-1.197],[.654,-.621],[.407,-.38],[.111,-.539]],.061,id===1?.887:.68,p,'x',.161);
+ b.plate([[.121,-1.508],[.551,-1.197],[.654,-.621],[.407,-.38],[.111,-.539]],.061,id===SIEGE?.887:.68,p,'x',.161);
  piston(b,[.319,-.433,-.327],[.294,-1.757,-.152],.122);
  piston(b,[-.244,-.339,-.356],[-.241,-1.661,-.243],.103);
  b.box(.441,-.824,.185,.092,.661,.346,iron,.034,[-.164,0,-.133]);
  b.box(.49,-.78,.168,.074,.086,.315,m);
  b.cyl(0,-1.539,.034,.304,.156,alloy,'y',8);
- if(id===1)b.plate([[-.61,-.311],[.361,-.451],[.558,-1.158],[-.471,-1.374],[-.854,-.786]],.477,.25,p,'x',.16)
+ if(id===SIEGE)b.plate([[-.61,-.311],[.361,-.451],[.558,-1.158],[-.471,-1.374],[-.854,-.786]],.477,.25,p,'x',.16)
 }
 function shin(b,id,p,d,m,light){
- const fast=id===2,heavy=id===1;
+ const fast=id===RAPTOR,heavy=id===SIEGE;
  hinge(b,0,0,0,.799,.367);
  const hock=fast?-.936:-.32;
  b.rod([0,0,0],[0,-1.282,hock],.26,core,8);
@@ -330,7 +331,7 @@ function shin(b,id,p,d,m,light){
  }
 }
 function foot(b,id,p,d,m){
- const heavy=id===1,fast=id===2,w=heavy?1.08:fast?.516:.78;
+ const heavy=id===SIEGE,fast=id===RAPTOR,w=heavy?1.08:fast?.516:.78;
  hinge(b,0,0,0,w*.8,.235);
  b.box(0,-.219,-.056,w,.295,.97,core,.067);
  b.pair(()=>{
@@ -414,11 +415,11 @@ function lance(b,p,d,m,light,heavy){
  }
 }
 export function equipment(b,id,team,light,s){
- const [p,d,m]=schemes[id+team*3],heavy=id===1;
+ const [p,d,m]=schemes[id+team*3],heavy=id===SIEGE;
  b.box(.979,1.171,-1.18,.713,.847,.981,core,.116);
  piston(b,[.747,.873,-1.463],[1.456,2.372,-1.837],.157);
  conduit(b,[[.92,.53,-1.23],[1.347,.48,-1.809],[1.5,.926,-2.259],[1.26,1.96,-2.138]],.096);
- if(id===2){
+ if(id===RAPTOR){
     // Delaminated engine spars and paired swept vanes.
     b.at(.91,1.196,-1.416,[-.651,-.134,-.933],()=>{
        b.loft([[-.484,0,0,.573,.989,.061],[.52,.021,-.138,.812,1.376,.141],[1.482,.018,-.487,.724,.878,.113],[3.939,.313,-1.797,.089,.324,.029]],p);
@@ -486,7 +487,7 @@ export function booster(b,id,team,light){
  nozzle(b,0,-.398,-.584,.442,light);
 }
 export function blaster(b,id,team,light){
- const [p,d,m]=schemes[id+3*team],heavy=id===1,fast=id===2,len=[3.44,4.37,2.16,3.98][id];
+ const [p,d,m]=schemes[id+3*team],heavy=id===SIEGE,fast=id===RAPTOR,len=[3.44,4.37,2.16,3.98][id];
  b.box(0,0,0,.182,.99,.306,core,.029,[-.186,0,0]);
  b.box(0,.407,.017,.622,.683,2.109,core,.091);
  b.plate([[-1.339,.141],[-1.031,.731],[.588,.983],[1.292,.728],[1.177,.184],[-.11,-.084]],0,.533,iron,'x',.136);

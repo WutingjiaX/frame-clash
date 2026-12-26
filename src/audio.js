@@ -1,8 +1,27 @@
+import {HINU,SIEGE,RAPTOR} from './content/roster.js';
+import {decodeAsset} from './resources/jobs.js';
+import {decodeSamples} from './resources/samples.js';
 import {WeaponSound} from './weaponSound.js';
-import {clamp,rng,rand,V,MARK42} from './common.js';
+import {clamp,rng,MARK42} from './common.js';
 const Hz=n=>440*2**((n-69)/12);
 export class Sound{
- constructor(settings,bank,Beds){this.Beds=Beds;this.map=0;this.epic=false;this.packed=bank;this.s=settings;this.ctx=null;this.last={};this.bus=null;this.playing=false;this.beat=0;this.next=0}
+ constructor(settings,bank,Beds){this.Beds=Beds;this.map=0;this.epic=false;this.bankSource=this.packed=bank;this.s=settings;this.ctx=null;this.last={};this.bus=null;this.playing=false;this.beat=0;this.next=0}
+ prepare(){
+   if(this.weapons||!this.s.volume||typeof this.packed!=='string')return;
+   this.loading??=decodeAsset('samples',this.packed,decodeSamples).then(bank=>{
+      this.packed=bank;
+      if(this.ctx)this.install()
+   }).catch(error=>{this.loading=null;console.warn('武器音效下载失败，保留实时合成',error)});
+   return this.loading
+ }
+ install(){
+   if(!this.packed||this.weapons||typeof this.packed==='string')return;
+   try{
+      this.weapons=new WeaponSound(this.ctx,this.fx,this.packed);
+      this.weapons.stage.scoreMix=this.scoreMix;
+      this.packed=this.bankSource;this.loading=null
+   }catch(error){console.warn('武器音效载入失败，切换到合成音效',error)}
+ }
  unlock(){
    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
    try{
@@ -22,14 +41,14 @@ export class Sound{
          this.beds.select(this.map,this.epic)
       }
       this.weapons=null;
-      if(this.packed)try{this.weapons=new WeaponSound(c,this.fx,this.packed);this.weapons.stage.scoreMix=this.scoreMix}
-      catch(error){console.warn('武器音效载入失败，切换到合成音效',error)}
+      this.install();this.prepare()
       this.update();c.resume().catch(()=>{})
    }catch(e){this.ctx=null}
  }
  update(){
     if(!this.ctx)return;const t=this.ctx.currentTime;
     if(!this.s.volume)this.weapons?.stop(t);
+    else if(!this.weapons)this.prepare();
     this.master.gain.setTargetAtTime(this.s.volume/100,t,.014);
     const active=this.playing&&this.s.volume>0&&!document.hidden;
     this.music.gain.setTargetAtTime(active?(this.s.music/100)**.68:0,t,.043);
@@ -221,7 +240,7 @@ export class Sound{
         tone('sine',974,860,.099,.129);tone('sine',1134,980,.094,.12,.105);break;
       case 'blast':
         bass(1.13);tone('noise',1310,62,.74,.82);
-        if(e.kind==='shell'&&e.a.id===3){
+        if(e.kind==='shell'&&e.a.id===HINU){
            tone('noise',2210,83,.49,.66,.06);tone('sine',102,29,.68,.46,.045);
            tone('noise',524,111,.62,.39,.16)
         }
@@ -241,15 +260,15 @@ export class Sound{
         if(e.a.id===MARK42){
            tone('sine',540,1730,.055,.21);tone('triangle',1890,155,.20,.29,.038);bass(.58,.048);break
         }
-        if(e.a.id===1){
+        if(e.a.id===SIEGE){
            bass(1.62);tone('noise',2760,78,.45,.93);tone('triangle',227,42,.4,.42);
            tone('noise',1850,248,.18,.31,.22);break
         }
-        if(e.a.id===2){
+        if(e.a.id===RAPTOR){
            for(const d of [0,.016,.03])tone('noise',4618,217,.14,.38,d);
            bass(.83);tone('noise',1796,880,.112,.21,.127);break
         }
-        const f=e.a.id===2?1140:e.a.id===1?542:889;
+        const f=e.a.id===RAPTOR?1140:e.a.id===SIEGE?542:889;
         const mass=[.83,1.28,.55,.88,.8,.55,.83,.65][e.a.id]??.83;
         tone('sawtooth',f,f*.096,.196,.11,0,1850);tone('sine',f*1.83,143,.22,.105);
         tone('noise',5200,380,.074,.48*mass);
@@ -271,7 +290,7 @@ export class Sound{
         tone('noise',253,2820,.149,.31,0,0,.023);tone('noise',1464,138,.41,.49,.041);
         tone('triangle',326,68,.22,.18);bass(.80);break;
       case 'slam':{
-        const mass=e.a.id===1?1.24:e.a.id===2?.83:1;
+        const mass=e.a.id===SIEGE?1.24:e.a.id===RAPTOR?.83:1;
         bass(mass*1.4);tone('triangle',154,43,.21,.33*mass);
         tone('noise',3500,196,.15,.46);spark(1250,1.22);
         tone('noise',1600,345,.28,.23,.04);
@@ -294,7 +313,7 @@ export class Sound{
            for(const delay of [0,.032,.065])tone('noise',3950,510,.062,.41,delay);
            tone('square',680,162,.06,.07);break
         }
-        if(e.a.id===1||e.a.id===MARK42){
+        if(e.a.id===SIEGE||e.a.id===MARK42){
            tone('noise',2310,373,.116,.36,0,0,.018);
            tone('triangle',e.finish?91:139,325,.091,.13);
            tone('noise',487,84,.127,.38,.041)
@@ -319,7 +338,7 @@ export class Sound{
         bass((inside?1.28:.93)*p,.008);
         if(e.guard){tone('sine',1780,2013,.21,.15);break}
         if(blade&&p>.4){
-           const ram=e.a.id===1||e.a.id===MARK42||e.kind==='thrust';
+           const ram=e.a.id===SIEGE||e.a.id===MARK42||e.kind==='thrust';
            const off=e.pause||.025,release=e.finish?.205:.142;
            // A dry crack at bite, then tear / hydraulic release at separation.
            tone('noise',ram?1470:3280,176,.048,.34*p,0,0,.001);

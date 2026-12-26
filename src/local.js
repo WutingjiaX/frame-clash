@@ -1,4 +1,4 @@
-import {T,V,PI,UP,clamp,sat,group} from './common.js';
+import {T,V,PI,clamp} from './common.js';
 import {unzipSync} from 'fflate';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
@@ -367,28 +367,4 @@ export class Avatar{
  }
  dispose(){for(const item of this.items)item.g.dispose();this.items.length=0}
 }
-// Local-only storage. Import stays usable if the browser disables file-origin IndexedDB.
-let dbPromise;
-function db(){
- if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const op=indexedDB.open('LocalVsHangar-v1',1);
-    op.onupgradeneeded=()=>op.result.createObjectStore('assets');
-    op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error);op.onblocked=()=>reject(new Error('本地存档被占用'))
- });
- return dbPromise
-}
-export async function storeSlot(id,data){
- const d=await db();
- return new Promise((resolve,reject)=>{
-    const tx=d.transaction('assets','readwrite'),st=tx.objectStore('assets');
-    if(data)st.put(data,id);else st.delete(id);
-    tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error)
- })
-}
-export async function readSlot(id){
- const d=await db();
- return new Promise((resolve,reject)=>{
-   const op=d.transaction('assets','readonly').objectStore('assets').get(id);
-   op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error)
- })
-}
+export {readSlot,storeSlot} from './resources/saves.js';

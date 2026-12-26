@@ -1,6 +1,7 @@
+import {HINU,RAPTOR,SIEGE} from './content/roster.js';
 import {impulseReach,units,MARK42} from './common.js';
 import {keys} from './icons.js';
-import {weaponName} from './battle.js';
+import {weaponName} from './simulation/match.js';
 
 // These emitters have independent triggers, but no main simulation slot.
 // Use the damage ledger's names for the hangar, combat panels and replay.
@@ -11,7 +12,7 @@ const extra=[
  ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
 ];
 export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
-const auxiliary=units.map((st,id)=>(id===3?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。']]:st.sf?extra.slice(0,1):[]).map(
+const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。']]:st.sf?extra.slice(0,1):[]).map(
    ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
 ));
 export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
@@ -31,7 +32,7 @@ export function loadoutMoves(unit){
 // One fresh training battle per take, with ordinary controls at 120 Hz.
 // Timings include the weapon's wind-up, impact pauses and recovery.
 export function showcase(slot){
- const u=units[slot],nu=slot===3,flank=slot===2,hammer=slot===1,comet=slot===MARK42;
+ const u=units[slot],nu=slot===HINU,flank=slot===RAPTOR,hammer=slot===SIEGE,comet=slot===MARK42;
  const takes=[];
  for(const m of loadoutMoves(u)){
    const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});

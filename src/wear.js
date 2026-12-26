@@ -1,3 +1,4 @@
+import {HINU,RANGER} from './content/roster.js';
 import {V,clamp} from './common.js';
 
 // Fixed slots are also the wire format. A thousand is a failed subsystem.
@@ -12,7 +13,7 @@ export const failures=a=>a.wear?.reduce((n,x)=>n+(x===1000),0)||0;
 export const tracking=a=>broken(a,SENSOR)?96:Infinity;
 export const propulsion=a=>broken(a,DRIVE)?1.22:1;
 export const aimError=(a,d)=>broken(a,WEAPON)?Math.min(2.48,d*.025):0;
-export const hasMount=a=>a.id===3||a.id===0;
+export const hasMount=a=>a.id===HINU||a.id===RANGER;
 export function restore(a,full=true){
    if(!a.wear){
       a.wear=Array(hasMount(a)?6:5).fill(0);a.focus=-1;a.fractures=0;a.partSide=1

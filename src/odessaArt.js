@@ -1,6 +1,6 @@
 import {T,V,PI,TAU,group,rng,sat,smoothstep} from './common.js';
 import {prop,instances,metal,asset} from './foundry.js';
-import {centerOf,forward,right} from './battle.js';
+import {centerOf,forward,right} from './simulation/rules.js';
 import {lightFront} from './odessaSky.js';
 import {scanRadius} from './odessa.js';
 

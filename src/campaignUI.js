@@ -61,7 +61,7 @@ export class CampaignBoard{
  launch(id){
     const a=this.app;
     if(id){this.op=missionById(id);this.slot=a.cfg.slot;this.diff=a.cfg.diff}
-    if(this.op)a.start(null,null,false,false,null,null,{mission:this.op,slot:this.slot,diff:this.diff})
+    if(this.op)a.launch({sortie:{mission:this.op,slot:this.slot,diff:this.diff}})
  }
  draw(){
     const a=this.app,ui=a.ui,h=a.pilots,profile=h.profile,m=this.op,c=campaignOf(m.id);

@@ -32,18 +32,22 @@ function shapeCalf(g){
    g.computeBoundingBox();g.computeBoundingSphere();fitted.add(g)
 }
 
-export function fitImpulseShell(links,side,s){
-   for(const name of ['shin','greave','microGreave']){
-      for(const o of links[name+side].children)if(o.isMesh)shapeCalf(o.geometry);
+// Bake vertex edits exactly once before constructing any alternate index sets.
+export function shapeImpulse(nodes){
+   for(const [name,{geometry}] of nodes){
+      if(!geometry)continue;
+      if(/^(shin|greave|microGreave)[LR]$/.test(name))shapeCalf(geometry);
+      if(fitted.has(geometry))continue;
+      for(let link=name;link;link=nodes.get(link)?.parent){
+         if(link!=='skirtR'&&link!=='skirtL')continue;
+         geometry.rotateZ(link==='skirtR'?.102:-.102);
+         fitted.add(geometry);
+         break
+      }
    }
-   // Let the apron edges run parallel to the codpiece. Mesh and decals
-   // share one rigid pivot so the tips still lift with the thigh.
-   const panel=links['skirt'+side];
-   panel.scale.set(1.055,1.026,1.022);
-   panel.traverse(o=>{
-      if(!o.isMesh||fitted.has(o.geometry))return;
-      o.geometry.rotateZ(-s*.102);
-      fitted.add(o.geometry)
-   });
+}
+
+export function fitImpulseShell(links,side){
+   links['skirt'+side].scale.set(1.055,1.026,1.022);
    links['pauldron'+side].scale.set(.762,.862,.924)
 }

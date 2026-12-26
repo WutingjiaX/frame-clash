@@ -1,4 +1,4 @@
-export const RAID=7;
+export {RAID} from './content/modes.js';
 export const raidBosses=[
  {name:'精神力高达 Mk-II',code:'MRX-010',color:'#edaaff',hp:49000,scale:1,
   pilots:['罗莎米娅·巴达姆','普露二号'],ultimate:'全方位米加粒子炮',

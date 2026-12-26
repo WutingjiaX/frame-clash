@@ -1,16 +1,13 @@
 import {RAID,raidSpec,raidBosses,raidMap} from './raidData.js';
 import {units,arenas} from './common.js';
-import {modes,difficulties,watchFormats} from './battle.js';
+import {SQUAD,ARMADA,TRAINING,sorties,modes,difficulties,watchFormats} from './content/modes.js';
 import {operations,campaignOf,campaignDifficulties} from './campaigns.js';
 import {earnsXP,earnings,victoryXP} from './career.js';
 import {icon,escapeHTML as esc} from './icons.js';
 import {formation,sizes,formatSize,teamLimit} from './formation.js';
 
 const routes=[
- ['config:mode:0','自由对战','VERSUS','cross'],
- ['config:mode:3','自由训练','TRAINING','target'],
- ['config:mode:6','舰队决战','ARMADA','arena'],
- ['config:mode:7','讨伐战','RAID','target'],
+ ...sorties.map(([id,glyph])=>['config:mode:'+id,modes[id].name,id===TRAINING?modes[id].tag:modes[id].en,glyph]),
  ['campaign','战役模式','CAMPAIGN','pin'],
  ['watch','电子斗蛐蛐','CPU × CPU','play'],
  ['online','联机对战','ONLINE','controls']
@@ -57,8 +54,8 @@ function maps(c,watch){
 export function modeHub(ui,watch=false){
  const c=watch?ui.app.watchConfig:ui.cfg;
  const free=watch?c.watch==='free':c.mode<2;
- const fleet=watch?c.watch==='fleet':c.mode===6;
- const training=watch?c.watch==='training':c.mode===3;
+ const fleet=watch?c.watch==='fleet':c.mode===ARMADA;
+ const training=watch?c.watch==='training':c.mode===TRAINING;
  const ffa=watch&&c.watch==='ffa',campaign=watch&&c.watch==='campaign';
  const active=watch?'watch':'config:mode:'+(free?0:c.mode);
  const heading=watch?'电子斗蛐蛐':modes[c.mode].name;
@@ -80,7 +77,7 @@ export function modeHub(ui,watch=false){
     <div class="hub-line">${indexLabel('01',raid?'讨伐目标':campaign?'战役任务':'战场')}${!raid&&!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
     <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'四机混战':'出击编成')}
       ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
-      ${watch&&free&&c.mode===1?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
+      ${watch&&free&&c.mode===SQUAD?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
       <label>AI 难度</label><div class="hub-diff">${(campaign?campaignDifficulties:difficulties).map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,c.diff===i)).join('')}</div>
     </div>${options}`;
  const footer=`<span class="pt-estimate">${xp}</span>${watch?'':btn('close','保存设置')}${btn(watch?'playWatch':'launchMatch',(watch?'开始观战':'出击')+icon('arrow'),false,'accent')}`;

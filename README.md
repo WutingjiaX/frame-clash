@@ -81,13 +81,15 @@ npm start
 
 | 命令 | 作用 |
 | --- | --- |
-| `npm run build` | 生成独立游戏文件 `dist/机动对战 · 离线PvE.html` |
+| `npm run build` | 同时生成网页版与离线单文件，使用同一份游戏代码 |
+| `npm run build:web` | 仅生成网页入口 `dist/index.html`、资源清单 `dist/site.json` 和分包 `dist/assets/` |
+| `npm run build:offline` | 仅生成可以双击运行的 `dist/机动对战 · 离线PvE.html` |
 | `npm run serve` | 使用已有构建启动服务，跳过构建 |
 | `npm run debug` | 生成带调试入口的 `test.html`，仅用于本地开发 |
 | `npm run package:offline` | 重新构建并生成 `dist/Frame-Clash-offline.zip` |
 | `npm test` | 运行模拟、战斗规则、账号与联机测试 |
 
-服务启动时会将 HTML 读入内存。修改客户端后，停止进程并重新执行 `npm start`。只修改服务端时，重启 `npm run serve` 即可。当前没有热更新。
+网页版先加载当前机库，出击时按地图和编队补齐模型、音效与物理引擎。入口每次检查更新，未变的资源可复用浏览器缓存。请整套发布网页入口、清单和资源目录，保留其中的 `.gzip` 文件。服务启动时会读取入口和清单。修改客户端后，停止进程并重新执行 `npm start`。只修改服务端时，重启 `npm run serve` 即可。当前没有热更新。
 
 ### 3. 让局域网内的朋友加入
 
@@ -162,10 +164,11 @@ GitHub 自动生成的 `Source code` 压缩包提供源文件。若下载了它�
 
 | 想改什么 | 入口 |
 | --- | --- |
-| 机体数值、战斗、连段 | [机体表](src/common.js) · [战斗模拟](src/battle.js) · [连段](src/links.js) |
+| 架构与性能 | [架构导览](docs/architecture.md) · [加载](src/resources/) · [动作](src/rig/) · [特效](src/fx/) · [战斗界面](src/hud/) |
+| 机体数值、战斗、连段 | [机体表](src/content/roster.js) · [单机体配置](src/content/units/) · [战斗模拟](src/simulation/) · [连段](src/links.js) |
 | 武装工坊 | [配装规则](src/modules.js) · [战斗效果](src/auxiliary.js) · [工坊界面](src/outfit.js) |
 | 战役与舰队 | [任务](src/campaigns.js) · [战役逻辑](src/campaign.js) · [舰队](src/armada.js) |
-| 渲染、操作与镜头 | [入口](src/main.js) · [键鼠](src/input.js) · [手柄](src/gamepad.js) · [驾驶舱](src/cockpit.js) |
+| 渲染、操作与镜头 | [入口](src/main.js) · [运行时](src/runtime/) · [渲染管线](src/render/) · [键鼠](src/input.js) · [手柄](src/gamepad.js) · [驾驶舱](src/cockpit.js) |
 | 讨伐战 | [目标与武装](src/raidData.js) · [战斗判定](src/raid.js) · [模型命中](src/raidHull.js) · [机体建模](src/raidModels) · [动作与弹幕](src/raidArt.js) · [驾驶员演出](src/raidCutin.js) · [状态显示](src/raidHUD.js) |
 | 联机和账号 | [HTTP 服务](server/http.mjs) · [房间](server/matches.mjs) · [驾驶员](server/pilots.mjs) |
 | 3D 美术 | [Blender 工程与导出](art/foundry/README.md) · [海牛工程](art/hi-nu/README.md) · [运行资源](assets/) |

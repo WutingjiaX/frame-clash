@@ -1,5 +1,5 @@
 import {V,sat} from '../common.js';
-import {centerOf} from '../battle.js';
+import {centerOf} from '../simulation/rules.js';
 
 const pct=x=>Math.round(100*x)+'%';
 const left=d=>d.left.toFixed(1)+' s';

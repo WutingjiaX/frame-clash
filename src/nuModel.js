@@ -1,7 +1,7 @@
-import {fitHelmet} from './nuHelmet.js';
+import {prepareShape} from './resources/fit.js';
 import {mountCollar} from './nuCollar.js';
 import {T,group} from './common.js';
-import {readRigid} from './rigid.js';
+import {loadFieldRig} from './resources/decode.js';
 import {nuSurface} from './nuSurface.js';
 import {compileClips,Motion} from './nuMotion.js';
 
@@ -10,13 +10,11 @@ export const readyNu=()=>!!library;
 
 export async function prepareNu(bytes){
  if(library)return;
- const {nodes,animations}=await readRigid(bytes);
+ const {nodes,animations}=prepareShape('hi-nu',await loadFieldRig('hi-nu',bytes));
  const clips=compileClips(animations,nodes);
  for(const name of ['head','pelvis','chest','barrel','binderL','binderR','tankR','tankL','shield','rifle','leafB5']){
    if(!nodes.get(name)?.geometry)throw Error('Incomplete Hi-ν link '+name)
  }
- const head=nodes.get('head');
- head.geometry=fitHelmet(head.geometry);
  library={nodes,clips}
 }
 
@@ -51,9 +49,16 @@ export function mountNu(rig){
  const motion=new Motion(anchors,nodes,clips,material);
  motion.collar=mountCollar(rig.body,material);
  motion.seatHelmet();
+ if(repeated.size){
+    motion.finDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+    const fins=motion.fins=nuSurface(rig.mat.userData.flash);
+    fins.userData.patina=material.userData.patina;
+    fins.userData.resonance=material.userData.resonance
+ }
  for(const [geometry,links] of repeated){
-    const mesh=new T.InstancedMesh(geometry,material,links.length);
+    const mesh=new T.InstancedMesh(geometry,motion.fins,links.length);
     mesh.name='Hi-ν '+geometry.name+' array';
+    mesh.customDepthMaterial=motion.finDepth;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.receiveShadow=mesh.castShadow=true;
     rig.root.add(mesh);

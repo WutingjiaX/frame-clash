@@ -1,17 +1,23 @@
+import {RAPTOR} from './content/roster.js';
 import {earn,amplify} from './awakening.js';
 import {wantsCut} from './cpu.js';
 import {gainBurst,impulseReach,clamp} from './common.js';
 import {attackPower} from './career.js';
 import {chart,clearFlight,approachDeck} from './boarding.js';
 import {resetPosition} from './dynamics.js';
-import {seatInfo,Battle,canAim,centerOf,weaponName,stopActor} from './battle.js';
+import {seatInfo,weaponName} from './simulation/match.js';
+import {ARMADA} from './content/modes.js';
+import {fleetPilots} from './formation.js';
+import {Battle} from './battle.js';
+import {canAim,centerOf,stopActor} from './simulation/rules.js';
 import {feedback} from './office.js';
 import {restore,failures} from './wear.js';
 import {supporting} from './support.js';
 import {CEILING} from './layout.js';
 import {WarFleet,GENERATOR,REACTOR,DOCK,active,at,approach,nextPort,avoidHull} from './warfleet.js';
 
-export const ARMADA=6,boardingRange=32,serviceTime=1.35;
+export {ARMADA} from './content/modes.js';
+export const boardingRange=32,serviceTime=1.35;
 const dist=(a,b)=>a.p.distanceTo(b.p);
 const bearing=(a,b)=>Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);
 export function admiralty(a){
@@ -28,11 +34,9 @@ export class Armada extends Battle{
  get orbitName(){return this.earthOrbit?'地球圈':'巨行星轨道'}
  setupActors(cfg){
     this.armada=true;this.edge=370;this.fleet=new WarFleet(this.fleet.seed);
-    const count=cfg.online&&cfg.seats===4?6:4;
-    for(let i=0;i<count;i++){
+    for(const [i,id] of fleetPilots(cfg).entries()){
        const team=i%2,sign=team?-1:1;
        const human=!this.watching&&i===0||cfg.online&&i<(cfg.seats||2);
-       const id=[cfg.slot,cfg.enemy,cfg.ally,cfg.other,2,6][i]??(team?6:0);
        const a=this.spawn(id,team,sign*(i<2?-13:12+i*6),-sign*(i<2?54:76),!!human);
        if(this.watching)Object.assign(a,seatInfo('fleet',i));
        a.p.y=a.alt=i<2?35:45;
@@ -137,7 +141,7 @@ export class Armada extends Battle{
        return {board:close,z:close?0:1,dashHeld:!close&&d>70&&a.sprint>.18,
           up:!close&&height>7,down:!close&&height< -6,fire:!home&&!close&&d<a.st.range}
     }
-    const range=Math.min(a.st.range*.74,a.st.sword?12:a.id===2?16:70);
+    const range=Math.min(a.st.range*.74,a.st.sword?12:a.id===RAPTOR?16:70);
     const run=d>range+33&&a.sprint>.2;
     const c={z:d>range?1:0,x:run?0:Math.cos(this.t*.65)*.55,dashHeld:run,up:height>5,down:height< -5};
     if(a.down||a.stun||a.fall)return {};
@@ -153,7 +157,7 @@ export class Armada extends Battle{
     else if(a.st.sword&&!a.act&&d<10&&!a.rail)c.rail=true;
     else if(a.st.sword&&d<=a.st.reach||d<14)o.melee=c.melee=true;
     else if(!a.act&&this.t>=o.skill){
-       if(a.gauge>=100&&!a.st.sword&&d<95&&!a.overdrive&&(a.id!==2||d<32))c.ult=true;
+       if(a.gauge>=100&&!a.st.sword&&d<95&&!a.overdrive&&(a.id!==RAPTOR||d<32))c.ult=true;
        else if(a.st.sword&&!a.ex&&d<=impulseReach.thrust)c.ex=true;
        else if(!a.sub&&d<97&&(!a.nodes||a.bank>=37&&a.nodes.every(n=>n.state==='dock')))c.sub=true;
        else if(a.st.sf&&!a.rail&&d<146)c.rail=true;

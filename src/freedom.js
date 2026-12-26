@@ -1,7 +1,7 @@
 import {ignition,fireRay} from './beamClash.js';
 import {sfBeam} from './freedomLight.js';
 import {V,TAU,clamp} from './common.js';
-import {centerOf,forward,right,canAim} from './battle.js';
+import {centerOf,forward,right,canAim} from './simulation/rules.js';
 import {broken,SHIELD,MOUNT,tracking} from './wear.js';
 const alive=b=>b&&!b.dead&&b.hp>0;
 const range=(a,b)=>a.p.distanceTo(b.p);

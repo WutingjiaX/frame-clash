@@ -1,7 +1,8 @@
+import {SQUAD} from './content/modes.js';
 import {units} from './common.js';
 import {escapeHTML as esc} from './icons.js';
 import {missionById} from './campaigns.js';
-import {modes} from './battle.js';
+import {modes} from './simulation/match.js';
 import {rank,skills,total,maxSkill,pointsPerLevel,effect,rated} from './career.js';
 
 const num=n=>String(n).padStart(2,'0');
@@ -64,7 +65,7 @@ function serviceLog(p){
  const rows=p.history.map(r=>{
    const when=new Date(r.at);
    return `<li><strong class="${r.win?'win':''}">${r.draw?'平局':r.win?'胜利':'落败'}</strong>
-     <div><b>${(r.online?'联机 · ':'')+(r.mode===1?'自由对战 '+(r.blue||2)+'v'+(r.red||2):esc(missionById(r.mission)?.name||modes[r.mode]?.name||'出击'))}</b>
+     <div><b>${(r.online?'联机 · ':'')+(r.mode===SQUAD?'自由对战 '+(r.blue||2)+'v'+(r.red||2):esc(missionById(r.mission)?.name||modes[r.mode]?.name||'出击'))}</b>
      <small>${esc(units[r.slot]?.name||'机体')}　·　${num(when.getMonth()+1)}/${num(when.getDate())}　${num(when.getHours())}:${num(when.getMinutes())}</small></div>
      <span>${r.levels?'升级　':''}+${Number(r.xp)} EXP</span></li>`
  }).join('');

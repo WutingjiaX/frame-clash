@@ -1,3 +1,4 @@
+import {CLERK,PT30,MARK42} from './content/roster.js';
 import {T,group,V,UP,clamp,sat,damp} from './common.js';
 import {mountBranch,prop,library} from './foundry.js';
 import {curves} from './studioRig.js';
@@ -50,7 +51,7 @@ const rails=[
  [3.12,6.83,1.35,5.27,-2.84]
 ];
 const brackets=[['pauldronL','pauldronR','chest'],['pauldronL','pauldronR','backpack'],['Hoodie','Hoodie','Head']];
-const plate=(rig,i)=>brackets[rig.nu?1:rig.id===5?2:0][i];
+const plate=(rig,i)=>brackets[rig.nu?1:rig.id===CLERK?2:0][i];
 const shell=o=>o.isMesh&&o.geometry?.attributes?.position&&!o.isSprite&&
  (Array.isArray(o.material)?o.material.some(m=>m.visible&&(!m.transparent||m.opacity>.74)):o.material?.visible&&(!o.material.transparent||o.material.opacity>.74)&&o.material.blending!==T.AdditiveBlending);
 function visible(o,root){
@@ -445,11 +446,11 @@ export class Mounted{
         if(p.rail&&!p.rail.bounds.isEmpty()){
            const home=p.rail.bounds.getCenter(tmp);
            pos.x+=clamp(home.x-s*1.85,-.31,.31);
-           pos.y+=clamp(home.y-(this.rig.id===5?3.6:5.88),-.71,.41);
+           pos.y+=clamp(home.y-(this.rig.id===CLERK?3.6:5.88),-.71,.41);
            pos.z+=clamp(home.z-.15,-.66,.61)
         }
       }else{
-        const top=this.rig.id===6?12.43:this.rig.id===5?10.62:9.76;
+        const top=this.rig.id===PT30?12.43:this.rig.id===CLERK?10.62:9.76;
         const up=sat(rise/.7),swing=sat((rise-.51)/.49);
         pos.set(0,top*up+low*(1-up),back+(2.17-back)*swing)
       }
@@ -461,7 +462,7 @@ export class Mounted{
       }
       p.direction.lerp(look,!p.primed||burn||p.heat>0?1:1-Math.exp(-dt*(fire?24:10))).normalize();
       if(p.direction.lengthSq()<.5)p.direction.copy(front);
-      const scale=(this.rig.id===4?.73:this.rig.id===5?.77:.823)*(i===2?.97:1);
+      const scale=(this.rig.id===MARK42?.73:this.rig.id===CLERK?.77:.823)*(i===2?.97:1);
       p.link.scale.setScalar(scale);
       const bank=s*(.18+.09*p.out);
       p.link.quaternion.setFromUnitVectors(front,p.direction);p.link.rotateZ(bank);

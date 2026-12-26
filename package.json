@@ -4,11 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prestart": "npm run build",
+    "prestart": "npm run build:web",
     "start": "node server/http.mjs",
     "build": "node build.mjs",
     "debug": "node build.mjs --debug",
-    "test": "node --test qa/test.mjs qa/dragon.test.mjs qa/awakening.test.mjs qa/weaponSound.test.mjs qa/online.test.mjs qa/invasion.test.mjs qa/rogue.test.mjs qa/modules.test.mjs qa/knockdown.test.mjs qa/finale.test.mjs qa/wear.test.mjs qa/armada.test.mjs qa/raid.test.mjs qa/melee.test.mjs qa/clash.test.mjs qa/links.test.mjs qa/cpu.test.mjs qa/freedom.test.mjs qa/physics.test.mjs qa/cockpit.test.mjs qa/launcher.test.mjs qa/pilots.test.mjs qa/campaign.test.mjs qa/odessa.test.mjs qa/chronicle.test.mjs",
+    "build:web": "node build.mjs --web-only",
+    "build:offline": "node build.mjs --offline-only",
+    "test:architecture": "node --test qa/architecture.test.mjs",
+    "test:parity": "node qa/compare-replay.mjs",
+    "profile:web": "node qa/profile-web.mjs",
+    "lookdev": "npm run debug && node qa/lookdev.mjs",
+    "test": "node --test qa/architecture.test.mjs qa/test.mjs qa/dragon.test.mjs qa/awakening.test.mjs qa/weaponSound.test.mjs qa/online.test.mjs qa/invasion.test.mjs qa/rogue.test.mjs qa/modules.test.mjs qa/knockdown.test.mjs qa/finale.test.mjs qa/wear.test.mjs qa/armada.test.mjs qa/raid.test.mjs qa/melee.test.mjs qa/clash.test.mjs qa/links.test.mjs qa/cpu.test.mjs qa/freedom.test.mjs qa/physics.test.mjs qa/cockpit.test.mjs qa/launcher.test.mjs qa/pilots.test.mjs qa/campaign.test.mjs qa/odessa.test.mjs qa/chronicle.test.mjs",
+    "test:stream": "node qa/stream-browser.mjs",
     "test:cutins": "npm run debug && node qa/pilot-cutin-browser.mjs && node qa/pt30-cutin-browser.mjs && node qa/spectator-awakening-browser.mjs && node qa/awakening-browser.mjs && node qa/raid-cutins.mjs && node qa/sonic-browser.mjs",
     "test:chronicle": "node --test qa/chronicle.test.mjs && npm run debug && node qa/campaign-browser.mjs --chronicle && npm run build && node qa/chronicle-live.mjs",
     "bake:chronicle": "npm run debug && node qa/bake-chronicle.mjs",
@@ -40,7 +47,7 @@
     "bake:melee": "npm run debug && node qa/bake-strikes.mjs",
     "test:physics": "node --test qa/physics.test.mjs && npm run debug && node qa/bake-strikes.mjs --check && node qa/physics-browser.mjs && npm run build && node qa/physics-live.mjs",
     "serve": "node server/http.mjs",
-    "package:offline": "npm run build && node scripts/pack-offline.mjs",
+    "package:offline": "npm run build:offline && node scripts/pack-offline.mjs",
     "test:offline": "node qa/release.mjs"
   },
   "dependencies": {
@@ -49,7 +56,7 @@
     "@fontsource/oxanium": "5.3.1",
     "fflate": "0.8.4",
     "ktx-parse": "1.1.0",
-    "meshoptimizer": "0.22.0",
+    "meshoptimizer": "1.3.0",
     "three": "0.180.0",
     "zstddec": "0.3.4"
   },

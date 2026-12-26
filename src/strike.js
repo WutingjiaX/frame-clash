@@ -1,17 +1,22 @@
+import {MARK42,CLERK,PT30} from './content/roster.js';
 import {poleKey,spinWindow} from './impulseForm.js';
 import {SI,SF,WATARU,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
-import {R} from './rapier.js';
+import {R,physicsReady} from './rapier.js';
 import paths from './strikePaths.json' with {type:'json'};
 
 // Millimetres in chassis coordinates. Normal strikes use 2% samples;
 // the joined sweep has its own longer window and a track for each blade.
-const identity=new T.Quaternion(),hull=new R.Capsule(2.35,1.78);
+const identity=new T.Quaternion(),stations=new Map();
 export const stationRadius=3.65;
-const station=new R.Ball(stationRadius),stations=new Map();
-const tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new R.Ball(r));
-tools[WATARU]=new R.Ball(.5);
-tools[SI]=new R.Ball(.42);
+let hull,station,tools;
+physicsReady(api=>{
+   hull=new api.Capsule(2.35,1.78);
+   station=new api.Ball(stationRadius);
+   tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new api.Ball(r));
+   tools[WATARU]=new api.Ball(.5);
+   tools[SI]=new api.Ball(.42)
+});
 export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU];
 const history=new WeakMap();
 function clip(a,h){
@@ -41,9 +46,9 @@ export function edgeAt(a,h,phase,back=false){
    const sample=offset=>V().fromArray(table,i+offset).lerp(V().fromArray(table,i+offset+6),u-k)
       .multiplyScalar(.001).applyAxisAngle(UP,a.yaw);
    const base=sample(0),tip=sample(3);
-   if(!h.spin&&h.aimVector&&a.id!==4&&a.id!==5){
+   if(!h.spin&&h.aimVector&&a.id!==MARK42&&a.id!==CLERK){
       const dir=tip.clone().sub(base),length=dir.length();
-      const grip=a.id===6&&h.over&&h.heavy?length*.47/5.07:.47;
+      const grip=a.id===PT30&&h.over&&h.heavy?length*.47/5.07:.47;
       dir.normalize();base.addScaledVector(dir,-grip);
       const weight=1-smoothstep(Math.abs(phase),.028,.161);
       dir.lerp(h.aimVector.clone().sub(base).normalize(),weight).normalize();

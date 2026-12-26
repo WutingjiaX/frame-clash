@@ -1,5 +1,6 @@
-import {MeshoptSimplifier as reducer} from 'meshoptimizer/meshopt_simplifier.module.js';
+import {MeshoptSimplifier as reducer} from 'meshoptimizer/simplifier';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {supportsLevels} from './render/levels.js';
 import {T,V} from './common.js';
 
 // Share the LOD across all instances. Never modify the library mesh used by
@@ -97,7 +98,7 @@ function fittings(base,kit){
 export function sceneDetail(root,quality){
  if(!root)return;
  root.traverse(o=>{
-   if(!o.isMesh||!o.geometry?.userData.shared||!o.geometry.attributes.finish)return;
+   if(!o.isMesh||supportsLevels(o.geometry)||!o.geometry?.userData.shared||!o.geometry.attributes.finish)return;
    const g=o.geometry;
    let entry=variants.get(g);
    if(!entry){

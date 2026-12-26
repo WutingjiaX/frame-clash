@@ -3,7 +3,7 @@ import {poleOver,cleave} from './impulseForm.js';
 import {redArmor} from './awakening.js';
 import {focusPoint,broken,WEAPON} from './wear.js';
 import {V,PI,clamp,sat} from './common.js';
-import {centerOf,forward,right,canAim} from './battle.js';
+import {centerOf,forward,right,canAim} from './simulation/rules.js';
 
 const alive=a=>a&&!a.dead&&a.hp>0;
 const mount=(a,side,y,z)=>centerOf(a,y).addScaledVector(right(a.yaw),side).addScaledVector(forward(a.yaw),z);

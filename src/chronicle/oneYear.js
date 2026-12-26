@@ -1,5 +1,5 @@
 import {V,sat} from '../common.js';
-import {centerOf} from '../battle.js';
+import {centerOf} from '../simulation/rules.js';
 import {markRange,missionTip} from '../campaigns.js';
 
 const pct=v=>Math.floor(v*100)+'%';

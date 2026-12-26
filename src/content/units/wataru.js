@@ -1,0 +1,51 @@
+export const art = { aliases: ['wataru'] };
+export const tactics = { range: 22, rush: 0.7, sub: 111, ex: 35, campaignRush: 0.27, campaignGap: 48 };
+export const handling = { muzzleReach: 5.62, retreatSpeed: 123 };
+export const pose = { eye: 6, armOffset: 0, barrel: 0, recoil: 0, readyWeight: 0, stance: 0 };
+export const unit = {
+  name: '龙神号',
+  en: 'RYUJINMARU',
+  code: 'J',
+  dragon: true,
+  role: '超力变身',
+  hp: 4170,
+  stability: 259,
+  breakTime: 0.5,
+  strainDecay: 96,
+  desc: '每次出招借用一种圣神之力，收招复原。必胜登龙剑锁定必中。觉醒后永久变为超魔神龙神号。',
+  speed: 29,
+  dash: 104,
+  drive: 37,
+  dashTime: 0.18,
+  cancel: 0.09,
+  dashCD: 0.4,
+  turn: 4.18,
+  accel: 19,
+  boost: 116,
+  range: 164,
+  rate: 0.51,
+  mag: 6,
+  reload: 2.24,
+  shot: 111,
+  vel: 220,
+  melee: [137, 161, 248],
+  reach: 23,
+  cost: 12,
+  subCD: 6,
+  exCD: 5.6,
+  railCD: 15,
+  thunderCD: 9,
+  glow: 0xffb330,
+  ui: '#ffce62',
+  moves: ['狮子光龙拳', '剑王登龙剑', '凤凰火炎弹', '白虎冰牙拳', '必胜登龙剑', '月光波'],
+  tips: [
+    '狮子形态。胸部宝玉射出金光，命中短暂封锁行动。',
+    '剑王形态。右臂一体曲刃，长按三连击。',
+    '凤凰形态。展开火翼，胸前连续放出五枚火炎弹。',
+    '白虎形态。挥剑卷起暴风雪，冻结前方 38 米内的敌人。',
+    '双手举剑，锁定后必中。觉醒后以剑王之剑施展。',
+    '月光形态。光盾升空，分三次恢复耐久与推进。受击可被打断。'
+  ],
+  ascended: ['剑尖突刺', '双手连斩', '连续斩击', '突进上挑', '必胜登龙剑', '持剑防御', '回旋横扫'],
+  stats: [8, 9, 8, 9]
+};

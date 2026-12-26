@@ -1,6 +1,7 @@
 import {bisect} from './cleave.js';
 import {T,V,UP,PI,TAU,rng,lerp,smoothstep,group} from './common.js';
-import {boxHit,forward,weaponName} from './battle.js';
+import {boxHit,forward} from './simulation/rules.js';
+import {weaponName} from './simulation/match.js';
 import {fireworks,launchPlan,ignition,curtain} from './fireworks.js';
 import {exposure,plasma,vents} from './plasma.js';
 

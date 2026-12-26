@@ -1,3 +1,5 @@
+import {SIEGE} from './content/roster.js';
+import {tickRate} from './simulation/clock.js';
 import {clamp} from './common.js';
 import {fireAt} from './support.js';
 
@@ -6,7 +8,7 @@ import {fireAt} from './support.js';
 export const ignition={gravity:.29,calidus:.37,unibeam:.45,ult:.561,burst:1.46};
 function firstPulse(a){
  const h=a.act;
- if(!h||h.tick||a.hitStop||a.down||a.stun||a.dead||a.beamBind||a.id===1)return Infinity;
+ if(!h||h.tick||a.hitStop||a.down||a.stun||a.dead||a.beamBind||a.id===SIEGE)return Infinity;
  const time=h.support?fireAt:a.st.sf&&h.kind==='ult'?ignition.burst:ignition[h.kind];
  return time==null?Infinity:time-h.t
 }
@@ -14,9 +16,9 @@ function alignPulse(sim,a,dt){
  const b=a.act?.target;
  if(!b||b.act?.target!==a||a.team===b.team||a.act.support)return;
  const left=firstPulse(a);
- if(!Number.isFinite(left)||left<=dt||left>dt+3/120)return;
+ if(!Number.isFinite(left)||left<=dt||left>dt+3/tickRate)return;
  const other=firstPulse(b);
- if(other<=dt&&other>=0&&left-other<=3/120+1e-7&&sim.line(a,b))a.act.t+=left-dt*.98
+ if(other<=dt&&other>=0&&left-other<=3/tickRate+1e-7&&sim.line(a,b))a.act.t+=left-dt*.98
 }
 
 // Only the main emitter can contest a stream. Other barrels, funnels, shells,

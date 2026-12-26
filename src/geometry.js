@@ -1,4 +1,5 @@
-import {T,V,PI,TAU,sides,UP} from './common.js';
+import {finishFilter,finishLight} from './render/finish.js';
+import {T,V,TAU,sides,UP} from './common.js';
 // One indexed draw per moving link. Parameters encode gloss, metalness and emission.
 const colMap=new Map();
 function colorCache(c){
@@ -49,6 +50,16 @@ export function hardMaterial(options={}){
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
      .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance += diffuseColor.rgb*vFinish.z + vec3(uFlash,uFlash*.57,uFlash*.23);');
+   if(options.plating||options.enamel){
+     shader.fragmentShader=shader.fragmentShader
+       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          ${finishFilter}`)
+       .replace('#include <opaque_fragment>',`
+          float coatVisibility=${options.naval?'.44':'.74'};
+          float surfaceGlow=vFinish.z;
+          ${finishLight}
+          #include <opaque_fragment>`)
+   }
    if(options.enamel){
      shader.uniforms.grit={value:grainMap()};
      shader.vertexShader='varying vec3 armorPoint;\n'+shader.vertexShader.replace('vFinish=finish;','vFinish=finish;armorPoint=position;');

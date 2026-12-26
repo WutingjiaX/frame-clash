@@ -1,6 +1,7 @@
-import {T,V,sat,clamp,rand} from './common.js';
+import {MARK42} from './content/roster.js';
+import {T,V,clamp,rand} from './common.js';
 import {prop} from './foundry.js';
-import {SENSOR,SHIELD,WEAPON,LEGS,DRIVE,MOUNT,broken} from './wear.js';
+import {SENSOR,SHIELD,WEAPON,LEGS,DRIVE,broken} from './wear.js';
 
 const forward=V(0,0,1);
 const surfaces=new WeakMap();
@@ -72,7 +73,7 @@ function anchorList(rig,a,i){
    if(i===SENSOR)return [[n.head,V(.54,.08,.81)]];
    if(i===SHIELD||i===WEAPON)return [[n['pauldron'+side]||n['upperArm'+side],V(s,.22,-.33)],[n['forearm'+side],V(.79*s,0,.53)]];
    if(i===LEGS)return [[n[a.partSide<0?'shinR':'shinL'],V(a.partSide*.71,0,.72)]];
-   if(i===DRIVE)return [[n.backpack||(a.id===4?n.chest:n.jetR)||n.chest,V(.18,0,-1)]];
+   if(i===DRIVE)return [[n.backpack||(a.id===MARK42?n.chest:n.jetR)||n.chest,V(.18,0,-1)]];
    return [[n.binderR||n.rackR,V(-.76,.13,-.86)],[n.binderL||n.rackL,V(.76,.13,-.86)]]
 }
 function scar(rig,a,i){

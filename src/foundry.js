@@ -1,5 +1,7 @@
+import {streaming} from './resources/bytes.js';
 import {T,group} from './common.js';
-import {readRigid} from './rigid.js';
+import {prepareShape,masterKits} from './resources/fit.js';
+import {loadRig,loadFieldRig} from './resources/decode.js';
 import {nuSurface} from './nuSurface.js';
 import chronicle from '../assets/foundry/chronicle.glb.gz';
 import odessa from '../assets/foundry/odessa.glb.gz';
@@ -23,20 +25,51 @@ import salvage from '../assets/foundry/salvage.glb.gz';
 import freedom from '../assets/foundry/freedom.glb.gz';
 import impulse from '../assets/foundry/impulse.glb.gz';
 const sources={impulse,freedom,reentry,odessa,chronicle,cockpit,armada,modules,salvage,arsenal,clerk,dock,port,terrain,fleet,pilot_ranger,pilot_siege,pilot_raptor,pilot_30th,pilot_comet};
+const inspect=name=>streaming&&masterKits.includes(name);
 const kits=new Map();
-let alloy;
-export async function prepareFoundry(){
- for(const [name,bytes] of Object.entries(sources)){
-    if(kits.has(name))continue;
-    const lib=await readRigid(bytes);
+const alloys=new Map();
+const pending=new Map();
+export const foundryReady=key=>kits.has(key);
+export const foundryNames=Object.keys(sources);
+function load(name){
+ if(kits.has(name))return;
+ if(pending.has(name))return pending.get(name);
+ const source=sources[name];
+ if(!source)throw Error('Unknown scene '+name);
+ const task=loadFieldRig(name,source).then(lib=>{
+    prepareShape(name,lib);
     for(const node of lib.nodes.values()){
        if(!node.geometry)continue;
        node.geometry.userData.foundry=name;
        if(!node.geometry.boundingBox)node.geometry.computeBoundingBox()
     }
     kits.set(name,lib);
-    delete sources[name]
+    if(!inspect(name))delete sources[name]
+ }).finally(()=>pending.delete(name));
+ pending.set(name,task);return task
+}
+// The studio can swap in the full, unmodified model without replacing the
+// skeleton or mutating the shared battle library of the same unit.
+// Keep only in-flight requests. The inspector owns the expanded geometry
+// and releases its GPU buffers with the inspected frame on close.
+const inspecting=new Map();
+export async function inspectRig(rig,name,active){
+ if(!inspect(name)||!rig?.studio)return;
+ if(!inspecting.has(name))inspecting.set(name,loadRig(sources[name]).finally(()=>inspecting.delete(name)));
+ const {nodes}=prepareShape(name,await inspecting.get(name));
+ if(!active())return;
+ for(const [id,{geometry}] of nodes){
+    if(!geometry)continue;
+    const mesh=rig.studio.links[id]?.children.find(o=>o.name===id+'-plating');
+    if(mesh){
+       geometry.userData.shared=false;mesh.geometry=geometry
+    }
  }
+}
+export async function prepareFoundry(names=foundryNames){
+ // The portable build already contains every file. Decode it sequentially to
+ // avoid holding dozens of uncompressed GLBs at once.
+ for(const name of names)await load(name)
 }
 export function library(name){
  const kit=kits.get(name);
@@ -48,13 +81,16 @@ export function asset(kit,key){
  if(!geo)throw Error('Missing Blender mesh '+kit+'/'+key);
  return geo
 }
-export function metal(){
- if(!alloy){
-   alloy=nuSurface({value:0});
-   alloy.name='Foundry / deck and hull';
-   alloy.envMapIntensity=.55
+// Three tracks the last program on each material. Keep ordinary draws,
+// instanced hulls and individually tinted debris on their own variants.
+export function metal(layout='solid'){
+ if(!alloys.has(layout)){
+   const alloy=nuSurface({value:0});
+   alloy.name='Foundry / '+layout;
+   alloy.envMapIntensity=.55;
+   alloys.set(layout,alloy)
  }
- return alloy
+ return alloys.get(layout)
 }
 export function prop(parent,kit,key,x=0,y=0,z=0,mat=metal(),cast=true){
  const mesh=new T.Mesh(asset(kit,key),mat);
@@ -64,6 +100,7 @@ export function prop(parent,kit,key,x=0,y=0,z=0,mat=metal(),cast=true){
  return mesh
 }
 export function instances(parent,geometry,mat,count,cast=false){
+ if(mat===alloys.get('solid'))mat=metal('instances');
  const obj=new T.InstancedMesh(geometry,mat,count);
  obj.name=geometry.name+' × '+count;
  obj.receiveShadow=true;obj.castShadow=cast;

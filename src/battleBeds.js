@@ -1,4 +1,5 @@
-// Encoded in the single-file build. Decode only one score and one location.
+import {bytes} from './resources/bytes.js';
+// Decode only one score and one location.
 // Each master has 240 ms of cyclic handles, keeping MP3 padding outside the loop.
 import sortie from '../assets/battle/sortie.mp3';
 import fleet from '../assets/battle/fleet.mp3';
@@ -40,7 +41,7 @@ class Layer{
     if(!this.buffer){
        const key=this.key;
        // decodeAudioData detaches its input. Keep the original for later sorties.
-       const task=this.loading=this.ctx.decodeAudioData(tracks[key].slice().buffer);
+       const task=this.loading=bytes(tracks[key]).then(data=>this.ctx.decodeAudioData(data.slice().buffer));
        task.then(buffer=>{
           if(this.loading!==task)return;
           this.loading=null;this.buffer=buffer;

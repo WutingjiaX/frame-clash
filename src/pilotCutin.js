@@ -1,3 +1,4 @@
+import {HINU} from './content/roster.js';
 import {raidCutin} from './raidCutin.js';
 import sampleURL from '../assets/psycho-sample.webp';
 import seedURL from '../assets/seed-awake.webp';
@@ -73,11 +74,12 @@ const films={
   3:{url:sampleURL,cols:5,frames:29,w:448,h:276,color:'#66d9ff',caption:'精神力框架样本',label:'PSYCHO-FRAME',time:1.68},
   [SF]:{url:seedURL,cols:6,frames:33,w:320,h:180,color:'#ffda72',caption:'SEED 觉醒',label:'KIRA YAMATO',time:1.72}
 };
+const portraits={wataru:wataruGrip,amuro:amuroURL,az:azURL,kira:kiraURL,shinn:shinnURL};
 const pilotKeys={3:'amuro',[PT30]:'az',[SF]:'kira',[SI]:'shinn',[WATARU]:'wataru'};
 
 function drawPanel(hud,shot,u,side=null){
  const {film:f,img,src,a}=shot,c=hud.ctx,cabin=hud.app.cockpit.active;
- const color=f?.color??(a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui);
+ const color=f?.color??(a.id===PT30?'#ff5368':a.id===HINU?'#51ffdc':a.st.ui);
  const watching=side!==null;
  const compact=cabin||a.id===SI;
  const w=watching?Math.min(hud.w*.345,hud.h*.56):Math.min(hud.w*(compact?.33:.405),hud.h*(compact?.55:.69)),h=w*(a.st.dragon?.315:.524);
@@ -130,9 +132,8 @@ function ultimateKey(pad,shot){
 export class PilotCutin{
  constructor(){
     this.lanes=[[],[]];
-    this.films=new Map(Object.values(films).map(f=>[f,image(f.url)]));
-    this.wataru=image(wataruGrip);this.cry=image(wataruCry);
-    this.amuro=image(amuroURL);this.az=image(azURL);this.kira=image(kiraURL);this.shinn=image(shinnURL);this.custom=new Map();
+    this.films=new Map();this.custom=new Map();
+    if(typeof amuroURL==='string'&&amuroURL.startsWith('data:'))this.preload(units.keys());
     for(const [id] of units.entries()){
        try{
           const src=localStorage.getItem(storageKey(id));
@@ -140,7 +141,21 @@ export class PilotCutin{
        }catch{}
     }
  }
+ preload(ids){
+    const queue=[];
+    for(const id of ids){
+       const key=pilotKeys[id],film=films[id];
+       if(key)queue.push(this[key]??=image(portraits[key]));
+       if(id===WATARU)queue.push(this.cry??=image(wataruCry));
+       if(film){
+          if(!this.films.has(film))this.films.set(film,image(film.url));
+          queue.push(this.films.get(film))
+       }
+    }
+    return Promise.allSettled(queue.map(img=>img.decode?.()))
+ }
  source(id){
+    if(!this[pilotKeys[id]]&&pilotKeys[id])this.preload([id]);
     const custom=this.custom.get(id);
     if(ready(custom))return [custom,null];
     const key=pilotKeys[id];
@@ -242,7 +257,7 @@ export class PilotCutin{
     const c=hud.ctx,cabin=app.cockpit.active;
     const compact=cabin||a.st.dragon||a.id===SI&&a.awake;
     const w=Math.min(hud.w*(compact?.34:.478),hud.h*(compact?.58:.87)),h=w/3.02;
-    const y=hud.h*(cabin?.158:.169),color=a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui;
+    const y=hud.h*(cabin?.158:.169),color=a.id===PT30?'#ff5368':a.id===HINU?'#51ffdc':a.st.ui;
     // Keep the original slide speeds and spend the extra time on the portrait.
     const enter=1-(1-clamp(u/.095))**3,leave=clamp((u-.895)/.105)**2;
     const x=-w*(1-enter+leave),dy=h*.094;
@@ -301,6 +316,7 @@ export class PilotCutin{
        focus.disabled=save.disabled=!draft;
        state.textContent=draft?'调整画面后点保存':this.custom.has(id)?'当前使用自定义立绘':src?.[1]?'默认驾驶员 · '+pilots[src[1]].name:'选图后，按 O 时会先显示驾驶员';
     };
+    this.preload(units.keys());
     for(const key of Object.values(pilotKeys))if(!this[key].complete){
        this[key].addEventListener('load',()=>{if(canvas.isConnected&&!draft)preview()},{once:true})
     }

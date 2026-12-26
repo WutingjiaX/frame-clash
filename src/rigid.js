@@ -1,4 +1,4 @@
-import {T} from './common.js';
+import * as T from 'three';
 import {gunzipSync} from 'fflate';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

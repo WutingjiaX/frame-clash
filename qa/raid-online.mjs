@@ -27,7 +27,7 @@ try{
      ctx.fillText=function(label,...args){window.labels.add(label);return draw.call(this,label,...args)}
    });
    const page=await context.newPage();page.setDefaultTimeout(45000);
-   page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
+   page.on('pageerror',error=>{errors.push(error.stack||error.message);console.error(error.stack||error.message)});
    await page.goto(url+(transfer?'/?view=online#gear='+codeList+'&frame=3':''));
    if(!transfer){await act(page,'match:mode');await act(page,'online')}
    await page.locator('#net-name').fill(name);await page.locator('#net-password').fill('test-formation-93');

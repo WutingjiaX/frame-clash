@@ -10,7 +10,7 @@ const limits=[.23,.15,.23,.27];
 // stay authoritative in the simulator. There is no second collision world.
 export class Salvage{
  constructor(pool){
-    this.batches=parts.map(name=>pool(asset('salvage',name),metal(),96,0));
+    this.batches=parts.map(name=>pool(asset('salvage',name),metal('tinted'),96,0));
     this.scraps=[];
  }
  eject(p,velocity,kind,size,drift){

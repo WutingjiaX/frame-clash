@@ -1,6 +1,7 @@
+import {HINU} from './content/roster.js';
 import {Xbox} from './gamepad.js';
 import {buildPad} from './touch.js';
-import {V,clamp,units,sat} from './common.js';
+import {clamp,units} from './common.js';
 const binds={
  KeyW:'upKey',KeyA:'leftKey',KeyS:'downKey',KeyD:'rightKey',
  ArrowUp:'upKey',ArrowDown:'downKey',ArrowLeft:'leftKey',ArrowRight:'rightKey',
@@ -218,7 +219,7 @@ export class Controls{
    const menu={up:0,down:1,melee:2,dash:4,sub:5,block:6,fire:7,pause:9,left:14,right:15};
    const now=battle?{x:axis(0),z:-axis(1),pause:raw[9],...box.battle(raw,app.sim?.player?.rack)}:{};
    if(battle&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword&&!app.sim?.player?.st?.dragon){
-      now.barrier=app.sim?.player?.id===3&&now.rail;now.rail=false
+      now.barrier=app.sim?.player?.id===HINU&&now.rail;now.rail=false
    }
    // RT + A is the sixth weapon on the 30th. Use a tap, never a held
    // vulcan command, and keep the Xbox remapping and release suppression.
@@ -267,7 +268,7 @@ export class Controls{
     dash:hit('dash'),dashHeld:!!(this.hold.dash||this.touchHold.dash||this.pad.dash),lock:hit('lock'),block:on('block'),sub:hit('sub'),subHeld:on('sub'),assist:on('assist'),vulcan:on('vulcan')||on('legacyVulcan'),ex:hit('ex'),ult:hit('ult'),
     awaken:hit('awaken'),aux1:hit('aux1'),aux2:hit('aux2'),aux3:hit('aux3'),part:hit('part'),board:on('board'),home:hit('home'),salvo:hit('salvo'),order:hit('dummy'),dummy:hit('dummy'),reload:hit('reload'),skip:hit('skip')
    };
-   if(this.app.sim?.player.id===3){
+   if(this.app.sim?.player.id===HINU){
      if(on('assist')){this.qDown=true;if(result.fire)this.qUsed=true}
      else if(this.qDown){if(!this.qUsed)result.lock=true;this.qDown=this.qUsed=false}
      // Encode dedicated pad actions in the same commands as keyboard and replays.

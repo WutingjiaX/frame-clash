@@ -1,3 +1,4 @@
+import {HINU,CLERK,PT30} from './content/roster.js';
 import {flyTones,boltTones} from './weaponVoices.js';
 // Continuous layers are shared across the entire encounter, including online
 // snapshots which replace projectile objects. One passing projectile at a time.
@@ -24,10 +25,10 @@ export function flyby(shots,a){
     const radial=((s.v.x-a.v.x)*x+(s.v.y-a.v.y)*y+(s.v.z-a.v.z)*z)/d;
     const level=(bolt?.235:own?.32:.55)*(1-d/range);
     if(level<=loudest)continue;
-    loudest=level;key=s.type==='shell'&&s.a?.id===3?'plasma':s.type==='missile'&&s.a?.id===3&&!s.damageKind?'servo':tone;pan=clamp((x*Math.cos(a.yaw)-z*Math.sin(a.yaw))/d,-1,1);
+    loudest=level;key=s.type==='shell'&&s.a?.id===HINU?'plasma':s.type==='missile'&&s.a?.id===HINU&&!s.damageKind?'servo':tone;pan=clamp((x*Math.cos(a.yaw)-z*Math.sin(a.yaw))/d,-1,1);
     color=s.damageKind==='auxB'?['jet','roll','cutter','plasma','flux','vortex','shimmer','wash'][s.a?.id]:
        s.damageKind==='pursuit'?'cutter':s.damageKind==='signature'?'idle':
-       bolt?(s.a?.id===5?'idle':'wash'):s.type==='missile'?(s.a?.id===3?'plasma':'whistle'):
+       bolt?(s.a?.id===CLERK?'idle':'wash'):s.type==='missile'?(s.a?.id===HINU?'plasma':'whistle'):
        s.type==='pellet'?(s.damageKind?'roll':'cutter'):s.type==='shell'?'jet':
        s.type==='pink'?'flux':s.type==='blue'?'whistle':'servo';
     pitch=(bolt?1.78:s.type==='missile'?1.29:1)*clamp(1-radial/510,.63,1.52)
@@ -142,7 +143,7 @@ export class Soundstage{
     const charge=alive?clamp((a.charge||0)/.7):0;
     loop('capacitor','servo',charge*.43,1.45+charge*1.74,0,.024);
     const beam=alive&&t<this.beamUntil;
-    loop('beam',this.beamKey||'plasma',beam?(a.id===3?.69:.52):0,a.id===6?.66:a.id===3?.85:1.13,0,.067);
+    loop('beam',this.beamKey||'plasma',beam?(a.id===HINU?.69:.52):0,a.id===PT30?.66:a.id===HINU?.85:1.13,0,.067);
     const fly=flyby(sim.shots,a);
     loop('fly',this.passing(ctx,fly),alive?fly.level*.74:0,fly.pitch,fly.pan,.036);
     if(this.driving&&!thrust&&alive&&t>=this.brake){

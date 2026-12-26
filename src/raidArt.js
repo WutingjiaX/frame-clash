@@ -1,5 +1,6 @@
-import {T,V,UP,group,PI,clamp} from './common.js';
+import {T,UP,group,PI,clamp} from './common.js';
 import {chargeTime} from './raidData.js';
+import {flushInstances} from './render/instances.js';
 import {raidRig} from './raidRig.js';
 
 export class RaidArt {
@@ -24,7 +25,7 @@ export class RaidArt {
     this.tmp=new T.Object3D();this.color=new T.Color();
     const batch=(geo,n,opacity)=>{
        const m=new T.InstancedMesh(geo,new T.MeshBasicMaterial({transparent:true,depthWrite:false,
-          blending:T.AdditiveBlending,opacity,side:T.DoubleSide,toneMapped:false}),n);
+          blending:T.AdditiveBlending,opacity,side:T.DoubleSide,forceSinglePass:true,toneMapped:false}),n);
        m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(m);return m
     };
     this.rays=batch(new T.CylinderGeometry(1,1,1,7),192,.93);
@@ -93,7 +94,7 @@ export class RaidArt {
        const s=live?r*2.6:u*(q.kind==='lance'?1.38:.84);
        this.draw(this.flare,q.from,null,s,s,live?0xffffff:color)
     }
-    for(const b of this.batches){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+    for(const b of this.batches)flushInstances(b)
  }
  destroy(){
     this.root.removeFromParent();

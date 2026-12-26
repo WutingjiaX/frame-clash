@@ -1,5 +1,5 @@
-import {V,sat,damp,wrap,clamp} from '../common.js';
-import {centerOf} from '../battle.js';
+import {V,sat,wrap,clamp} from '../common.js';
+import {centerOf} from '../simulation/rules.js';
 import {redArmorScale} from '../awakening.js';
 import {missionTip} from '../campaigns.js';
 import {oneYear} from './oneYear.js';

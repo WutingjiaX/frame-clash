@@ -3,7 +3,14 @@
 <head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'self' blob: data:; media-src blob: data:; form-action 'none';"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Frame Clash · 机动交锋</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e3ff49' d='M0 51 36 9H64L30 24 19 51Zm24 0L37 28 62 16 41 51Z'/%3E%3C/svg%3E">
 <meta name="arena-build" content="ECLIPSE-09 / 2026.12.22-r2"><style>/*STYLE*/</style></head>
-<body><canvas id="backdrop"></canvas><canvas id="view"></canvas><canvas id="hud"></canvas><div id="ui"></div><div id="overlay"></div><div id="toast"></div><input multiple type="file" hidden id="modelFiles" accept=".glb,.gltf,.vrm,.bin,.obj,.fbx,.zip,.mtl,.png,.jpg,.jpeg,.bmp,.webp,.tga,.ktx2"><div id="loading"><span>LOCAL / PVE</span><div>正在加载机库…</div></div>
+<body><canvas id="backdrop"></canvas><canvas id="view"></canvas><canvas id="hud"></canvas><div id="ui"></div><div id="overlay"></div><div id="toast"></div><input multiple type="file" hidden id="modelFiles" accept=".glb,.gltf,.vrm,.bin,.obj,.fbx,.zip,.mtl,.png,.jpg,.jpeg,.bmp,.webp,.tga,.ktx2">
+<div id="loading" role="status">
+  <section>
+    <header><svg aria-hidden="true" viewBox="0 0 64 64" width="40" height="40"><path fill="currentColor" d="M0 51 36 9H64L30 24 19 51Zm24 0L37 28 62 16 41 51Z"/></svg><span>LOCAL / PVE</span></header>
+    <progress aria-label="机库加载进度"></progress>
+    <div data-phase>正在载入游戏…</div><small></small>
+  </section>
+</div>
 <script>/*CODE*/</script>
 <!--LICENSE-->
 </body></html>

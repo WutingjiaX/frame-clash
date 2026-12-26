@@ -1,5 +1,7 @@
+import {SQUAD} from './content/modes.js';
 import {V,PI,clamp,sat} from './common.js';
-import {canAim,centerOf,facing,modes,dummies} from './battle.js';
+import {canAim,centerOf,facing} from './simulation/rules.js';
+import {modes,dummies} from './simulation/match.js';
 import {groundedPose,downLabel} from './knockdown.js';
 import {tracking} from './wear.js';
 import {shipSight,targetPart,fleetHUD,damagePanel} from './tactical.js';
@@ -181,11 +183,11 @@ function instrumentsHUD(h,sim){
       const clock=sim.training?'TRAINING':fmtTime(Math.ceil(sim.timeLeft));
       label(h,clock,mid,top,sim.training?17:22,sim.timeLeft<30?red:white);
       const task=sim.mission?sim.mission.name:sim.cfg.driveTest?'动力试驾':sim.training?'T   靶机 · '+dummies[sim.dummy]:sim.cfg.online?'联机对战':modes[sim.mode].name;
-      const text=sim.mission?(sim.story?.chapter.era||'U.C. 0079'):sim.mode===1?'增援    '+sim.reserves.join('  /  '):sim.armada?'':sim.fleet?'击落  '+sim.fleet.tally:'';
+      const text=sim.mission?(sim.story?.chapter.era||'U.C. 0079'):sim.mode===SQUAD?'增援    '+sim.reserves.join('  /  '):sim.armada?'':sim.fleet?'击落  '+sim.fleet.tally:'';
       label(h,task+'    '+text,right,top,15,mint,'right',218);
       if(h.app.s.fps)num(h,h.app.fps+' FPS',w*.95,top,14,white,'right')
    }
-   if(sim.mode===1){
+   if(sim.mode===SQUAD){
       const mates=sim.actors.filter(b=>b.team===a.team&&b!==a);
       for(const [i,mate] of mates.entries()){
          const y=H*.148+i*26;

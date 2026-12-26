@@ -1,3 +1,4 @@
+import {VERSUS} from './content/modes.js';
 import {chronicle} from './chronicle/chapters.js';
 
 export const campaignDifficulties=['新手','标准','精锐','王牌'];
@@ -85,7 +86,7 @@ export function supportFor(profile,m){
  return previous&&recordOf(profile,previous)?.stars>=2?previous.gift:null
 }
 export function missionConfig(profile,m){
- return {mission:m.id,mode:0,map:m.map,enemy:0,ally:1,other:2,support:!!supportFor(profile,m)}
+ return {mission:m.id,mode:VERSUS,map:m.map,enemy:0,ally:1,other:2,support:!!supportFor(profile,m)}
 }
 export function recordMission(profile,m,r){
  const old=recordOf(profile,m),stars=Math.max(old?.stars||0,r.stars);

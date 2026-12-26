@@ -1,5 +1,5 @@
 import {T,V,clamp} from './common.js';
-import {boxHit} from './battle.js';
+import {boxHit} from './simulation/rules.js';
 
 // Only the visible trail is routed here. Damage, line of sight, projectile
 // lifetime and cover destruction remain in the fixed-rate simulation.

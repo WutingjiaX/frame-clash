@@ -1,8 +1,6 @@
+import {tickSeconds} from '../src/simulation/clock.js';
 import {isMainThread,parentPort,Worker,workerData} from 'node:worker_threads';
-import {Raid} from '../src/raid.js';
-import {Battle} from '../src/battle.js';
-import {Campaign} from '../src/campaign.js';
-import {Armada} from '../src/armada.js';
+import {createMatch} from '../src/simulation/create.js';
 import {Invasion} from '../src/invasion.js';
 import {RogueBattle} from '../src/rogue.js';
 import {maxFrame,readFrame} from '../src/flightTape.js';
@@ -11,8 +9,9 @@ import {maxFrame,readFrame} from '../src/flightTape.js';
 // explicit commands. The simulation, never an XP or victory field, decides.
 export function replay(config,rows){
  const {mode,seed,intro}=config;
- const Match=config.mission?Campaign:mode===7?Raid:mode===6?Armada:mode===5?RogueBattle:mode===4?Invasion:Battle;
- const sim=new Match(config,seed);
+ // Retired modes remain replayable without linking their code into the client.
+ const Legacy=!config.mission&&(mode===5?RogueBattle:mode===4?Invasion:null);
+ const sim=Legacy?new Legacy(config,seed):createMatch(config,seed);
  if(!intro)sim.cd=0;
  for(let i=0;i<rows.length;i+=2){
    const count=rows[i],value=rows[i+1];
@@ -25,7 +24,7 @@ export function replay(config,rows){
    const frame=readFrame(value);
    for(let j=0;j<count;j++){
      if(sim.result||sim.phase==='draft'||sim.phase==='refit')return null;
-     sim.step(1/120,{...frame});sim.drain()
+     sim.step(tickSeconds,{...frame});sim.drain()
    }
  }
  const r=sim.result;

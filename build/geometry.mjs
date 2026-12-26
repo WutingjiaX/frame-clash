@@ -1,0 +1,161 @@
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { MeshoptEncoder as encoder, MeshoptSimplifier as reducer } from 'meshoptimizer';
+import { BufferAttribute } from 'three';
+import { readRigid } from '../src/rigid.js';
+import { chassis } from '../src/content/roster.js';
+import { prepareShape, masterKits } from '../src/resources/fit.js';
+import { exportRig } from '../src/resources/geometry.js';
+
+// Keep production masters, transforms, bind poses, clips and every moving
+// joint intact. Distances below are relative to each separate rigid link.
+export const fieldKits = [...new Set(chassis.map((art) => art.deck || (art.field && art.model)).filter(Boolean))];
+const weights = [0.001, 0.001, 0.001, 0.012, 0.012, 0.012, 0.012, 0.02];
+function features(g) {
+  const { normal: n, color: c, finish: f } = g.attributes;
+  const v = new Float32Array(c.count * weights.length);
+  for (let i = 0, j = 0; i < c.count; i++) {
+    v[j++] = n.getX(i);
+    v[j++] = n.getY(i);
+    v[j++] = n.getZ(i);
+    v[j++] = c.getX(i);
+    v[j++] = c.getY(i);
+    v[j++] = c.getZ(i);
+    v[j++] = f.getY(i);
+    v[j++] = f.getZ(i);
+  }
+  return v;
+}
+function simplify(g, indices, attrs, error) {
+  if (indices.length <= 360) return indices;
+  const [out] = reducer.simplifyWithAttributes(
+    indices,
+    g.attributes.position.array,
+    3,
+    attrs,
+    weights.length,
+    weights,
+    null,
+    Math.max(180, Math.floor(indices.length / 60) * 3),
+    error,
+    ['Prune', 'Permissive', 'PreserveFolds']
+  );
+  return out.length >= 180 && out.length < indices.length * 0.98 ? out : indices;
+}
+function compact(g, reduce) {
+  if (!reduce) {
+    // Standard meshes retain every original triangle and the studio vertex order.
+    const src = new Uint32Array(g.index.array),
+      attrs = features(g);
+    const candidate = simplify(g, src, attrs, 0.0022);
+    const mid = candidate.length < src.length * 0.8 ? candidate : src,
+      far = simplify(g, mid, attrs, 0.007);
+    const narrow = (a) => (g.attributes.position.count <= 65535 ? new Uint16Array(a) : a);
+    return [mid === src ? null : narrow(mid), far === mid ? null : narrow(far)];
+  }
+  const attrs = features(g);
+  const hi = simplify(g, new Uint32Array(g.index.array), attrs, 0.0004);
+  const [remap, count] = encoder.reorderMesh(hi, true, false);
+  const narrow = (indices) => (count <= 65535 ? new Uint16Array(indices) : indices);
+  for (const [key, a] of Object.entries(g.attributes)) {
+    const n = a.itemSize,
+      values = new a.array.constructor(count * n);
+    for (let i = 0; i < remap.length; i++) {
+      const j = remap[i];
+      if (j !== 0xffffffff) for (let k = 0; k < n; k++) values[n * j + k] = a.array[n * i + k];
+    }
+    g.setAttribute(key, new BufferAttribute(values, n, a.normalized));
+  }
+  g.setIndex(new BufferAttribute(narrow(hi), 1));
+  const values = features(g);
+  const mid = simplify(g, hi, values, 0.0018),
+    far = simplify(g, mid, values, 0.006);
+  return [mid === hi ? null : narrow(mid), far === mid ? null : narrow(far)];
+}
+
+// A short JSON table + aligned binary ranges, one vertex stream per link,
+// cheaper tiers need only indices. Poses and track values are always lossless.
+export function encodeGeometry(data) {
+  const parts = [],
+    formats = new Map();
+  for (const mesh of data.meshes) {
+    for (const array of [mesh.index[0], ...mesh.lods]) {
+      if (array) formats.set(array, ['INDICES', array.BYTES_PER_ELEMENT]);
+    }
+    for (const [, [array, size]] of mesh.attributes) {
+      const stride = size * array.BYTES_PER_ELEMENT;
+      if (stride % 4 === 0) formats.set(array, ['ATTRIBUTES', stride]);
+    }
+  }
+  let offset = 0;
+  const table = Buffer.from(
+    JSON.stringify(data, (key, value) => {
+      if (!ArrayBuffer.isView(value)) return value;
+      let buffer = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+      const record = { arrayType: value.constructor.name, offset, count: value.length };
+      if (formats.has(value) && buffer.length > 128) {
+        const [mode, stride] = formats.get(value);
+        const encoded = encoder.encodeGltfBuffer(buffer, buffer.length / stride, stride, mode);
+        if (encoded.length < buffer.length) {
+          buffer = encoded;
+          Object.assign(record, { mode, stride, encoded: buffer.length });
+        }
+      }
+      const padding = -buffer.length & 3;
+      parts.push(buffer, Buffer.alloc(padding));
+      offset += buffer.length + padding;
+      return record;
+    })
+  );
+  const header = Buffer.alloc(4);
+  header.writeUInt32LE(table.length);
+  const body = gzipSync(Buffer.concat([header, table, Buffer.alloc(-table.length & 3), ...parts]), { level: 6 });
+  body[9] = 255;
+  return Buffer.concat([Buffer.from('FCR1'), body]);
+}
+export async function compileRig(name) {
+  await Promise.all([encoder.ready, reducer.ready]);
+  const input = readFileSync('assets/' + (name === 'hi-nu' ? '' : 'foundry/') + name + '.glb.gz');
+  const rig = prepareShape(name, await readRigid(input));
+  const stats = [0, 0, 0, 0],
+    levels = [];
+  const meshes = new Set([...rig.nodes.values()].map((n) => n.geometry).filter(Boolean));
+  for (const g of meshes) {
+    stats[0] += g.index.count / 3;
+    const [mid, far] = compact(g, masterKits.includes(name));
+    const vertexCount = g.attributes.position.count;
+    for (const v of Object.values(g.attributes)) {
+      if (v.count !== vertexCount) throw Error(name + '/' + g.name + ' has mismatched vertex attributes');
+    }
+    for (const index of [g.index.array, mid, far]) {
+      if (index && (index.length % 3 || index.some((i) => i >= vertexCount)))
+        throw Error(name + '/' + g.name + ' has invalid triangle indices');
+    }
+    // Snap only render attributes to a common grid. The deviation per axis is
+    // at most 1/131072 world units. Keep normals within .007 degrees of source.
+    for (const [key, q] of [
+      ['position', 65536],
+      ['normal', 8192]
+    ]) {
+      const a = g.attributes[key].array;
+      if (a instanceof Float32Array) for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * q) / q;
+    }
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    levels.push([mid, far]);
+    stats[1] += g.index.count / 3;
+    stats[2] += (mid || g.index.array).length / 3;
+    stats[3] += (far || mid || g.index.array).length / 3;
+  }
+  const { data } = exportRig(rig);
+  data.meshes.forEach((m, i) => (m.lods = levels[i]));
+  // The Hi-ν fin groups already use instancing. The independent fighter
+  // docks on a moving socket and doesn't share the chest material.
+  for (const [link, , , , , id] of data.links) {
+    if (id >= 0 && ((name === 'hi-nu' && /^(fin|leaf[AB])\d$/.test(link)) || link === 'Outrider'))
+      data.meshes[id].separate = true;
+  }
+  const packet = encodeGeometry(data);
+  console.log(name, 'triangles', stats.join(' / '), 'bytes', input.length, '→', packet.length);
+  return packet;
+}

@@ -1,5 +1,6 @@
 import {units,arenas} from './common.js';
-import {watchFormats,seats,weaponResults} from './battle.js';
+import {VERSUS,SQUAD,watchMode,watchFormats} from './content/modes.js';
+import {seats,weaponResults} from './simulation/match.js';
 import {icon,escapeHTML as esc,fmtTime} from './icons.js';
 import {modeHub} from './modeHub.js';
 import {extraUnits,formatSize} from './formation.js';
@@ -10,11 +11,11 @@ const label=(ui,a)=>`<b style="color:${a.tint}">${a.badge}</b> ${name(ui,a)}`;
 
 export function setup(ui,format,random=false){
  const app=ui.app;
- const c=app.watchConfig??={...extraUnits,...app.cfg,mode:0,blue:1,red:1,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
+ const c=app.watchConfig??={...extraUnits,...app.cfg,mode:VERSUS,blue:1,red:1,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
  if(format==='1v1'||format==='2v2'){c.blue=c.red=+format[0];format='free'}
  if(Object.hasOwn(watchFormats,format))c.watch=format;
  if(c.watch!=='campaign')c.diff=Math.min(2,c.diff);
- c.mode=c.watch==='free'?(c.blue+c.red>2?1:0):c.watch==='raid'?7:c.watch==='fleet'?6:c.watch==='training'?3:0;
+ c.mode=watchMode(c);
  const keys=seats(c.watch,c);
  if(random){
     const pool=units.map((_,i)=>i);
@@ -72,7 +73,7 @@ export function camera(sim,v){
 export function standings(ui,sim){
  const {winner,draw,timeout,t}=sim.result,c=sim.cfg;
  const victor=sim.actors.find(a=>a.team===winner);
- const title=sim.raid?sim.spec.name+' · '+(sim.result.win?'讨伐成功':'讨伐失败')+'　破坏 '+sim.result.fractures+'/4':sim.mission?(sim.result.win?'任务完成':'任务失败'):draw?'平局':(sim.mode===1||sim.armada?'AB'[winner]+' 队':label(ui,victor))+' 获胜';
+ const title=sim.raid?sim.spec.name+' · '+(sim.result.win?'讨伐成功':'讨伐失败')+'　破坏 '+sim.result.fractures+'/4':sim.mission?(sim.result.win?'任务完成':'任务失败'):draw?'平局':(sim.mode===SQUAD||sim.armada?'AB'[winner]+' 队':label(ui,victor))+' 获胜';
  const rows=(sim.mission?[sim.player]:sim.actors).map(a=>`<details style="--seat:${a.tint}">
     <summary><span>${label(ui,a)}</span><b>${a.kills}</b><b>${a.dealt}</b><b>${a.hp?Math.max(1,Math.round(100*a.hp/a.max))+'%':'出局'}</b></summary>
     ${weaponResults([a]).map(w=>`<div>${esc(w.name)}<b>${w.damage}</b></div>`).join('')||'<div>未造成伤害</div>'}

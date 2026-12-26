@@ -1,5 +1,5 @@
 import {T,V,clamp,PI,rng} from './common.js';
-import {R} from './rapier.js';
+import {physicsReady} from './rapier.js';
 import {CEILING} from './layout.js';
 import {Fleet,cruisers} from './fleet.js';
 
@@ -65,7 +65,9 @@ const hulls=[[0,0,-21,18,8,26],[0,0,9,10,6.1,34],[0,0,34,5.7,4.35,17],
 const flagHulls=[...hulls,[-17.5,2.93,6,6.3,5,21],[-10,14,-32,3,8,8],[10,14,-32,3,8,8]];
 // Unit sphere in the anisotropically scaled ship frame. The gradient of
 // the ellipsoid (not its radius) is the slide normal in world coordinates.
-const half=new R.Ball(.5),q=new T.Quaternion(),origin=V();
+const q=new T.Quaternion(),origin=V();
+let half;
+physicsReady(api=>{half=new api.Ball(.5)});
 export function avoidHull(a,u,prev=a.p,dt=0){
    const p=a.p,s=u.size;
    const reachX=26*s+4,reachZ=56*s+4;

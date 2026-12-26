@@ -11,11 +11,16 @@
 
 ### 常用入口
 
+[架构导览](docs/architecture.md) 说明了每层的职责、模型预处理、切换场景的顺序、性能测量方法和跨版本对战回放。
+
 | 开发内容 | 文件 | 建议验证 |
 | --- | --- | --- |
-| 机体数据、射击或近战 | `src/common.js`、`src/battle.js`、`src/melee.js` | `node --test qa/melee.test.mjs qa/links.test.mjs` |
+| 机体数据、射击或近战 | `src/content/units/`、`src/simulation/`、`src/melee.js` | `node --test qa/melee.test.mjs qa/links.test.mjs` |
+| 网页加载、模型与缓存 | `build/`、`src/resources/`、`server/web.mjs` | `npm run test:architecture` 和 `npm run test:stream` |
+| 动作、特效和 HUD | `src/rig/`、`src/fx/`、`src/hud/` | `npm run debug` 后执行 `node qa/melee-browser.mjs` 和 `node qa/contact.mjs` |
+| 画质和帧时间 | `src/render/`、`src/surfaces.js`、`src/geometry.js` | `npm run lookdev` 和 `npm run test:stream` |
 | 驾驶员、成长和结算 | `src/career.js`、`src/pilotHub.js`、`server/pilots.mjs` | `node --test qa/pilots.test.mjs` |
-| 联机同步 | `src/online.js`、`server/matches.mjs`、`server/verify.mjs` | `npm run test:online-browser` |
+| 联机同步 | `src/protocol/`、`src/online.js`、`server/matches.mjs`、`server/verify.mjs` | `npm run test:online-browser` |
 | 武装与挂点 | `src/modules.js`、`src/auxiliary.js`、`src/moduleRig.js` | `node --test qa/modules.test.mjs` |
 | 讨伐战 | `src/raid.js`、`src/raidData.js`、`src/raidArt.js`、`src/raidHUD.js` | `node --test qa/raid.test.mjs`，构建后可跑 `node qa/raid-online.mjs` |
 | 战役编排 | `src/campaigns.js`、`src/chronicle/` | `node --test qa/campaign.test.mjs qa/chronicle.test.mjs` |
@@ -30,17 +35,18 @@ node qa/foundry.mjs --data
 npm run build
 npx playwright install chromium
 npm run test:offline
-npm run test:online-browser
+npm run test:stream
+node qa/online-browser.mjs
 ```
 
-前两项不需要浏览器。后两项会启动真实 Chromium，需要可用的 WebGL 2。已有 Chrome 可以跳过 Playwright 的浏览器下载，设置 `CHROMIUM_BIN` 指向浏览器可执行文件。例如在 macOS 上可以这样设置。
+前两项不需要浏览器。最后三项会启动 Chromium，需要可用的 WebGL 2。已有 Chrome 可以跳过 Playwright 的浏览器下载，设置 `CHROMIUM_BIN` 指向浏览器可执行文件。例如在 macOS 上可以这样设置。
 
 ```sh
 export CHROMIUM_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 npm run test:offline
 ```
 
-`test:offline` 在断网环境下导入模型、开战、返回机库并检查外部请求。可用 `OFFLINE_HTML` 指定从离线包解压的 HTML 完整路径。`test:online-browser` 会重新构建并在临时端口创建测试房间。
+`test:offline` 在断网环境下导入模型、开战、返回机库并检查外部请求。可用 `OFFLINE_HTML` 指定从离线包解压的 HTML 完整路径。`test:stream` 使用单独的临时构建与临时数据库，覆盖按需下载、Worker 回退、不同画质、断线重试和场景切换。`node qa/online-browser.mjs` 验证已有网页构建，`npm run test:online-browser` 会先重新构建。两者都使用临时测试房间。
 
 ### 模型和资源
 
@@ -65,13 +71,15 @@ npm run build
 | `COOKIE_SECURE` | 未开启 | 经 HTTPS 提供服务时设为 `1` |
 | `STATIC_ORIGIN` | 未设置 | 可选的独立静态机库来源 |
 
+网页部署需同时复制 `dist/index.html`、`dist/site.json` 和整个 `dist/assets/` 目录。先构建到独立目录，再一起切换入口、资源和服务端。账户数据存放在独立的 `DATA_DIR`。`test.html` 和调试构建只用于本地。
+
 通常使用同源部署即可。使用反向代理时将 `/` 和 `/api/` 一并转发到 Node 服务，`PUBLIC_ORIGIN` 填写浏览器实际访问的源，末尾不带斜杠。若机库另设静态站点，构建和启动时都要设置 `STATIC_ORIGIN` 与 `PUBLIC_ORIGIN`。两者分别对应机库和房间服务，建议使用同站点的两个来源。机库只共享账号与驾驶员接口，进入联机大厅会切换至房间服务。离线包使用默认配置构建。
 
 ## 常见问题
 
 - **启动时报找不到 `node:sqlite`**　执行 `node -v`，切换到 Node.js 24 后重新执行 `npm ci`。
 - **启动时报 `EADDRINUSE`**　端口已被占用。macOS/Linux 用 `PORT=8090 npm start`，PowerShell 用 `$env:PORT = "8090"` 后执行 `npm start`。
-- **双击页面后卡在加载**　确认打开的是 `dist/` 内的构建产物或已经解压的离线包，检查浏览器硬件加速、WebGL 2 和 WebAssembly。`src/index.html` 只是构建模板。
+- **双击页面后卡在加载**　确认打开的是 `dist/机动对战 · 离线PvE.html` 或已经解压的离线包。`dist/index.html` 需要通过 HTTP 服务访问，检查浏览器硬件加速、WebGL 2 和 WebAssembly。`src/index.html` 只是构建模板。
 - **另一台电脑连不上**　确认使用了局域网监听选项、主机的实际局域网地址，以及系统防火墙允许该端口。对方电脑上的 `127.0.0.1` 指向对方自己。
 
 ## 提交改动

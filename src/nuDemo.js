@@ -1,5 +1,8 @@
+import {TRAINING} from './content/modes.js';
+import {SIEGE,HINU} from './content/roster.js';
 import {V,lerp,smoothstep,units} from './common.js';
-import {Battle,boxHit,centerOf} from './battle.js';
+import {Battle} from './battle.js';
+import {boxHit,centerOf} from './simulation/rules.js';
 import {Terrain} from './terrain.js';
 import {FX} from './effects.js';
 import {icon,escapeHTML as esc} from './icons.js';
@@ -49,10 +52,10 @@ export class WeaponDemo{
    this.hint=this.tools.querySelector('strong');this.hint.textContent=take.hint;
    this.control('reset');
    app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
-   const sim=app.sim=new Battle({mode:3,slot:this.slot,enemy:this.slot===1||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
+   const sim=app.sim=new Battle({mode:TRAINING,slot:this.slot,enemy:this.slot===SIEGE||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
    sim.cd=0;
    if(sim.player.st.dragon&&take.key==='L'&&!take.variant)sim.player.hp-=300;
-   if(this.slot===3&&i===0)sim.player.p.x=sim.player.target.p.x=15;
+   if(this.slot===HINU&&i===0)sim.player.p.x=sim.player.target.p.x=15;
    sim.player.target.p.z=sim.player.p.z+take.range;
    this.opponent=sim.player.target;
    if(take.initialHP)sim.player.target.hp=take.initialHP;
@@ -119,7 +122,7 @@ export class WeaponDemo{
         az=-1.45-.73*w;tilt=.63-.46*w;d=48-19*w;mix=.52-.2*w;break
       }
       case 'rifle':{
-        const w=this.slot===3?smoothstep(t,.47,1.56):smoothstep(t,.075,.77);
+        const w=this.slot===HINU?smoothstep(t,.47,1.56):smoothstep(t,.075,.77);
         az=-.61-1.85*w+a.yaw;d=22+5*w;tilt=-.064+.197*w;mix=.15*w;
         break
       }

@@ -36,9 +36,9 @@ function membrane(){
 export function shipRig(mesh,n){
    const mount=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
    const kit={};
-   for(const key of ['FlightDeck','Reactor','Containment','BlastDoor','FluxTower','FluxRotor'])kit[key]=mesh(asset('armada',key),n,metal());
+   for(const key of ['FlightDeck','Reactor','Containment','BlastDoor','FluxTower','FluxRotor'])kit[key]=mesh(asset('armada',key),n,metal('instances'));
    for(const faction of ['Azure','Crimson'])for(const part of ['Island','Hangar']){
-      const key=faction+part;kit[key]=mesh(asset('armada',key),1,metal())
+      const key=faction+part;kit[key]=mesh(asset('armada',key),1,metal('instances'))
    }
    const shield=mesh(new T.SphereGeometry(1,38,24),n,membrane());
    for(const m of [...Object.values(kit),shield])m.count=0;

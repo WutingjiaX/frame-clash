@@ -1,5 +1,5 @@
-import {T,V,PI,TAU,sat,group,smoothstep} from '../common.js';
-import {centerOf,forward} from '../battle.js';
+import {T,V,PI,TAU,sat,smoothstep} from '../common.js';
+import {centerOf,forward} from '../simulation/rules.js';
 import {model,Scenery} from './scenery.js';
 
 const amber=0xffb24e,hot=0xff3927,blue=0x22daff,green=0x50ffc6;

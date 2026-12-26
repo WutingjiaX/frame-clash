@@ -130,17 +130,18 @@ try{
  await page.goto(path);await page.waitForFunction(()=>window.game&&!game.restoring);
  await page.evaluate(()=>{cancelAnimationFrame(game.raf);game.stepping=true;game.s.intro=false;game.s.volume=0;game.input.read=()=>({})});
  let covers=0;
- for(const [map,slot] of [[0,0],[1,1],[2,2],[3,3],[0,4],[1,5],[2,6],[4,0],[3,6]]){
+ for(const [map,slot] of [[0,0],[1,1],[2,2],[3,3],[0,4],[1,5],[2,6],[3,6],[0,7],[3,8],[1,9],[2,10]]){
    const result=await page.evaluate(([map,slot])=>{
       const g=game;
-      g.cfg={slot,mode:map===4?4:3,map:map===4?2:map,enemy:(slot+1)%7,diff:1};g.start();g.sim.cd=0;
+      g.cfg={slot,mode:3,map,enemy:(slot+1)%11,diff:1};g.start();g.sim.cd=0;
       const sim=g.sim,a=sim.player,gl=g.renderer.getContext();
       for(let j=0;j<3;j++)g.updateSim(1/60);
       const rig=g.fx.rigs.get(a.key).rig;
-      if(!(rig.motion||rig.studio||rig.clips))throw Error('Missing animation controller '+slot);
+      const procedural=slot===7||slot===10;
+      if(!procedural&&!(rig.motion||rig.studio||rig.clips))throw Error('Missing animation controller '+slot);
       const links=[];
       rig.root.traverse(o=>{
-         if(o.isMesh&&o.geometry?.attributes.finish)links.push(o.name);
+         if(o.isMesh&&o.geometry?.attributes[procedural?'position':'finish'])links.push(o.name);
          if(!o.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid link '+o.name)
       });
       if(links.length<12)throw Error('Incomplete rig '+slot+' '+links);
@@ -175,7 +176,7 @@ try{
          for(let j=0;j<30;j++)fx.salvage.draw(fx,1/60);
          out.drift=chunk.p.distanceTo(p.addScaledVector(v,.5));
          if(out.drift>.001||chunk.steps)throw Error('Invalid orbital momentum')
-      }else if(map===4&&!g.land.objects[0].userData.rotor)throw Error('Missing core');
+      }
       if(gl.getError()!==gl.NO_ERROR)throw Error('Invalid WebGL state');
       return out
    },[map,slot]);
@@ -184,5 +185,5 @@ try{
    console.log(JSON.stringify(result))
  }
  assert.equal(covers,36);assert.deepEqual(issues,[]);
- console.log('All seven rigs, five environments, 36 collision volumes, fracture and orbit passed offline.')
+ console.log('All eleven rigs, four arenas, 36 collision volumes, fracture and orbit passed offline.')
 }finally{await browser.close()}

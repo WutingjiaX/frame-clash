@@ -1,4 +1,4 @@
-import {T,units,V,clamp} from './common.js';
+import {units,clamp} from './common.js';
 import {capacity,stock,cleanKit,kitIssue,shareCode,parseCode,modules,inventory,builds,handsFree,automaticKit,recommendations,used,kitLabel} from './modules.js';
 import {escapeHTML as esc,icon} from './icons.js';
 import {Pod} from './moduleRig.js';
@@ -107,6 +107,10 @@ export class Loadout{
    const {app}=this;
    if(app.screen!=='home')return;
    if(app.restoring){app.restored.then(()=>{if(app.screen==='home'&&!app.ui.modal)this.open(fromOnline,resume,shared)});return}
+   return app.resources.enter(app.resources.hangar(app.cfg.slot,true),()=>this.enterWorkshop(fromOnline,resume,shared),'武器工坊')
+ }
+ enterWorkshop(fromOnline,resume,shared){
+   const {app}=this;
    this.trial=false;
    if(!resume){
      this.online=fromOnline;this.inspect=false;
@@ -130,6 +134,9 @@ export class Loadout{
  }
  changeUnit(id){
    if(!units[id]||this.id===id)return;
+   return this.app.resources.enter(this.app.resources.hangar(id,true),()=>this.applyUnit(id),'装配 '+units[id].name)
+ }
+ applyUnit(id){
    this.working.set(this.id,{index:this.index,drafts:this.drafts,current:this.current,focus:this.focus});
    const prev=this.working.get(id);
    this.id=this.app.cfg.slot=id;
@@ -172,7 +179,14 @@ export class Loadout{
    const {app}=this;
    this.trial=true;this.endInspection();
    const keys=[...this.draft].flatMap((id,i)=>modules[id]&&!modules[id].auto?[i+7]:[]);
-   app.start();app.sim.cd=0;
+   const started=app.launch();
+   if(started?.then)return started.then(ok=>{if(ok)this.showTrial(keys);else this.trial=false});
+   if(!started){this.trial=false;return}
+   this.showTrial(keys)
+ }
+ showTrial(keys){
+   const {app}=this;
+   app.sim.cd=0;
    app.hud.message((keys.length?'数字键 '+keys.join(' / ')+' 试射':this.draft===stock?'原装训练':'追加武装无需按键')+'　·　Esc 返回工坊',3)
  }
  returnToBench(){

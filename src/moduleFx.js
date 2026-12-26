@@ -1,5 +1,5 @@
 import {T,V,sat,UP,TAU} from './common.js';
-import {centerOf} from './battle.js';
+import {centerOf} from './simulation/rules.js';
 import {modules} from './modules.js';
 import {feedPoint} from './auxiliary.js';
 import {Mounted} from './moduleRig.js';

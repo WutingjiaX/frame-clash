@@ -1,3 +1,4 @@
+import {SQUAD} from './content/modes.js';
 import {missionById,recordMission} from './campaigns.js';
 
 // Pilot progress belongs to a callsign. A battle only reads its start-of-sortie copy.
@@ -41,7 +42,7 @@ export function credit(profile,id,cfg,result,at=Date.now()){
  const m=missionById(cfg.mission);
  const campaigns=m&&result.win?recordMission(profile,m,result):profile.campaigns;
  const receipt={...grant,id,at,before,after:xp,mode:cfg.mode,online:!!cfg.online,slot:cfg.slot,
-   ...(cfg.mode===1?{blue:cfg.blue||2,red:cfg.red||2}:null),
+   ...(cfg.mode===SQUAD?{blue:cfg.blue||2,red:cfg.red||2}:null),
    ...(m?{mission:m.id,stars:result.stars}:null),
    win:!!result.win,draw:!!result.draw,levels:rank(xp).level-rank(before).level};
  return {receipt,profile:{...profile,xp,campaigns,revision:profile.revision+1,battles:profile.battles+1,

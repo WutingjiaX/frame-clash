@@ -1,3 +1,4 @@
+import {HINU} from './content/roster.js';
 import {assistHit} from './modules.js';
 // A hit counter includes every pellet. A combat string counts one volley
 // per weapon and follows the victim, including crossfire in a team battle.
@@ -10,8 +11,8 @@ function weapon(a,kind){
       if(a.act?.spin)return 'L';
       if(a.act?.knife)return 'knife'
    }
-   if(kind==='shell')return a.id===3?'R':'J';
-   if(kind==='missile'&&a.id===3)return 'FR';
+   if(kind==='shell')return a.id===HINU?'R':'J';
+   if(kind==='missile'&&a.id===HINU)return 'FR';
    if(kind.startsWith('aux')&&!assistHit(kind))return kind;
    return group[kind]
 }

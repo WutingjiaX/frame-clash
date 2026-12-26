@@ -1,5 +1,5 @@
 import {V,sat} from '../common.js';
-import {centerOf} from '../battle.js';
+import {centerOf} from '../simulation/rules.js';
 import {beginField} from './resonance.js';
 
 const pct=n=>Math.round(n*100)+'%';

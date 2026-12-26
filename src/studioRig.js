@@ -1,14 +1,14 @@
+import {RAPTOR,SIEGE} from './content/roster.js';
 import {swingClip} from './swingMotion.js';
-import {SI,SF,T,group,sat,clamp,damp} from './common.js';
+import {deckFor} from './resources/catalog.js';
+import {T,group,sat,clamp,damp} from './common.js';
 import {library} from './foundry.js';
 import {compileClips} from './nuMotion.js';
 import {nuSurface} from './nuSurface.js';
 
 const required='Hover Boost Brake Guard Stagger Settle Fire Cross Reverse Breaker Rising Pierce Release'.split(' ');
-const decks=['pilot_ranger','pilot_siege','pilot_raptor',null,'pilot_comet',null,'pilot_30th'];
-decks[SF]='freedom';decks[SI]='impulse';
 const restQ=new T.Quaternion(),q=new T.Quaternion(),v=new T.Vector3();
-export const studioSlot=id=>!!decks[id];
+export const studioSlot=id=>!!deckFor(id);
 
 // Compiled curves never hold per-pilot state. The renderer can sample one
 // shared clip at different phases for two pilots of the same class.
@@ -23,7 +23,7 @@ export function curves(lib,names=required){
  return lib.curves
 }
 export function mountStudio(rig){
- const lib=library(decks[rig.id]),nodes=lib.nodes;
+ const lib=library(deckFor(rig.id)),nodes=lib.nodes;
  const links={Hull:rig.root,...rig.parts};
  for(let i=0;i<2;i++){
     const suffix=i?'L':'R';
@@ -45,7 +45,7 @@ export function mountStudio(rig){
     return link
  };
  const material=nuSurface(rig.mat.userData.flash,!!rig.team);
- material.name='Foundry / '+decks[rig.id];
+ material.name='Foundry / '+deckFor(rig.id);
  if(rig.pt||rig.sf)material.userData.patina.value=.34;
  for(const [name,{geometry}] of nodes){
     if(!geometry||name==='Outrider')continue;
@@ -72,7 +72,7 @@ class StudioMotion{
     if(!(amount>.0005))return;
     amount=sat(amount);
     for(const {id,field,len,fn} of this.clips[key]){
-       if(key==='Fire'&&this.rig.id===2&&id.startsWith('slide')&&id!==this.fireSide)continue;
+       if(key==='Fire'&&this.rig.id===RAPTOR&&id.startsWith('slide')&&id!==this.fireSide)continue;
        const a=fn.evaluate(sat(time)*len),target=this.keys[id];
        if(field==='position')target.position.addScaledVector(v.fromArray(a),amount);
        else target.quaternion.multiply(q.fromArray(a).slerp(restQ,1-amount))
@@ -81,7 +81,7 @@ class StudioMotion{
  sample(a,t,dt,show,{attacking,impact,phaseHit,dash,block,swing,brake,aim}){
     const rig=this.rig,live=!show&&!a.dead,h=a.act;
     for(const channel of this.channels){channel.quaternion.identity();channel.position.set(0,0,0)}
-    this.layer('Hover',(t*(rig.id===1?.374:.49))%1,show?.93:.67*(1-swing)*(1-aim));
+    this.layer('Hover',(t*(rig.id===SIEGE?.374:.49))%1,show?.93:.67*(1-swing)*(1-aim));
     if(live){
        this.drive=a.sprinting||a.dash>0||h?.kind==='orbit'?Math.min(.3,this.drive+dt):dash>.04?this.drive:0;
        this.raise=a.guard?Math.min(.218,this.raise+dt):block>.05?this.raise:0;

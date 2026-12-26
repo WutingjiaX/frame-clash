@@ -34,13 +34,13 @@ try{
    await page.screenshot({path:'shots/physics-coast.jpg',quality:93});
    await page.keyboard.press('BracketLeft');await page.waitForFunction(()=>meter.mass==='38.0 t'&&!meter.stop);
    await page.keyboard.press('BracketLeft');await page.waitForFunction(()=>meter.mass==='92.0 t');
-   await page.keyboard.press('o');await page.waitForFunction(()=>meter.state==='待机');
+   await page.keyboard.press('Backslash');await page.waitForFunction(()=>meter.state==='待机');
    await page.keyboard.press('0');await page.keyboard.press('Escape');
    await page.locator('[data-act="restart"]').first().click();
    await page.waitForFunction(()=>meter.mass==='92.0 t'&&meter.state==='待机');
    await page.goto(url+'?view=melee&unit=hinu');
    await page.locator('[data-act="pause"]').waitFor();
-   await page.keyboard.press('o');
+   await page.keyboard.press('Backslash');
    await page.waitForFunction(()=>meter.range&&meter.mass==='65.0 t');
    if(!process.argv[2])assert.deepEqual(requests,[]);
    assert.deepEqual(errors,[]);

@@ -3,6 +3,7 @@ import {hardMaterial} from './geometry.js';
 import {installCradle,poseRecovery,settleRecovery} from './recoveryMotion.js';
 import {contactPhase} from './melee.js';
 import {formOf,impactAt} from './dragon.js';
+import {SwingBlend} from './swingMotion.js';
 import {armor} from './dragonArmor.js';
 
 const down=V(0,-1,0);
@@ -62,10 +63,14 @@ export class DragonRig{
        joint.scale.setScalar(.966);this.tail.push(joint);parentTail=joint
     }
     installCradle(this);
+    this.carry=new SwingBlend([this.hip,this.body,this.head,blade,
+       ...this.arms.flatMap(({arm,elbow,wrist,pauldron})=>[arm,elbow,wrist,pauldron])]);
     this.pose({},0,0,true)
  }
  pose(a,t,dt,park=false){
     const f=formOf(a),asc=f==='super',h=a.act,cut=h?.kind==='slash',i=h?.dragon;
+    // The opening catch already has an authored draw. Blend chained cuts only.
+    this.carry.begin(a,cut?h:null,dt,false);
     const u=h?sat(h.t/h.len):0,time=h?.t||0;
     const lift=i===4?ease(time,.12,1.09)*(1-ease(time,1.57,impactAt)):0;
     const finish=i===4?ease(time,1.56,impactAt)*(1-ease(time,2.09,2.48)):0;
@@ -167,6 +172,7 @@ export class DragonRig{
     blade.quaternion.setFromUnitVectors(UP,axis);
     blade.scale.setScalar(i===4?1+lift*.69+finish*.96:1);
     this.swing=cut?1:0;
+    if(this.carry.fade)for(const node of this.carry.parts.keys())this.carry.mix(node);
     poseRecovery(this,a);settleRecovery(this,a)
  }
  destroy(){this.mat.dispose();this.root.removeFromParent()}

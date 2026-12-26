@@ -1,3 +1,4 @@
+import {CLERK,RANGER,MARK42,PT30} from './content/roster.js';
 import {SI,SF,WATARU} from './common.js';
 export const awakenings=[
  ['火控超频',0x56eaff,'主射间隔与装填时间缩短三分之一，副武器加速冷却'],
@@ -43,7 +44,7 @@ export function stepAwakening(sim,a,tap,dt){
       if(!a.st?.dragon)reduce(a,'awake',dt);
       if(a.awake<1e-7){
          a.awake=0;
-         if(a.id===5)a.fatigue=3;
+         if(a.id===CLERK)a.fatigue=3;
          sim.emit('awakeEnd',{a})
       }
    }else if(sim.training&&a.isPlayer)earn(a,dt*32);
@@ -60,18 +61,18 @@ export function stepAwakening(sim,a,tap,dt){
       sim.emit('awaken',{a,pos:a.p.clone().add({x:0,y:4.2,z:0})});
    }
    if(!a.awake)return false;
-   if(a.id===0||a.id===5){
-      for(const key of ['cd','sub','reload'])reduce(a,key,dt*(a.id===5?1:.5));
-      if(a.id===5)reduce(a,'ex',dt)
+   if(a.id===RANGER||a.id===CLERK){
+      for(const key of ['cd','sub','reload'])reduce(a,key,dt*(a.id===CLERK?1:.5));
+      if(a.id===CLERK)reduce(a,'ex',dt)
    }
-   if(a.id===4)a.energy=Math.min(a.st.boost,a.energy+dt*24);
+   if(a.id===MARK42)a.energy=Math.min(a.st.boost,a.energy+dt*24);
    return !!(trigger&&a.nodes)
 }
 // Rotate velocity without changing speed. Hitscan beams still penetrate.
 export function deflectShell(s,actors,dt){
    if(!['shell','mortar','missile','pellet'].includes(s.type))return;
    for(const p of actors){
-      if(!p.awake||p.id!==6||p.team===s.a.team||p.dead)continue;
+      if(!p.awake||p.id!==PT30||p.team===s.a.team||p.dead)continue;
       const delta=p.p.clone().sub(s.p);delta.y+=4;
       const d=delta.length();
       if(d>=15||s.v.dot(delta)<=0)continue;

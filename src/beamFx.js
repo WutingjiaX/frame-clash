@@ -1,3 +1,4 @@
+import {HINU,MARK42,RANGER,SIEGE,PT30,CLERK,RAPTOR} from './content/roster.js';
 import {T,V,FWD,sat,smoothstep} from './common.js';
 import {sfBeam} from './freedomLight.js';
 import {gunPose,releaseAt} from './support.js';
@@ -42,10 +43,10 @@ function spectrum(a,tint,kind){
    if(kind==='module'||kind==='strike'||kind==='orbitals'||kind==='pierce'||kind==='discharge'||kind==='afterimage')return colour(tint);
    if(colors[kind])return colour(colors[kind]);
    if(!a.team&&!a.tint){
-      if(a.id===3)return colour(kind==='node'?0x058cff:kind==='shieldBeam'?0x36ceff:0x1066ff);
-      if(a.id===4)return colour(0x02b6ff);
-      if(a.id===0)return colour(0x00ccff);
-      if(a.id===1&&kind==='rail')return colour(0x994aff)
+      if(a.id===HINU)return colour(kind==='node'?0x058cff:kind==='shieldBeam'?0x36ceff:0x1066ff);
+      if(a.id===MARK42)return colour(0x02b6ff);
+      if(a.id===RANGER)return colour(0x00ccff);
+      if(a.id===SIEGE&&kind==='rail')return colour(0x994aff)
    }
    return colour(tint)
 }
@@ -69,7 +70,7 @@ function mount(fx,a,kind,at,side,limit=4.35){
    if(!muzzleKinds.has(kind)||!a||a.dead||a.breed)return at;
    const rig=fx.rigs.get(a.key)?.rig;
    if(!rig)return at;
-   if(kind==='ult'&&a.id===3){
+   if(kind==='ult'&&a.id===HINU){
       if(!a.act?.support||a.act.t>=releaseAt+.18)return at;
       gun.copy(gunPose(a).muzzle)
    }else{
@@ -113,7 +114,7 @@ export class BeamFX{
     return burst
  }
  flash(e,tint){
-    if(e.a.id===6||e.a.desk||e.a.breed)return;
+    if(e.a.id===PT30||e.a.desk||e.a.breed)return;
     if(this.shots.length<32)this.shots.push({a:e.a,from:e.pos.clone(),side:e.a.gunSide,color:spectrum(e.a,tint,'bolt')})
  }
  impact(e,tint){
@@ -177,7 +178,7 @@ export class BeamFX{
     r.age=0;r.pulse++;r.fresh=true;r.contact=!!e.contact;
     r.duel=!!(e.clipped&&a.beamBind);
     r.clipped=!!e.clipped;
-    r.final=kind==='ult'&&a.id===3&&width>3
+    r.final=kind==='ult'&&a.id===HINU&&width>3
  }
  charge(center,axis,hex,amount,size,heavy,key=0){
     windup(this,center,axis,colour(hex),sat(amount),size,heavy,key*73)
@@ -227,7 +228,7 @@ export class BeamFX{
  }
  bolt(fx,s,dir,hex){
     const fire=s.damageKind==='fireOrb';
-    const color=fire?colour(0xff3505):spectrum(s.a,hex,'bolt'),comet=s.a.id===4;
+    const color=fire?colour(0xff3505):spectrum(s.a,hex,'bolt'),comet=s.a.id===MARK42;
     if(fire)fx.glow(s.p,3.78,0xff610d,1.19);
     const speed=s.v.length(),d=speed*s.age;
     const len=fire?4.1:comet?17:34,seed=(s.key*73)&511,r=fire?1.08:comet?.66:.57;
@@ -242,7 +243,7 @@ export class BeamFX{
     if(s.age<.058)path.start.copy(mount(fx,s.a,'charged',path.from,s.a.gunSide));
     if(d>68)path.start.copy(s.p).addScaledVector(dir,-68);
     tail.copy(s.p).addScaledVector(dir,-Math.min(d,len));
-    if(d<len&&s.a.id!==5)tail.lerp(mount(fx,s.a,'charged',tail,s.a.gunSide),1-smoothstep(d,len*.55,len));
+    if(d<len&&s.a.id!==CLERK)tail.lerp(mount(fx,s.a,'charged',tail,s.a.gunSide),1-smoothstep(d,len*.55,len));
     if(tail.distanceToSquared(s.p)<.003)return;
     this.rays.put(tail,s.p,r,BOLT,color,.98,0,s.age,seed);
     this.flares.put(s.p,dir,r*7.7,0,color,1.03,.4,s.age,seed);
@@ -277,7 +278,7 @@ export class BeamFX{
           this.rays.put(tail,p.head,p.r,TRACER,p.color,(1-u)**1.4,u,p.age+p.t,p.seed);
           continue
        }
-       const life=p.a.id===4?.285:.39;
+       const life=p.a.id===MARK42?.285:.39;
        if(!p.live){
           if(!p.shed){this.afterglow(p.start,p.head,p.r,p.seed,p.color,false,false);p.shed=true}
           p.t+=this.dt;
@@ -335,11 +336,11 @@ export class BeamFX{
              // the same release as a distant shot. Never bridge to a new aim.
              if(this.paths.size>=64)this.paths.delete(this.paths.keys().next().value);
              this.paths.set(shot,{a,start:at.clone(),head:to.clone(),closed:true,live:false,
-                r:a.id===4?.66:.57,color,seed:this.seed(),age:0,t:0})
+                r:a.id===MARK42?.66:.57,color,seed:this.seed(),age:0,t:0})
           }
        }
        axis.set(Math.sin(a.yaw)*Math.cos(a.pitch),Math.sin(a.pitch),Math.cos(a.yaw)*Math.cos(a.pitch));
-       const b=this.burst(at,axis,color,a.id===1?1.68:a.id===2?1.32:1.04,'muzzle',a.id===1?39:23);
+       const b=this.burst(at,axis,color,a.id===SIEGE?1.68:a.id===RAPTOR?1.32:1.04,'muzzle',a.id===SIEGE?39:23);
        b.anchor=shot
     }
     this.shots.length=0;
@@ -451,7 +452,7 @@ export class BeamFX{
        }
        if(large){
           this.flares.put(start,axis,radius*3.28,0,color,power*(.62+.31*force)*(1-drain),u,now,seed);
-          const rings=kind==='ult'&&a.id===3?3:2;
+          const rings=kind==='ult'&&a.id===HINU?3:2;
           for(let k=0;k<rings;k++){
              const t=(r.t*2.1+k/rings)%1;
              const gap=Math.min(length*.87,size*10);

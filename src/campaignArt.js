@@ -3,7 +3,7 @@ import {dispose} from './geometry.js';
 import {prop} from './foundry.js';
 import {hullPaint,turrets} from './capital.js';
 import {hardpoint} from './campaign.js';
-import {centerOf} from './battle.js';
+import {centerOf} from './simulation/rules.js';
 import {entrySky} from './entrySky.js';
 import {ChronicleArt} from './chronicle/visuals.js';
 import {OdessaArt} from './odessaArt.js';

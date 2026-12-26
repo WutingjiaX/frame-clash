@@ -1,3 +1,4 @@
+import {SIEGE,RAPTOR} from './content/roster.js';
 import {T,PI,TAU,sides,rng} from './common.js';
 import {Parts,paint,steel,al,gun,ink} from './geometry.js';
 
@@ -6,7 +7,7 @@ const enamel=paint(0xd7cdaf,.5,.34),ochre=paint(0xcd8838,.61,.32),carbon=paint(0
  lamp=paint(0xffda9b,.36,.2,.63);
 
 export function dorsalPack(parts,id){
- const radius=id===1?.88:id===2?.62:.78,center=1.70;
+ const radius=id===SIEGE?.88:id===RAPTOR?.62:.78,center=1.70;
  parts.box(0,center,-1.47,1.65,1.66,.68,carbon,.19);
  parts.cyl(0,center,-1.95,radius*1.18,.55,ochre,'z',20);
  parts.cyl(0,center,-2.25,radius,.14,brass,'z',24);
@@ -24,7 +25,7 @@ export function dorsalPack(parts,id){
 
 export function mantle(parts,side,id,team,tint){
  const finish=team?paint(0x9c4b40,.56,.46):side<0?ochre:enamel;
- const height=side<0?(id===1?1.73:1.52):1.07,tip=id===2?2.03:1.76;
+ const height=side<0?(id===SIEGE?1.73:1.52):1.07,tip=id===RAPTOR?2.03:1.76;
  const outline=[[-.23,.44],[.26,height],[tip-.30,height+.19],[tip+.13,height-.10],[tip-.14,.16],[.53,-.45]];
  parts.at(.01,.14,-.89,[.15,side<0?-.08:.15,-.15],()=>{
    parts.plate(outline,0,.85,carbon,'z',.14);

@@ -7,10 +7,22 @@ export class DeckMirror{
     this.cam=new T.PerspectiveCamera();this.transform=new T.Matrix4();
     this.uniforms={deckMirror:{value:this.rt.texture},deckMatrix:{value:this.transform},deckWet:{value:0}}
  }
- draw(r,scene,cam,q){
+ refresh(cam,level){
+    if(!level||!this.uniforms.deckWet.value||!this.lastPosition||this.cool<=0)return true;
+    // Reuse only the last reflected view-projection. Never reproject an old
+    // texture through a new camera, even for a rapidly moving pilot.
+    if(this.lastPosition.distanceToSquared(cam.position)>1||
+       Math.abs(this.lastRotation.dot(cam.quaternion))<.9998)return true;
+    this.cool--;return false
+ }
+ draw(r,scene,cam,q,refresh=true,scale=1){
     const u=this.uniforms;
+    if(q&&!refresh&&cam.position.y>=.2)return;
     u.deckWet.value=0;
     if(!q||cam.position.y<.2||!r.extensions.has('EXT_color_buffer_float'))return;
+    this.cool=scale>.85?1:2;
+    (this.lastPosition??=V()).copy(cam.position);
+    (this.lastRotation??=new T.Quaternion()).copy(cam.quaternion);
     const c=this.cam;
     c.position.copy(cam.position);c.position.y*=-1;
     const at=cam.getWorldDirection(V());at.y*=-1;
@@ -25,7 +37,7 @@ export class DeckMirror{
     e[2]=v.x;e[6]=v.y;e[10]=v.z+1;e[14]=v.w;
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.transform.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
-    const width=Math.min(q===1?480:850,Math.ceil(r.domElement.width*.46));
+    const width=Math.max(1,Math.ceil(scale*Math.min(q===1?480:850,r.domElement.width*.46)));
     this.rt.setSize(width,Math.ceil(width/cam.aspect));
     const auto=r.shadowMap.autoUpdate;
     try{

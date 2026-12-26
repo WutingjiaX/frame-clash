@@ -1,23 +1,13 @@
-import {cutRange,impulseReach,clamp,SI,SF,WATARU} from './common.js';
-import {canAim,canTech,facing,right} from './battle.js';
+import {SQUAD} from './content/modes.js';
+import {RAPTOR,SIEGE,CLERK,tacticsFor} from './content/roster.js';
+import {cutRange,impulseReach,clamp} from './common.js';
+import {canAim,canTech,facing,right} from './simulation/rules.js';
 import {chaseBonus,follow} from './links.js';
 import {EDGE} from './layout.js';
 import {broken,failures,SHIELD,tracking} from './wear.js';
 
 // Keep controller state out of player identity, damage scaling and the wire.
 // All distances here are preferences; the battle still validates each action.
-const roles=[
-   {range:43,rush:.34,sub:127,ex:31}, // drones cover the approach
-   {range:72,rush:.04,sub:118,ex:161}, // siege
-   {range:14,rush:.82,sub:106,ex:45}, // flank
-   {range:54,rush:.22,sub:148,ex:135}, // remote fire and shield
-   {range:32,rush:.51,sub:94,ex:32}, // punch through a stagger
-   {range:36,rush:.26,sub:93,ex:106}, // collect samples before facts
-   {range:42,rush:.39,sub:88,ex:108}  // disc into paired rifles
-];
-roles[WATARU]={range:22,rush:.7,sub:111,ex:35};
-roles[SI]={range:13,rush:.84,sub:97,ex:impulseReach.thrust};
-roles[SF]={range:48,rush:.31,sub:161,ex:136}; // mobile crossfire
 export function newBrain(rand){
    return {think:0,cmd:{},assign:0,sinceDash:0,guardTo:0,direction:rand()>.5?1:-1,strategy:0,
       flight:0,switchAt:0,volley:0,rest:0,skill:1.35+rand(),defend:0,escape:0}
@@ -28,8 +18,8 @@ const cutting=a=>a.act?.kind==='slash'||a.act?.kind==='thrust';
 const rank=(s,a)=>!s.watching&&!a.team?1:s.combatRank;
 
 function selectTarget(s,a){
-   if(a.act||s.armada||!(s.mode===1||s.watching&&s.cfg.watch==='ffa'))return;
-   const mates=s.mode===1?s.actors.filter(q=>q!==a&&q.team===a.team&&up(q)):[];
+   if(a.act||s.armada||!(s.mode===SQUAD||s.watching&&s.cfg.watch==='ffa'))return;
+   const mates=s.mode===SQUAD?s.actors.filter(q=>q!==a&&q.team===a.team&&up(q)):[];
    let best=Infinity,pick=a.target;
    for(const b of s.opponents(a)){
       const hurt=b.hp/b.max<.29,help=mates.includes(b.target)&&distance(b.target,b)<26;
@@ -176,10 +166,10 @@ function attack(s,a,b,d,clear,role,o,c,level){
    }
    if(a.st.sf&&mark?.slot==='J'&&!a.rail&&aim&&d<148&&d>18){special('rail');return}
    if(o.allowBurst!==false&&skill&&aim&&wantsCut(a,d)){special('rail');return}
-   if(full&&!a.st.sword&&skill&&(aim||a.nodes)&&d<146&&(a.id!==2||d<42)){
+   if(full&&!a.st.sword&&skill&&(aim||a.nodes)&&d<146&&(a.id!==RAPTOR||d<42)){
       special('ult');return
    }
-   if(aim&&d<34&&a.id===2&&ex&&(b.guard||skill&&d>13&&!punish&&!a.chain)){special('ex');return}
+   if(aim&&d<34&&a.id===RAPTOR&&ex&&(b.guard||skill&&d>13&&!punish&&!a.chain)){special('ex');return}
    if(melee&&(a.chain||punish||level&&mark||o.aggressive||a.overdrive||d<10)){
       if(!level&&!a.chain&&!a.riposte&&t<o.caution)return;
       c.up=c.down=c.dashHeld=false;c.melee=true;
@@ -204,7 +194,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
       const open=!a.sub&&d<(a.st.dragon&&a.awake?27:role.sub)&&pods&&(clear||[0,2,3].includes(a.id))&&
          (d>15||[4,5,6].includes(a.id));
       if(open){special('sub');return}
-      if(ex&&(a.id===1?d>23:a.id===5?punish||a.desk.sampleKey===b.key&&a.desk.samples>=2||d<46:a.id===2?d>10:true)){
+      if(ex&&(a.id===SIEGE?d>23:a.id===CLERK?punish||a.desk.sampleKey===b.key&&a.desk.samples>=2||d<46:a.id===RAPTOR?d>10:true)){
          special('ex');return
       }
    }
@@ -239,7 +229,7 @@ export function pilotCommand(s,a){
    const c={};
    if(o.recovering)Object.assign(c,retreat(s,a,o,level));
    else{
-      const role=roles[a.id]||roles[0],d=distance(a,b),clear=s.line(a,b);
+      const role=tacticsFor(a.id),d=distance(a,b),clear=s.line(a,b);
       move(s,a,b,d,clear,role,o,c,level);
       sight(a,b,d,clear,level,c);
       const threat=defend(s,a,b,d,o,c,level);

@@ -1,5 +1,5 @@
 import {gainBurst,V,clamp,damp,lerp,sat,smoothstep,wrap} from './common.js';
-import {centerOf,right} from './battle.js';
+import {centerOf,right} from './simulation/rules.js';
 
 // A single simulation for the browser and the account verifier. Coordinates
 // are metres in the battle frame. Only the artwork uses cosmetic randomness.

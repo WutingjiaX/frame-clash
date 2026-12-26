@@ -1,5 +1,8 @@
+import {RAPTOR} from './content/roster.js';
 import {gainBurst,impulseReach,V,PI,TAU,clamp} from './common.js';
-import {Battle,centerOf,weaponName,canAim,stopActor} from './battle.js';
+import {Battle} from './battle.js';
+import {centerOf,canAim,stopActor} from './simulation/rules.js';
+import {weaponName} from './simulation/match.js';
 import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
 import {attackPower} from './career.js';
@@ -153,7 +156,7 @@ export class Raid extends Battle {
     a.bot.pilot=true;
     if(a.down||a.stun||a.fall)return {};
     if(this.t>=this.stagger&&!a.act&&a.target===this.boss&&this.fractures<4)this.findTarget(a);
-    const b=a.target,d=b.p.distanceTo(a.p),dy=b.p.y-a.p.y,close=a.st.sword||a.id===2;
+    const b=a.target,d=b.p.distanceTo(a.p),dy=b.p.y-a.p.y,close=a.st.sword||a.id===RAPTOR;
     const danger=this.pattern.some(q=>q.fire>this.t&&q.fire<this.t+.31&&exposedTo(q,centerOf(a)));
     const range=close?10:Math.min(44,.65*a.st.range);
     const c={up:dy>3,down:dy< -5,z:d>range+6?1:d<range-10?-.55:0,x:close?0:.38*Math.cos(this.t*.65+a.key),

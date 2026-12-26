@@ -1,3 +1,5 @@
+import {tickMilliseconds} from '../src/simulation/clock.js';
+import {publicFiles} from './web.mjs';
 import {createServer} from 'node:http';
 import {existsSync,mkdirSync,readFileSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -15,8 +17,8 @@ async function bodyOf(req,limit=4096){
  let data;try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{}
  requireState(data&&typeof data==='object'&&!Array.isArray(data),400,'无效的 JSON 请求');return data;
 }
-export function createArena({dataDir=process.env.DATA_DIR||join(root,'data'),htmlFile=join(root,'dist','机动对战 · 离线PvE.html'),secure=process.env.COOKIE_SECURE==='1',origin=process.env.PUBLIC_ORIGIN,staticOrigin=process.env.STATIC_ORIGIN,clock=Date.now}={}){
- const html=readFileSync(htmlFile);mkdirSync(dataDir,{recursive:true,mode:0o700});
+export function createArena({siteDir=join(root,'dist'),dataDir=process.env.DATA_DIR||join(root,'data'),htmlFile,secure=process.env.COOKIE_SECURE==='1',origin=process.env.PUBLIC_ORIGIN,staticOrigin=process.env.STATIC_ORIGIN,clock=Date.now}={}){
+ const serve=publicFiles(siteDir,htmlFile);mkdirSync(dataDir,{recursive:true,mode:0o700});
  const accounts=new Accounts(join(dataDir,'accounts.sqlite')),pilots=new Pilots(accounts.db,clock),rooms=new Rooms(clock,pilots);
  const lobby=name=>name?{...rooms.lobby(name),profile:pilots.profile(name)}:{name:null};
  const sessionName=process.env.KEEL_PREVIEW==='2'?'arena_eclipse09_sid':process.env.KEEL_PREVIEW==='1'?'arena_keel07_sid':'arena_sid';
@@ -32,9 +34,7 @@ export function createArena({dataDir=process.env.DATA_DIR||join(root,'data'),htm
    if(proof&&path==='/proof.jpg'&&(req.method==='GET'||req.method==='HEAD')){
     res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':proof.length});return res.end(req.method==='HEAD'?undefined:proof)
    }
-   if((req.method==='GET'||req.method==='HEAD')&&['/','/index.html','/arsenal/'].includes(path)){
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(req.method==='HEAD'?undefined:html);
-   }
+   if((req.method==='GET'||req.method==='HEAD')&&serve(path,req,res))return;
    if(req.method==='GET'&&path==='/healthz')return json(200,{ok:true,busy:rooms.rooms.size>0});
    requireState(path.startsWith('/api/'),404,'不存在的地址');
    // A separate static hangar shares only the account / career endpoints.
@@ -82,7 +82,7 @@ export function createArena({dataDir=process.env.DATA_DIR||join(root,'data'),htm
  let last=performance.now(),acc=0;
  const tick=setInterval(()=>{
   const now=performance.now();acc+=Math.min(150,now-last);last=now;
-  while(acc>=1000/120){rooms.step();acc-=1000/120}
+  while(acc>=tickMilliseconds){rooms.step();acc-=tickMilliseconds}
  },1000/60);
  let ticks=0;
  const sweep=setInterval(()=>{rooms.sweep();accounts.clean();if(++ticks%600===0)pilots.clean()},1000);

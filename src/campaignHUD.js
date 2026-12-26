@@ -1,6 +1,6 @@
 import {storyHUD,controls} from './chronicle/instruments.js';
 import {V,sat,clamp} from './common.js';
-import {centerOf} from './battle.js';
+import {centerOf} from './simulation/rules.js';
 import {interceptionRange,scanRadius} from './odessa.js';
 import {missionNo,campaignOf,episodeLabel} from './campaigns.js';
 

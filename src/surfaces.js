@@ -19,6 +19,18 @@ const noiseCode=`
     return (1.-smoothstep(lineW,lineW+max(.001,d)*.88,v))*min(1.,lineW/max(d,.0001));
  }
 `;
+// Screen-space derivatives convert the existing procedural height field into
+// a view-space normal. No tangent attribute, extra textures or tessellation.
+// Fade out before a texel becomes smaller than the pixel footprint.
+const relief=`
+  vec3 dsX=dFdx(-vViewPosition),dsY=dFdy(-vViewPosition);
+  vec3 dsU=cross(dsY,normal),dsV=cross(normal,dsX);
+  float dsDet=dot(dsX,dsU);
+  float dsNear=1.-smoothstep(.068,.53,max(length(dsX),length(dsY)));
+  vec3 dsGradient=(dFdx(dsHeight)*dsU+dFdy(dsHeight)*dsV)*sign(dsDet);
+  dsGradient/=max(max(abs(dsDet),1.e-7),1.66*length(dsGradient));
+  normal=normalize(normal-dsNear*dsGradient);
+`;
 export function textureSurface(m,noise,mode,stage,mirror){
  const parent=m.onBeforeCompile;
  const id=mode+'-'+stage;
@@ -37,15 +49,21 @@ export function textureSurface(m,noise,mode,stage,mirror){
        vec3 S=sPosition,N=abs(sNormal);
        float dist=length(S.xz);
        vec2 uv=vec2(N.x>.65?S.z:S.x,S.y);
+       vec2 tiles=uv/vec2(3.,3.36);
+       float pixelSpan=max(fwidth(tiles.x),fwidth(tiles.y));
        if(N.y<.37&&dist>188.&&S.y>0.){
-         vec2 tiles=uv/vec2(3.,3.36);float band=hash1(vec2(uv.y*.003,floor(tiles.y)));
+         float band=hash1(vec2(uv.y*.003,floor(tiles.y)));
          vec2 v=fract(tiles);vec2 group=floor(tiles);
          float light=hash1(group+floor(vec2(S.x,S.z)*.043));
          float shade=hash1(vec2(floor(tiles.x+.16),1.42));
+         float aperture=1.-smoothstep(.27,.71,pixelSpan);
          float glass=smoothstep(.07,.156,v.x)*(1.-smoothstep(.84,.93,v.x))*smoothstep(.136,.199,v.y)*(1.-smoothstep(.59,.69,v.y));
          diffuseColor.rgb*=.595+.36*shade+.133*band;
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.071,.116)+vec3(.11,.21,.296)*shade*(.63+.33*band),glass*.87);
-         totalEmissiveRadiance+=mix(vec3(.36,.71,1.),vec3(1.,.627,.22),step(.45,band))*step(${stage===2?'.635':'.948'},light)*glass*${stage===2?'1.23':'.63'};
+         vec3 office=mix(vec3(.28,.64,1.),vec3(1.,.58,.22),smoothstep(.38,.69,band*.74+.26*shade));
+         glass*=.74+.26*smoothstep(.15,.43,v.y);
+         glass*=mix(1.,.78+.22*step(.062,abs(v.x-.5)),aperture);
+         totalEmissiveRadiance+=office*(.72+.59*shade)*step(${stage===2?'.635':'.948'},light)*glass*${stage===2?'1.23':'.63'};
        }
        if(dist>139.)diffuseColor.rgb*=.68+.46*smoothstep(1.,56.,S.y);
       `
@@ -61,6 +79,7 @@ export function textureSurface(m,noise,mode,stage,mirror){
        float fracture=abs(fract(.263*uv.x+bulk*1.83+cracks*.24)-.5);
        float veins=1.-smoothstep(.002,.027,fracture);
        float shale=abs(stone-.48);
+       float dsHeight=.24*stone+.12*cracks+.18*bulk-.039*veins-.049*smoothstep(.69,.97,bed);
        float strata=.813+.21*hash1(vec2(53.,floor(layers)))+.05*sin(layers*19.21);
        float warm=smoothstep(.21,.81,bulk*.8+stone*.51-.107);
        vec3 lit=diffuseColor.rgb*(.64+stone*.617+.21*bulk)*strata;
@@ -89,18 +108,24 @@ export function textureSurface(m,noise,mode,stage,mirror){
         float hollow=abs(abs(marks.x-7.5*sin(.055*marks.y)+23.)-3.69);
         track+=.25*(1.-smoothstep(.53,1.13,hollow+grain*.38))*smoothstep(.33,.61,slope);
         float chips=step(.93,hash1(floor(uv*3.62)))*smoothstep(.33,.5,grain);
-        float shade=.52+.61*slope+.32*grain+.12*dunes-track-chips*.14;
+        float ripples=sin(uv.x*3.24+uv.y*10.85+slope*8.5+grain*3.71);
+        float dsHeight=.19*slope+.105*grain+.051*dunes-.127*track+.027*chips+.008*ripples;
+        float shade=.49+.67*slope+.32*grain+.12*dunes-track-chips*.14+.039*ripples;
         diffuseColor.rgb*=mix(vec3(1.07,.796,.62),vec3(1.43,1.125,.856),smoothstep(.34,.68,slope))*shade;
-        diffuseColor.rgb*=.918+.08*hash1(floor(uv*12.));
+        float micro=1.-smoothstep(.027,.083,max(length(dFdx(uv)),length(dFdy(uv))));
+        diffuseColor.rgb*=.958+.068*micro*(hash1(floor(uv*12.))-.5);
       `
    }else if(mode==='ground'){
       code=`
        vec2 uv=sPosition.xz;
        float grime=ridged(uv*.097+.17);
        float marks=ridged(uv*vec2(2.,.312));
+       float pin=max(seam((uv.x-1.67)*.21,.005),seam(uv.y*.21,.005));
+       float dsHeight=.009*marks+.007*grime-.018*pin;
+       diffuseColor.rgb*=1.-.26*pin;
        diffuseColor.rgb*=.779+.285*grime+.138*marks;
        diffuseColor.rgb*=1.-.152*(1.-smoothstep(.0,.126,abs(uv.x-3.937)))*(1.-smoothstep(.35,.83,marks));
-       ${stage===2?'diffuseColor.rgb*=vec3(.51,.601,.722);':''}
+       ${stage===2?'diffuseColor.rgb*=vec3(.51,.601,.722);totalEmissiveRadiance+=vec3(.016,.041,.082)*pin*marks;':''}
       `
    }else{
       code=`
@@ -111,6 +136,7 @@ export function textureSurface(m,noise,mode,stage,mirror){
        float detail=gridNoise(uv*vec2(1.9,.42));
        float edges=max(seam(tile.x,.006),seam(tile.y,.012));
        float grime=gridNoise(uv*.23);
+       float dsHeight=.017*grime-.021*edges+.006*detail;
        float heightAO=smoothstep(-1.,2.,S.y);
        diffuseColor.rgb*=.687+.163*panels+.096*detail+.177*grime;
        diffuseColor.rgb*=1.-edges*.41;
@@ -120,10 +146,11 @@ export function textureSurface(m,noise,mode,stage,mirror){
    }
    if(mirror){
      Object.assign(sh.uniforms,mirror.uniforms);
-     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.22;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.17;');
      sh.fragmentShader='uniform mat4 deckMatrix;uniform sampler2D deckMirror;uniform float deckWet;\n'+sh.fragmentShader;
      code+=`
-       float film=smoothstep(.31,.68,grime*.78+marks*.22);
+       float film=smoothstep(.30,.67,grime*.78+marks*.22);
+       dsHeight*=1.-.72*film;
        diffuseColor.rgb*=.62-.36*film;
        vec4 Q=deckMatrix*vec4(sPosition,1.);
        vec2 puddle=Q.xy/max(.001,Q.w)*.5+.5;
@@ -132,7 +159,10 @@ export function textureSurface(m,noise,mode,stage,mirror){
        float fres=pow(1.-clamp(normalize(cameraPosition-sPosition).y,0.,1.),3.);
        totalEmissiveRadiance+=min(ref,vec3(4.))*deckWet*(.14+.51*fres)*(.19+.81*film);
      `;
-     sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.78-.21*film;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.74-.37*film;');
+   }
+   if(mode!=='city'){
+     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief);
    }
    sh.fragmentShader=noiseCode+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code);
  };

@@ -1,3 +1,4 @@
+import {HINU,RAPTOR} from './content/roster.js';
 // A repeatable, imperfect pilot. Only the normal command surface is used.
 export function guide(s,frame,style='pilot'){
    if(style==='idle')return {};
@@ -21,7 +22,7 @@ export function guide(s,frame,style='pilot'){
       if(o.locked)return {z:1,dashHeld:true,melee:style!=='miss'};
       if(o.train&&style!=='basic'){
          const u=s.t-o.train.ready;
-         if(u>-.63)return {x:u<.18?1:0,dash:u<-.61,fire:p.id!==3||p.charge<=.76,up:u>.02&&u<.54}
+         if(u>-.63)return {x:u<.18?1:0,dash:u<-.61,fire:p.id!==HINU||p.charge<=.76,up:u>.02&&u<.54}
       }
    }
    if(e?.ground)return {z:1,down:p.p.y>25};
@@ -30,13 +31,13 @@ export function guide(s,frame,style='pilot'){
    const d=p.p.distanceTo(b.p),q=Math.sin(s.t*1.93),chase=d>(p.st.sword?15:Math.min(p.st.range*.6,58));
    if(style==='basic')return {fire:true,z:chase?1:0};
    const locked=s.line(p,b);
-   const c={z:chase||!locked?1:d<21&&p.id!==2?-.6:0,
+   const c={z:chase||!locked?1:d<21&&p.id!==RAPTOR?-.6:0,
       x:chase?0:Math.sign(q)*.71,melee:d<p.st.reach,fire:true,
       sub:frame%71===0,ex:frame%64===0,ult:frame%15===0,
       up:p.energy>14&&(!locked||b.p.y>p.p.y+9&&d<55),down:p.p.y>b.p.y+13,
       dash:frame%265===0&&!p.act&&Math.abs(q)>.48,
       aux1:frame%137===0,aux2:frame%107===0,aux3:frame%167===0};
-   if(p.id===3&&p.charge>.76)c.fire=false;
+   if(p.id===HINU&&p.charge>.76)c.fire=false;
    if(s.watching){c.awaken=p.resolve>=100;c.rail=(p.st.sf||p.st.sword&&d<10)&&frame%109===0}
    if(director){
       if(!chase&&b.breed==='section')c.x=0;
@@ -61,7 +62,7 @@ export function guide(s,frame,style='pilot'){
          // or a long weapon action would lock the pilot in the danger zone.
          const drift=p.p.x>48?-1:p.p.x< -48?1:1;
          if(left<.79)return {x:drift,dash:left<.36&&frame%8===0,dashHeld:true};
-         return {z:c.z,x:drift,fire:p.id!==3}
+         return {z:c.z,x:drift,fire:p.id!==HINU}
       }
    }
    return c

@@ -174,6 +174,7 @@ export class Motion{
     for(const {mesh} of this.batches)mesh.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.driver);
-    this.material.dispose()
+    this.finDepth?.dispose();
+    this.fins?.dispose();this.material.dispose()
  }
 }

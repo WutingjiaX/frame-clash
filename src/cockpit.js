@@ -1,3 +1,4 @@
+import {poseFor} from './content/roster.js';
 import {T,V,PI,group,clamp,damp,sat,smoothstep,wrap} from './common.js';
 import {asset,library} from './foundry.js';
 import {groundedPose} from './knockdown.js';
@@ -124,7 +125,7 @@ export class Cockpit{
     const off=this.shift.copy(q.offset).multiplyScalar(strength).clampLength(0,.079);
     const rot=this.twist.copy(q.angle).multiplyScalar(strength).clampLength(0,.102);
     const m=a.motion,tilt=m?.tilt,prone=groundedPose(a),sink=m?.compression||0;
-    const height=[5.93,5.63,5.87,6.32,5.85,5.18,6.19][a.id]??6;
+    const height=poseFor(a.id).eye;
     const error=b&&!b.dead?wrap(Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z)-a.yaw):0;
     const want=clamp(error,-.35,.35)*(1-sat((Math.abs(error)-1.36)/1.18))*.238;
     this.lead=damp(this.lead,want,10,dt);

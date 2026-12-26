@@ -1,10 +1,15 @@
+import {finishFilter,finishLight} from './render/finish.js';
 import {T} from './common.js';
 import {gunzipSync} from 'fflate';
-import packed from '../assets/foundry/coating.rgba.gz';
+import {bytes} from './resources/bytes.js';
+import source from '../assets/foundry/coating.rgba.gz';
 
 // The coating is a Cycles bake. RG store the signed slopes, B is surface
 // roughness and A marks exposed substrate on the painted material.
-let coating;
+let coating,packed=source;
+export async function prepareCoating(){
+ if(!coating&&typeof packed==='string')packed=await bytes(source)
+}
 function microSurface(){
  if(coating)return coating;
  const w=512,d=gunzipSync(packed);
@@ -21,7 +26,7 @@ function microSurface(){
 export function nuSurface(flash,enemy=false){
  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,envMapIntensity:1.07});
  m.name='RX-93 / ceramic and titanium';
- m.customProgramCacheKey=()=>'Foundry-coat-2';
+ m.customProgramCacheKey=()=>'Foundry-coat-3';
  m.userData.shared=true;
  m.userData.patina={value:1};m.userData.resonance={value:new T.Vector4(0,0,0,0)};
  m.onBeforeCompile=sh=>{
@@ -35,16 +40,22 @@ export function nuSurface(flash,enemy=false){
        vec2 uvNu=vPanel.xy+vPanel.z*vec2(.524,.813);
        vec4 coat=texture2D(nuCoat,uvNu*.378);
        vec4 flakes=texture2D(nuCoat,vec2(uvNu.y,-uvNu.x)*vec2(.119,.142)+.77);
-       float aoNu=clamp(vMetal.w,.13,1.);
+       float aoNu=clamp(vMetal.w,.105,1.);
+       float clearFinish=(1.-smoothstep(.45,.84,vMetal.y))*(1.-step(.16,vMetal.z));
+       // Oriented polish marks move with the armour. Mipmaps carry the
+       // average into the distance, including in reflection cameras.
+       vec2 grainUv=vec2(uvNu.x-.18*uvNu.y,uvNu.y+.18*uvNu.x)*vec2(.084,1.45);
+       float brushed=texture2D(nuCoat,grainUv).b-.5;
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.064,.031),foe*step(.59,vMetal.z)*.94);
        float paintNu=(1.-step(.1,vMetal.z))*(1.-smoothstep(.53,.85,vMetal.y));
        float weather=((.52*flakes.b+.48*coat.b)-.5)*nuPatina;
        float loss=(coat.a*.46+flakes.a*.37)*(.67+.86*(1.-aoNu));
        float distress=paintNu*clamp(loss,0.,.62)*nuPatina;
        diffuseColor.rgb=mix(diffuseColor.rgb*(.978+weather*.288),vec3(.41,.451,.51),distress);
-       diffuseColor.rgb*=mix(vec3(.93,.96,1.0),vec3(1.),aoNu)*(.38+.62*aoNu);
+       diffuseColor.rgb*=mix(vec3(.82,.91,1.02),vec3(1.),aoNu)*(.31+.69*aoNu);
+       diffuseColor.rgb*=1.+brushed*.085*vMetal.y;
      `)
-     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=clamp(vMetal.x+weather*.341+distress*.16+(1.-aoNu)*.165,.15,.82);`)
+     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=clamp(vMetal.x+weather*.30+brushed*.18*vMetal.y+distress*.21+(1.-aoNu)*.185-.048*clearFinish,.155,.84);`)
      .replace('#include <metalnessmap_fragment>',`float metalnessFactor=clamp(vMetal.y+distress*.47,0.,1.);`)
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
        // Transform the baked slopes into the surface plane, keeping the
@@ -56,6 +67,7 @@ export function nuSurface(flash,enemy=false){
        vec3 tNu=aNu*dtxNu.x+bNu*dtyNu.x, b2Nu=aNu*dtxNu.y+bNu*dtyNu.y;
        float normNu=inversesqrt(max(1e-13,max(dot(tNu,tNu),dot(b2Nu,b2Nu))));
        normal=normalize(normal+(scores.x*tNu+scores.y*b2Nu)*normNu*nuPatina*(1.-step(.1,vMetal.z)));
+       ${finishFilter}
      `)
      .replace('#include <emissivemap_fragment>',`
         totalEmissiveRadiance+=diffuseColor.rgb*vMetal.z*1.2+vec3(1.,.6,.28)*nuHit;
@@ -74,7 +86,10 @@ export function nuSurface(flash,enemy=false){
           outgoingLight+=vec3(.05,.53,1.)*core*core*nuResonance.a;
           outgoingLight+=nuResonance.rgb*nuResonance.a*light;
        }
-       outgoingLight+=vec3(.61,.802,1.)*(ridge*.139+profile*.167)*(.42+vMetal.y)*aoNu;
+       float coatVisibility=aoNu*(.67+.33*nuPatina);
+       float surfaceGlow=vMetal.z;
+       ${finishLight}
+       outgoingLight+=vec3(.575,.783,1.)*(ridge*.074+profile*.154)*(.42+vMetal.y)*aoNu;
        #include <opaque_fragment>`);
  };
  return m

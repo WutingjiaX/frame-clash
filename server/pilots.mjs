@@ -1,3 +1,4 @@
+import {tickRate} from '../src/simulation/clock.js';
 import {formation,squadData,validCount} from '../src/formation.js';
 import {randomBytes} from 'node:crypto';
 import {units,arenas} from '../src/common.js';
@@ -123,7 +124,7 @@ export class Pilots{
    requireState(flight&&flight.at>=this.clock()-day,410,'这场出击已失效');
    const ticks=duration(rows);
    requireState(ticks,400,'战斗记录不完整');
-   requireState(ticks<=((this.clock()-flight.at)/1000+5)*120,425,'战斗时间未同步，稍后自动重试');
+   requireState(ticks<=((this.clock()-flight.at)/1000+5)*tickRate,425,'战斗时间未同步，稍后自动重试');
    const match=this.pending.get(name);
    if(match&&match.id===id)return match.task;
    requireState(!match,429,'上一场战斗还在结算');

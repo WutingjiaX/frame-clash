@@ -114,12 +114,14 @@ try{
    if(i===3||i===6)await shot('rear'+i);
    await click('reset')
  }
+ // Keep a manual weapon in socket 1 regardless of the last frame's default.
+ // Some default loadouts consist entirely of passive equipment.
+ await set('MX1-JAM');
  await click('apply');
  for(const mode of [0,1,3,6]){
     await page.evaluate(mode=>{game.cfg.mode=mode;game.start()},mode);
     await wait(()=>game.sim?.t>.15&&game.fx?.rigs?.get(1)?.pods);
-    assert.equal(await page.evaluate(()=>game.sim.player.rack.code),recommendations.at(-1)[1]);
-    // The last chassis carries the escape beacon in its first socket.
+    assert.equal(await page.evaluate(()=>game.sim.player.rack.code),'JAM');
     await page.keyboard.press('7');await wait(()=>game.sim.player.rack.cells[0].cd>0);
     await page.evaluate(()=>game.home())
  }

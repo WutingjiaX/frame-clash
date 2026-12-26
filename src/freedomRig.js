@@ -1,4 +1,3 @@
-import {contourFreedom} from './freedomContour.js';
 import {sfLight} from './freedomLight.js';
 import {T,V,PI,sides,sat,smoothstep,group,UP} from './common.js';
 import {library} from './foundry.js';
@@ -10,7 +9,7 @@ function sail(parent,s){
    geo.setAttribute('position',new T.Float32BufferAttribute([0,-.11,0,s*1.41,-.52,-1.09,s*4.8,.02,-4.76,s*1.84,.42,-1.47,0,.11,0],3));
    geo.setAttribute('uv',new T.Float32BufferAttribute([0,0,.29,0,1,.5,.36,1,0,1],2));
    geo.setIndex([0,1,3,0,3,4,1,2,3]);
-   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{t:{value:0},power:{value:0}},
+   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true,uniforms:{t:{value:0},power:{value:0}},
       vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:`varying vec2 v; uniform float t,power;
       void main(){float f=abs(v.y-.5)*2.;float spark=pow(.5+.5*cos(v.y*52.+v.x*8.-t*13.),6.);
@@ -31,7 +30,6 @@ export function fit(r){
    r.emitters=r.guns.map(g=>g.front);
    for(const gun of r.guns)gun.flash.material.color.setHex(sfLight.rifle);
    r.feathers=[];r.shields=[];r.rest=library('freedom').nodes;
-   contourFreedom(r.rest);
    for(const s of sides){
       const l=label(s);
       r.emitters[s<0?2:3]=group(links['extension'+l],0,.07,3.84);
@@ -42,7 +40,7 @@ export function fit(r){
          r.emitters[5+2*i+(s>0?1:0)]=flare;
          r.feathers.push({s,i,wing,pod,jet,flare})
       }
-      const shield=new T.Mesh(new T.CircleGeometry(1,10),new T.MeshBasicMaterial({color:0x38dfff,transparent:true,opacity:.29,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));
+      const shield=new T.Mesh(new T.CircleGeometry(1,10),new T.MeshBasicMaterial({color:0x38dfff,transparent:true,opacity:.29,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,depthWrite:false}));
       const border=new T.Mesh(new T.RingGeometry(.95,1,10),shield.material.clone());
       border.material.opacity=.84;shield.add(border);
       links['forearm'+l].add(shield);shield.position.set(.57*s,-.92,0);

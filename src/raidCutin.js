@@ -2,18 +2,26 @@ import rosamia from '../assets/raid/Rosamia-Cut-in.png';
 import ple from '../assets/raid/Ple-Two-Cut-in.png';
 import stella from '../assets/raid/Stella-Cut-in.png';
 import sting from '../assets/raid/Sting-Cut-in.png';
+import {streaming} from './resources/bytes.js';
 import {clamp} from './common.js';
 
 // The charge is replicated by the host. Read its clock instead of queuing a
 // second copy of the player's cut-in, so a part break cancels it immediately.
-const portraits=[[rosamia,ple],[stella,sting]].map(pair=>pair.map(url=>{
- const img=new Image();img.src=url;return img
-}));
+const images=[[rosamia,ple],[stella,sting]],portraits=[];
+export function prepareBoss(id){
+ const pair=portraits[id]??=images[id].map(url=>{
+   const img=new Image();img.src=url;return img
+ });
+ return Promise.allSettled(pair.map(img=>img.decode?.()))
+}
+// Offline launches are synchronous and can fast-forward before the next paint.
+if(!streaming&&typeof Image!=='undefined')images.forEach((_,id)=>prepareBoss(id));
 export function raidCutin(h,sim,minY=0){
  const {burstAt,spec,pilotIndex,t}=sim;
  if(burstAt==null||sim.boss.dead||sim.result||!h.app.s.cutin)return;
  const u=(t-burstAt)/1.65;
  if(u<0||u>=1)return;
+ if(!portraits[sim.cfg.boss])prepareBoss(sim.cfg.boss);
  const img=portraits[sim.cfg.boss][pilotIndex],c=h.ctx;
  const w=Math.min(h.w*.36,h.h*.61),height=w*.31,cut=w*.085;
  const offset=(1-clamp(u/.104,0,1))**3+clamp((u-.89)/.11,0,1)**3;

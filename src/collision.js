@@ -1,13 +1,17 @@
 import {T,V,clamp} from './common.js';
 import {EDGE} from './layout.js';
-import {R} from './rapier.js';
+import {R,physicsReady} from './rapier.js';
 import {massProperties,lastPosition,torqueAt} from './dynamics.js';
 
 // The server and offline sim use the same stateless Rapier queries. Keep
 // pilots upright, with walkable roofs and no restitution against a wall.
 const zero=V(),identity=new T.Quaternion(),skin=.0025;
-const bodyRadius=1.64,body=new R.Capsule(2.18,bodyRadius);
-const spacing=4.23,pilot=new R.Capsule(2.1,spacing/2);
+const bodyRadius=1.64,spacing=4.23;
+let body,pilot;
+physicsReady(api=>{
+ body=new api.Capsule(2.18,bodyRadius);
+ pilot=new api.Capsule(2.1,spacing/2)
+});
 const cache=new WeakMap();
 function wall(c){
    let shape=cache.get(c);

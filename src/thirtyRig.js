@@ -1,5 +1,4 @@
-import {fitThirty} from './thirtyFit.js';
-import {T,V,PI,TAU,group,sides,clamp,smoothstep,sat} from './common.js';
+import {T,V,PI,TAU,group,sides,clamp,smoothstep} from './common.js';
 import {sprite} from './geometry.js';
 import {library} from './foundry.js';
 
@@ -12,7 +11,6 @@ const petals=['High','Outer','Low'];
 // relative to Hull. Keep them on the moving breastplate even during a fall.
 export function equip(r){
  const nodes=library('pilot_30th').nodes;
- fitThirty(nodes);
  const kit=r.pt={nodes,fins:[],guns:[]};
  function cradle(name,reach,s){
     const rest=nodes.get(name),barrelRoot=group(r.root);

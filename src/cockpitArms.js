@@ -1,3 +1,4 @@
+import {SIEGE} from './content/roster.js';
 import {T,V,PI,smoothstep,clamp} from './common.js';
 
 import {mount,release,muzzleReach} from './support.js';
@@ -156,7 +157,7 @@ export class CockpitArms{
        if(cut){
           goal.set(-s*1.07+goal.x*.28,clamp(goal.y*.29-.32,-.64,.14),-2.51+goal.z*.18)
        }else{
-          const w=palm&&a.gunSide!==s?0:fire,heavy=rig.id===1;
+          const w=palm&&a.gunSide!==s?0:fire,heavy=rig.id===SIEGE;
           goal.set(-s*(1.84-.46*w+(heavy?.52:0))+goal.x*.055,-1.41+1.04*w+.03*goal.y+.105*kick,
              -2.25-.81*w+.34*kick+.045*goal.z-(heavy?1.01:0));
           if(gun){

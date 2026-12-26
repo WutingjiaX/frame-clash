@@ -2,7 +2,7 @@ import {redArmor} from './awakening.js';
 import {cycleTime} from './career.js';
 import {resetPosition} from './dynamics.js';
 import {V,clamp} from './common.js';
-import {centerOf,forward,right,facing} from './battle.js';
+import {centerOf,forward,right,facing} from './simulation/rules.js';
 import {supporting,charging} from './support.js';
 import {modules,cleanKit,stock} from './modules.js';
 

@@ -1,3 +1,5 @@
+import {MARK42,CLERK,SIEGE} from './content/roster.js';
+import {tickRate} from './simulation/clock.js';
 import {V,clamp} from './common.js';
 import {spinWindow} from './impulseForm.js';
 import {edgeAt} from './strike.js';
@@ -7,7 +9,7 @@ import {redArmor} from './awakening.js';
 
 // Compare contact times on one simulation clock, before either actor advances.
 // An established combo, a backstab or a dagger cannot be converted into a bind.
-const windowSeconds=3/120;
+const windowSeconds=3/tickRate;
 function candidate(a,dt){
  const h=a.act;
  if(!h||a.dead||a.down||a.stun||a.hitStop||a.guard||a.inv||h.chaseLeft||h.connected||
@@ -36,7 +38,7 @@ function projection(edge,p){
 }
 function canCatch({edge,a},p){
  const d=p.clone().sub(edge.base),blade=edge.tip.clone().sub(edge.base);
- if(a.id===4||a.id===5)return d.length()<1.7;
+ if(a.id===MARK42||a.id===CLERK)return d.length()<1.7;
  // At point blank an overhand cut can already have passed the other
  // wrist on the baked contact frame. Catch that stroke just above its grip.
  return d.length()<=blade.length()+.28&&(d.length()<2.35||d.dot(blade)>.38*d.length()*blade.length())
@@ -58,13 +60,13 @@ function crossing(x,y,sim,dt){
 function weight({a,h,axis}){
  const speed=clamp(a.v.dot(axis),0,76);
  return (h.form?2.3:h.over?2:h.heavy?1.6:h.assault||h.kind==='thrust'?.95:0)
-   +(a.id===1?.85:0)+(massProperties(a).mass-60)*.011+speed*.012+.48*a.sprint
+   +(a.id===SIEGE?.85:0)+(massProperties(a).mass-60)*.011+speed*.012+.48*a.sprint
 }
 function engage(sim,{x,y,p}){
  const a=x.a,b=y.a;
  const repeat=a.lastClashKey===b.key&&b.lastClashKey===a.key&&sim.t-a.lastClashAt<1.2;
- const heavy=!repeat&&[x,y].some(({a,h})=>h.form||h.heavy||h.over||h.kind==='thrust'||h.assault||a.id===1);
- const duration=heavy?41/120:.10;
+ const heavy=!repeat&&[x,y].some(({a,h})=>h.form||h.heavy||h.over||h.kind==='thrust'||h.assault||a.id===SIEGE);
+ const duration=heavy?41/tickRate:.10;
  const diff=heavy?weight(x)-weight(y):0;
  const winner=Math.abs(diff)>.64?(diff>0?a:b):null;
  for(const {a:f,h,t} of [x,y]){

@@ -62,7 +62,7 @@ try{
          if(a.rocketTime>0)log.ownKick=Math.max(log.ownKick,g.cockpit.seat.flash)
       }
    })));
-   await a.keyboard.press('r');
+   await a.keyboard.press('i');
    await Promise.all(pages.map(p=>p.waitForFunction(()=>launch.hits.length>0)));
    const fired=await Promise.all(pages.map(p=>p.evaluate(()=>launch)));
    for(const log of fired){

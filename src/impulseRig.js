@@ -32,7 +32,7 @@ export function fitImpulse(r){
       armour(leg,.95,-knee.position.y/1.834,.967);
       armour(knee,.946,-ankle.position.y/2.104,.95);
       links['greave'+side].scale.set(.946,-ankle.position.y/2.104,.95);
-      fitImpulseShell(links,side,s);
+      fitImpulseShell(links,side);
       ankle.scale.set(1.02,1,1.154)
    }
    for(const b of r.blades){

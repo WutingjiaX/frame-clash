@@ -1,3 +1,4 @@
+import {HINU,PT30} from './content/roster.js';
 import {bisect} from './cleave.js';
 import {T,V,UP,TAU,rand,clamp,sat,damp} from './common.js';
 import {awakenings} from './awakening.js';
@@ -191,7 +192,7 @@ export function propulsionArt(fx,rec,a,t,dt,inside){
  const eye=rig.eye||rig.head;
  if(eye&&!a.desk&&(a.awake||rec.focus>0)&&eye.visible){
     const p=eye.getWorldPosition(V()),s=(rec.focus>0?1:.54)+.17*Math.sin(t*16);
-    if(a.id===3)p.y+=.19;
+    if(a.id===HINU)p.y+=.19;
     const side=V(Math.cos(a.yaw),0,-Math.sin(a.yaw));
     fx.glow(p,.98,tone,1.4*s);
     fx.flares.segment(p.clone().addScaledVector(side,-s),p.addScaledVector(side,s),.027,tone,1.35*s)
@@ -208,7 +209,7 @@ export function propulsionArt(fx,rec,a,t,dt,inside){
     const q=p.clone().add(V(.38*Math.cos(theta),.45,-.38*Math.sin(theta)));
     fx.flares.segment(p,q,.032,tone,Math.sin(phase*Math.PI)*k*1.8)
  }
- if(a.id===6){
+ if(a.id===PT30){
     for(let i=0;i<2;i++){
        const n=V(Math.sin(t+i*3),1.7,Math.cos(t+i*3)).normalize();
        fx.wheel.add(origin,11,11,1,tone,new T.Quaternion().setFromUnitVectors(V(0,0,1),n),.43*k)

@@ -1,5 +1,7 @@
+import {VERSUS} from './content/modes.js';
 import {gainBurst,T,V,clamp,sat,wrap,damp} from './common.js';
-import {Battle,centerOf} from './battle.js';
+import {Battle} from './battle.js';
+import {centerOf} from './simulation/rules.js';
 import {makeCover} from './layout.js';
 import {Director} from './chronicle/director.js';
 import {Odessa} from './odessa.js';
@@ -27,7 +29,7 @@ export class Campaign extends Battle{
  constructor(cfg,seed){
     const mission=missionById(cfg.mission);
     if(!mission)throw Error('未知战役任务');
-    super({...cfg,mode:0,map:mission.map,online:false,watch:null},seed)
+    super({...cfg,mode:VERSUS,map:mission.map,online:false,watch:null},seed)
  }
  setupActors(cfg){
     this.mission=missionById(cfg.mission);

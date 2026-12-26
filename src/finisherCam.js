@@ -1,3 +1,4 @@
+import {HINU,PT30} from './content/roster.js';
 import {T,V,UP,sat,smoothstep} from './common.js';
 import {glowTexture} from './geometry.js';
 
@@ -31,7 +32,7 @@ export class FinisherCam{
  }
  start(a,name){
     if(a.st?.dragon)return; // The pilot cut-in leads straight into the full-frame sword impact.
-    this.actor=a;this.name=name;this.left=this.duration=a.id===3||a.id===6&&!a.guard?1.03:.67
+    this.actor=a;this.name=name;this.left=this.duration=a.id===HINU||a.id===PT30&&!a.guard?1.03:.67
  }
  clear(){
     for(const m of this.links)m.removeFromParent();
@@ -56,8 +57,8 @@ export class FinisherCam{
     const u=sat(1-this.left/this.duration),pull=smoothstep(u,.24,.87);
     const head=rig.head.getWorldPosition(V()),axis=V(0,0,1).applyQuaternion(rig.head.getWorldQuaternion(new T.Quaternion()));
     const aim=rig.eye?.getWorldPosition(V())||head.clone().addScaledVector(axis,.35);
-    if(a.id===3)aim.addScaledVector(UP,.19);
-    if(a.id===6)aim.addScaledVector(UP,.075);
+    if(a.id===HINU)aim.addScaledVector(UP,.19);
+    if(a.id===PT30)aim.addScaledVector(UP,.075);
     this.back.material.uniforms.tint.value.setHex(a.st.glow);
     this.back.material.uniforms.phase.value=u;
     const side=V().crossVectors(UP,axis).normalize();
@@ -70,7 +71,7 @@ export class FinisherCam{
     this.fill.position.copy(axis).negate().addScaledVector(side,-.6);this.fill.position.y+=.42;
     this.fill.color.setHex(a.st.glow);
     this.flare.position.copy(aim).addScaledVector(axis,.13);
-    this.flare.material.color.setHex(a.id===3?0x3aff94:a.st.glow);
+    this.flare.material.color.setHex(a.id===HINU?0x3aff94:a.st.glow);
     this.flare.material.opacity=a.desk?0:(1-pull)*.93;
     this.flare.scale.set(1.3+2.8*Math.sin(Math.PI*u),.16,1);
     let count=0;rig.cradle.updateWorldMatrix(true,true);

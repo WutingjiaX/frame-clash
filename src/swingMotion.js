@@ -1,3 +1,4 @@
+import {SIEGE} from './content/roster.js';
 import {T,V,UP,clamp,sat,smoothstep,damp} from './common.js';
 import {contactPhase} from './melee.js';
 
@@ -17,8 +18,8 @@ export function plantFoot(rig,a,limb,stance,dt){
    const anchor=limb.anchor??=V();
    const ox=a.p.x-(a.deck>=0&&a.target?.port?a.target.p.x:0);
    const oz=a.p.z-(a.deck>=0&&a.target?.port?a.target.p.z:0);
-   const lateral=leg.position.x+s*(rig.id===1?.63:.48);
-   const stride=s*(rig.id===1?.78:.98);
+   const lateral=leg.position.x+s*(rig.id===SIEGE?.63:.48);
+   const stride=s*(rig.id===SIEGE?.78:.98);
    const c=Math.cos(a.yaw),t=Math.sin(a.yaw);
    const x=ox+lateral*c+stride*t,z=oz-lateral*t+stride*c;
    if(!limb.pinned||Math.hypot(x-anchor.x,z-anchor.z)>.97)anchor.set(x,0,z);
@@ -57,15 +58,17 @@ export class SwingBlend{
       for(const node of parts)if(node)this.parts.set(node,{q:node.quaternion.clone(),p:node.position.clone()});
       this.step=-1;this.fade=0
    }
-   begin(a,h,dt){
+   begin(a,h,dt,blendInitial=true){
       if(!h||h.over||dt>.2){this.step=-1;this.fade=0;return}
       if(this.step!==h.step||this.number!==a.attackNum||this.kind!==h.kind){
+         const linked=this.step!==-1;
          this.number=a.attackNum;this.step=h.step;this.kind=h.kind;
          for(const [node,s] of this.parts){s.q.copy(node.quaternion);s.p.copy(node.position)}
-         this.elapsed=0;
+         // A switch can happen between render frames. Only use the new
+         // clip's sample on the switch frame, not the full previous frame.
+         this.elapsed=linked?0:blendInitial?dt:Infinity;
          this.len=clamp(h.len*contactPhase(h)*.78,.07,.151)
-      }
-      this.elapsed+=dt;
+      }else this.elapsed+=dt;
       // Late samples and low frame rates must still arrive exactly at contact.
       this.fade=1-smoothstep(Math.max(this.elapsed,h.poseT??h.t),0,this.len)
    }

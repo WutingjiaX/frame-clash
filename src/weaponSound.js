@@ -1,18 +1,16 @@
+import {MARK42,PT30,SIEGE,RAPTOR,HINU,CLERK,XFRAME,RANGER} from './content/roster.js';
 import {SI,SF,WATARU} from './common.js';
 import {beams,contact,deploy,hulls,modulesFX,sustained} from './weaponVoices.js';
 import {Soundstage} from './soundstage.js';
-import {gunzipSync} from 'fflate';
+import {decodeSamples} from './resources/samples.js';
 
-// Mono PCM at 32 kHz. Decode once, including when the HTML runs from file://.
-// The first line indexes each sound in sample frames, not byte offsets.
-export function unpackBank(packed,ctx){
- const data=gunzipSync(packed),end=data.indexOf(10);
- const table=JSON.parse(new TextDecoder().decode(data.subarray(0,end)));
- const pcm=new DataView(data.buffer,data.byteOffset+end+1,data.length-end-1);
- const buffers={};
+// Offline and Node use the same conversion as the web asset worker.
+// Web Audio buffers are context-owned, so only the copy runs here.
+export function unpackBank(bank,ctx){
+ const {table,samples}=bank.samples?bank:decodeSamples(bank),buffers={};
  for(const [name,[start,n]] of Object.entries(table)){
-    const buffer=ctx.createBuffer(1,n,32000),p=buffer.getChannelData(0);
-    for(let j=0;j<n;j++)p[j]=pcm.getInt16((start+j)*2,true)/32768;
+    const buffer=ctx.createBuffer(1,n,32000);
+    buffer.getChannelData(0).set(samples.subarray(start,start+n));
     buffers[name]=buffer
  }
  return buffers
@@ -79,9 +77,9 @@ export class WeaponSound{
     if(local&&(kind==='damage'&&(!['node','gatling','salvo30','ult'].includes(k)||e.heavy)||kind==='beamStart'||kind==='auxShot'&&e.heavy))
        stage?.focus(now,e.heavy||kind==='beamStart');
     if(own&&stage&&sustained[id]&&
-       (kind==='beamStart'&&(e.big||id===4)||kind==='beam'&&['ult','unibeam','nucleus'].includes(k))){
+       (kind==='beamStart'&&(e.big||id===MARK42)||kind==='beam'&&['ult','unibeam','nucleus'].includes(k))){
        stage.beamKey=sustained[id];
-       stage.beamUntil=Math.max(stage.beamUntil||0,now+(id===6?.4:e.duration||.19))
+       stage.beamUntil=Math.max(stage.beamUntil||0,now+(id===PT30?.4:e.duration||.19))
     }
 
     // Limit repeated effects per shooter. Simultaneous pellets and paired
@@ -115,21 +113,21 @@ export class WeaponSound{
        if(id===WATARU)pair(a.awake?['blade','flux']:a.act?.dragon===2?['burn','pips']:['ion','arc'],1,1.17,.49);
        else if(id===SI){pair(['pulse','discharge'],.97,1.27,.41);hit('stock',.43,.86,.019,.23)}
        else if(id===SF){pair(['ion','pips'],.92,1.37,.38);hit('trace',.42,1.23,.03,.21,(a.gunSide||0)*.45)}
-       else if(id===1){
+       else if(id===SIEGE){
           body('ram',.81,.89);hit('boom',.61,1.31,0,.86);hit('bolt',.4,1.03,.17,.26)
-       }else if(id===2){
+       }else if(id===RAPTOR){
           body('round',.85,1.12);hit('shards',.6,1.63,0,.42,(a.gunSide||0)*.21);
           hit('lockup',.46,1.54,.12,.29)
-       }else if(id===3){
+       }else if(id===HINU){
           body('stock',.42,1.17,0,.19);hit('arc',.62,1.04);hit('ion',.69,1.18,.008,.85);
           if(e.charged)hit('thruster',.44,1.3,.01)
-       }else if(id===6){
+       }else if(id===PT30){
           body('press',.56,1.14,0,.18);hit('photon',.82,1.23,0,.71);hit('trace',.33,.93,.014,.38)
-       }else if(id===4){
+       }else if(id===MARK42){
           body('pulse',.68,1.51);hit('rip',.48,1.8,.01,.32,(a.gunSide||0)*.29)
-       }else if(id===5){
+       }else if(id===CLERK){
           pair(['ratchet','pips'],.84,1.41,.24);hit('shutter',.45,1.22,.092)
-       }else if(id===7)pair(['shutter','shimmer'],1,1.15,.34);
+       }else if(id===XFRAME)pair(['shutter','shimmer'],1,1.15,.34);
        else{
           body('beam',.71,1.12,0,.6);hit('trace',.63,1.41);hit('press',.32,1.24,.012,.21)
        }
@@ -165,20 +163,20 @@ export class WeaponSound{
        else if(e.rail&&id===SI)pair(['splice','shear'],1.14,.91,.6);
        else if(e.rail&&id===SF)pair(['servo','gauss'],1,1.13,.32);
        else if(e.launcher){hit('breach',.62,1.38,0,.14);hit('turbine',.54,2.75,0,.208)}
-       else if(id===3&&kind==='sub'){
+       else if(id===HINU&&kind==='sub'){
           if(e.name==='星环屏障')pair(['flux','fin'],1.08,1,.84);
           else if(e.name==='双翼夹击')pair(['fin','whip'],.94,1.25,.44);
           else pair(deploy.sub[id],1,.92,.67)
-       }else if(id===6&&kind==='sub'){
+       }else if(id===PT30&&kind==='sub'){
           pair(deploy.sub[id],1,1.21,.51,.018,-.45);hit('edge',.58,1.74,.083,.47,.45)
-       }else if(id===1&&kind==='ex')pair(deploy.ex[id],.81,2.17,.73);
-       else if(id===2&&kind==='sub'){
+       }else if(id===SIEGE&&kind==='ex')pair(deploy.ex[id],.81,2.17,.73);
+       else if(id===RAPTOR&&kind==='sub'){
           pair(deploy.sub[id],1,1.27,.59);
           for(let i=0;i<4;i++)hit('round',.46,1.54,i*.11,.113,i%2?.35:-.35)
-       }else if(id===1&&kind==='sub'){
+       }else if(id===SIEGE&&kind==='sub'){
           pair(deploy.sub[id],1,.89,.91);
           hit('round',.72,.83);hit('breach',.45,.94,.15)
-       }else if(id===3) {
+       }else if(id===HINU) {
           pair(deploy.ex[id],1,1.32,.58);
           hit('burn',.51,1.19,.09,.65,-.28)
        }else pair(deploy[kind][id]||deploy[kind][0],1,1.14,kind==='sub'?.49:.36);
@@ -221,29 +219,29 @@ export class WeaponSound{
           else if(e.kind==='xiphias'){body('gauss',1.02,.92);hit('ram',.78,.91,.117,.49)}
           else if(e.kind==='calidus')pair(['burn','core'],1,.87,1.17);
           else pair(['photon','shimmer'],1.09,.94,.68)
-       }else if(id===6){
+       }else if(id===PT30){
           if(e.big){body('horizon',1.06,.94,0,1.76);hit('core',.67,1.52,0,.88);hit('blast',.6,.87,.042,1.08)}
           // The twin-rifle volley is already voiced at the barrels.
-       }else if(id===1){
+       }else if(id===SIEGE){
           pair(['gauss','round'],1.43,.93,1.62,.009);hit('rail',.72,1.12,.023,1.23)
-       }else if(id===4)pair(['shieldPop','cutter'],1.18,.72,.79,.019);
-       else if(id===3){
+       }else if(id===MARK42)pair(['shieldPop','cutter'],1.18,.72,.79,.019);
+       else if(id===HINU){
           body('ram',.78,.85);hit('rip',.67,.86,0,1.44);hit('bolt',.55,.88,.008,.21);
           hit('rail',.37,.84,0,1.48);hit('discharge',.52,.86,.018,1.45)
-       }else if(id===7)pair(['shutter','horizon'],1.2,1.25,.86);
+       }else if(id===XFRAME)pair(['shutter','horizon'],1.2,1.25,.86);
        else{
           pair(['discharge','photon'],1.23,.88,1.05);body('press',.62,.83,0,.28)
        }
        break;
      case 'ult':
-       if(id===3){hit('bolt',.56,.85);hit('turbine',.69,1.15,.15);hit('charge',.48,1.44,.32,1.32)}
-       else if(id===6&&e.name===a.st.moves[5]&&e.name)pair(['shear','whistle'],1.12,.9,.59);
-       else if(id===6){
+       if(id===HINU){hit('bolt',.56,.85);hit('turbine',.69,1.15,.15);hit('charge',.48,1.44,.32,1.32)}
+       else if(id===PT30&&e.name===a.st.moves[5]&&e.name)pair(['shear','whistle'],1.12,.9,.59);
+       else if(id===PT30){
           hit('burn',.47,1.65,0,.67);hit('sink',.73,1.53,0,1.13);
           for(let i=0;i<5;i++)hit('ratchet',.42,1.31,.041+i*.082,.12,i%2?-.3:.3)
        }else{
-          pair(deploy.ult[id]||deploy.ult[0],1,id===0?1.72:1,.87);
-          if(id===5)hit('shutter',.63,.73,.13)
+          pair(deploy.ult[id]||deploy.ult[0],1,id===RANGER?1.72:1,.87);
+          if(id===CLERK)hit('shutter',.63,.73,.13)
        }
        break;
      case 'supplyImpact':body('plate',1.08,.91);hit('punch',.61,.92);break;
@@ -268,15 +266,15 @@ export class WeaponSound{
           pair(pairName,e.finish?1.17:.99,e.finish?.94:1.51-e.step*.067,e.finish?.71:.38,.024,fast*.49);
           if(e.finish)hit('ram',.53,.87,.062,.46)
        }else if(e.over)pair(['horizon','shear'],1.12,1.55,.57,.034,fast*.48);
-       else if(e.thrust)pair(id===4?['burn','ram']:id===7?['shutter','edge']:['rail','whip'],1,1.61,.42,.024,.25);
-       else if(id===3){
+       else if(e.thrust)pair(id===MARK42?['burn','ram']:id===XFRAME?['shutter','edge']:['rail','whip'],1,1.61,.42,.024,.25);
+       else if(id===HINU){
          const rate=e.finish?1.13:1.54;
          hit('edge',e.finish?.77:.62,rate*(fast>0?1.31:1.19),0,e.finish?.77:.46,fast*.43);
          hit('blade',.39,rate,0,.34,-fast*.27);
          hit('whip',.21,1.43,.027,.169,-fast*.36)
        }else{
-          pair(deploy.swing[id]||deploy.swing[0],e.finish?1.19:1,e.finish?.99:id===2?1.81:1.34,e.finish?.62:.38,.017,fast*.41);
-          if(id===2)hit('edge',.48,1.91,.084,.29,-fast*.45);
+          pair(deploy.swing[id]||deploy.swing[0],e.finish?1.19:1,e.finish?.99:id===RAPTOR?1.81:1.34,e.finish?.62:.38,.017,fast*.41);
+          if(id===RAPTOR)hit('edge',.48,1.91,.084,.29,-fast*.45);
           if(e.finish)hit(hull,.47,.9,.045,.36)
        }
        break
@@ -314,7 +312,7 @@ export class WeaponSound{
        }
        if(blade){
           const heavy=e.finish||e.heavy,backhand=e.stage%2;
-          const ram=id===1||id===4||k==='thrust';
+          const ram=id===SIEGE||id===MARK42||k==='thrust';
           body(heavy?'ram':backhand?'plate':'press',heavy?1.18:.98,heavy?.97:ram?.89:backhand?1.2:1.13,0,heavy?.62:.294);
           body('boom',heavy?.84:.51,heavy?.74:1.18,.009,heavy?1.26:.56);
           hit('shear',ram?.26:heavy?.86:.59,heavy?.89:backhand?1.48:1.25,.013,heavy?1:.45,(e.sweep||0)*.24);
