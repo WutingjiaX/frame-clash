@@ -25,7 +25,14 @@ export class Controls{
         }
         return
      }
-     if(on&&e.ctrlKey)return;
+     if(on&&e.ctrlKey){
+        // Ctrl is a tap. Allow the next sword input to overlap its release,
+        // including when both keydowns arrive before the first sim tick.
+        const a=app.sim?.player;
+        if(!game()||app.finale||app.sim?.watching||!a?.st.sword||e.altKey||
+           !(a.awake||this.pulse.awaken&&a.resolve>=100)||!/^Key[UIKLO]$/.test(e.code))return;
+        e.preventDefault()
+     }
      if(e.code==='AltLeft'||e.code==='AltRight'){
         if(!on&&this.headDrag?.alt)this.centerHead();
         else if(game()&&app.cockpit.active&&!e.repeat){

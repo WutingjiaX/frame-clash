@@ -82,13 +82,16 @@ export function showcase(slot){
  }
  if(u.sword){
     takes.push({name:'连结五连斩',key:'K',variant:'觉醒',camera:'pole',frames:444,range:18,
-       hint:'Ctrl　双刀对接 → 长按 K',input:n=>({awaken:n===25,melee:n>=110&&n<297})});
-    takes.push({name:'大招连段',key:'O',variant:'觉醒',camera:'sunset',frames:634,range:28,initialHP:2500,
-       hint:'Ctrl → U → I → K → L → O　斩裂残血靶机',
+       hint:'点按 Ctrl → 长按 K　前后刃交替五连斩',input:n=>({awaken:n===25,melee:n>=110&&n<297})});
+    takes.push({name:'觉醒手动连段',key:'U→I→K→L→O',variant:'',camera:'sunset',frames:634,range:28,initialHP:2500,
+       hint:'点按 Ctrl → U → I → 点按 K → L → O',
        input:n=>({awaken:n===25,sub:n===110,ex:n===148,meleeTap:n===225,rail:n===273,ult:n===322})});
     takes.push({name:'短刀追击',key:'I → .+J → K',variant:'',camera:'pursuit',frames:618,range:impulseReach.thrust,
        hint:'I 突刺上挑 → . + J 短刀四连 → 长按 K',
-       input:n=>({ex:n===52,assist:n===145,fire:n===145,melee:n>=225&&n<498})})
+       input:n=>({ex:n===52,assist:n===145,fire:n===145,melee:n>=225&&n<498})});
+    takes.push({name:u.moves[4],key:'O',variant:'觉醒',camera:'cleave',frames:456,range:30,liftAt:2.06,
+       hint:'点按 Ctrl → O　合刀斜斩 → 反刃上挑 → 回旋纵劈',
+       input:n=>({awaken:n===25,ult:n===110})})
  }
  return takes
 }

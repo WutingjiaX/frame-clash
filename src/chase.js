@@ -136,7 +136,11 @@ export class Chase{
    this.lift=reset?zoomWant:damp(this.lift??0,zoomWant,9,dt);
    const drop=a.act?.form==='cleave'?a.act.t/a.act.len:0;
    const hoist=smoothstep(drop,.04,.34)*(1-smoothstep(drop,.63,.95));
-   const back=(19.8-17.59*U+fast*.9)*view;
+   // Keep both ends of the joined blade in the chase shot without
+   // pumping the camera between consecutive cuts.
+   const joined=a.st.sword&&a.awake&&!a.down&&!a.dead?1-smoothstep(d,15,36):0;
+   this.poleView=reset?joined:damp(this.poleView??0,joined,9,dt);
+   const back=(19.8-17.59*U+fast*.9+this.poleView*4.5)*view;
    const extraRoom=a.rack&&!sim.watching?2.75*(1-U)*(1-narrow):0;
    const side=(6.664+extraRoom+10.65*U+hoist*6.4)*view*(1-.25*narrow);
    const height=(4.688+2.96*U-(1-U)*(.49*fast+.54*this.boost))*view;

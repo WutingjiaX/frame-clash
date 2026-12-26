@@ -21,6 +21,8 @@ import {downLabel,total,liftCost,groundedPose} from './knockdown.js';
 const lime='#d5fc4a',cyan='#52edff',red='#ff5147',orange='#ffb820',silver='#b5cbe0',white='#ffffff',dark='rgba(3,13,26,.84)',pale='#ecf5ff',thin='#c5e4ff47';
 const type='barlow-condensed',digit='oxanium',font='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
 const half=PI/2;
+const linkedStrokes={reap:'横斩',reverse:'反刃',vault:'上挑',return:'回身',breaker:'重斩',cross:'斜斩',rise:'反挑'};
+
 export class HUD{
  constructor(app){
     this.app=app;this.el=document.getElementById('hud');this.ctx=this.el.getContext('2d');this.resize();this.reset()
@@ -349,10 +351,17 @@ export class HUD{
        }
     }
     if(u.sword){
+       const h=a.act,stroke=linkedStrokes[h?.form];
        if(a.awake&&!swing&&!link)rows[1][2]='合刀 '+status;
+       if(stroke&&!h.over&&!h.blocked)rows[1][2]=(h.step+1)+' '+stroke;
        if(a.act?.spin||a.act?.knife||a.act?.over){rows[1][2]=a.act.spin?'连结':a.act.knife?'短刀':'突贯';rows[1][4]=false}
-       if(ready&&distance>42){rows[4][2]='42 m';rows[4][4]=false}
-       if(a.act?.over)rows[4][2]=a.act.form==='cleave'?(a.act.t<a.act.contact*a.act.len?'蓄力':'纵劈'):'连斩';
+       if(ready&&(a.target?.down||distance>42)){
+          rows[4][2]=a.target?.down?'待起身':'42 m';rows[4][4]=false
+       }
+       if(h?.over){
+          const windup=h.dock?'蓄力':'回旋';
+          rows[4][2]=h.form==='cleave'?(h.t>=h.contact*h.len?'纵劈':windup):stroke||'连斩'
+       }
        if(a.act?.assault)rows[3][2]=a.act.step?'上挑':a.act.form?'直贯':'突刺';
        else if(!a.ex&&distance>impulseReach.thrust)rows[3][2]=impulseReach.thrust+' m';
        if(cmd.assist)rows[0][4]=false

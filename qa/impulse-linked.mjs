@@ -42,7 +42,7 @@ try{
       // separation frames on software WebGL as well as real hardware.
       const draw=g.renderBattle.bind(g);
       g.renderBattle=dt=>{if([82,248,470,538].includes(d.tick))draw(dt)};
-      return [8,9,5,10].map(i=>{
+      return [8,9,5,10,11].map(i=>{
          d.select(i);
          const a=g.sim.player,b=d.opponent,count=d.takes[i].frames;
          let hits=0,locked=0,high=0,split=false,low=Infinity;
@@ -74,10 +74,54 @@ try{
       })
    });
    console.log('Blade / demo',JSON.stringify(results));
-   const [k,chain,base]=results;
-   assert.deepEqual(results.map(r=>r.hits),[5,9,3,11]);
+   const [k,chain,base,,over]=results;
+   assert.deepEqual(over.forms,['cross','rise','cleave']);
+   assert.deepEqual(results.map(r=>r.hits),[5,9,3,11,3]);
    assert.equal(k.forms.length,5);
-   for(const r of [chain,base])assert.ok(r.high>14&&r.low<2.5&&r.remaining===0);
+   for(const r of [chain,base,over])assert.ok(r.high>14&&r.low<2.5&&r.remaining===0);
    assert.ok(chain.split&&!base.split);
+   // Drive real keyboard handlers in a regular training battle. The demo
+   // injects commands directly and cannot catch a swallowed Ctrl chord.
+   await page.goto(path+'?unit=impulse');
+   await page.waitForFunction(()=>window.game&&!game.restoring);
+   await page.evaluate(()=>{
+      cancelAnimationFrame(game.raf);game.stepping=true;
+      game.renderBattle=()=>{};
+      Object.assign(game.cfg,{mode:3,map:2,enemy:0})
+   });
+   async function play(keys,range=28){
+      await page.evaluate(range=>{
+         if(game.sim)game.home();
+         game.start();game.sim.cd=0;
+         const a=game.sim.player,b=a.target;
+         a.p.set(0,0,-range/2);b.p.set(0,0,range/2);a.yaw=0;b.yaw=Math.PI;
+         window.strokes=[]
+      },range);
+      let last=0;
+      for(const [tick,key] of keys.concat([[600]])){
+         await page.evaluate(n=>{
+            for(let i=0;i<n;i++){
+               game.t+=1/120;game.updateSim(1/120);
+               const a=game.sim.player,h=a.act;
+               if(!h?.form)continue;
+               if(strokes.at(-1)!==h.form)strokes.push(h.form);
+               if(a.awake&&!game.fx.bind(a).rig.pole.locked)throw Error('Blade released during '+h.form)
+            }
+         },tick-last);
+         last=tick;
+         if(key)await page.keyboard[key[0]](key[1])
+      }
+      return page.evaluate(()=>({forms:strokes,hits:game.sim.player.highCombo}))
+   }
+   const ctrl=[25,['down','Control']],release=[180,['up','Control']];
+   const heldK=await play([ctrl,[25,['down','KeyK']],release,[236,['up','KeyK']]],18);
+   const heldO=await play([ctrl,[110,['press','KeyO']],release]);
+   const manual=await play([[25,['press','Control']],[110,['press','KeyU']],[148,['press','KeyI']],
+      [225,['press','KeyK']],[273,['press','KeyL']],[322,['press','KeyO']]]);
+   console.log('Keyboard',heldK,heldO,manual);
+   for(const [actual,demo] of [[heldK,k],[heldO,over],[manual,chain]]){
+      assert.deepEqual(actual.forms,demo.forms);
+      assert.equal(actual.hits,demo.hits)
+   }
    assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -80,7 +80,8 @@ function drawPanel(hud,shot,u,side=null){
  const {film:f,img,src,a}=shot,c=hud.ctx,cabin=hud.app.cockpit.active;
  const color=f?.color??(a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui);
  const watching=side!==null;
- const w=watching?Math.min(hud.w*.345,hud.h*.56):Math.min(hud.w*(cabin?.33:.405),hud.h*(cabin?.55:.69)),h=w*.524;
+ const compact=cabin||a.id===SI;
+ const w=watching?Math.min(hud.w*.345,hud.h*.56):Math.min(hud.w*(compact?.33:.405),hud.h*(compact?.55:.69)),h=w*.524;
  const entry=1-(1-clamp(u/.095))**3,exit=clamp((u-.90)/.1)**2;
  const x=w*(entry-exit-1),y=hud.h*(cabin?.17:watching?.135:.108);
  const dy=h*.06,cut=w*.127;
@@ -205,7 +206,8 @@ export class PilotCutin{
     if(!src&&!ready(shot.img))return;
     if(shot.awakening)return drawPanel(hud,shot,u);
     const c=hud.ctx,cabin=app.cockpit.active;
-    const w=Math.min(hud.w*(cabin?.34:.478),hud.h*(cabin?.58:.87)),h=w/3.02;
+    const compact=cabin||a.id===SI&&a.awake;
+    const w=Math.min(hud.w*(compact?.34:.478),hud.h*(compact?.58:.87)),h=w/3.02;
     const y=hud.h*(cabin?.158:.169),color=a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui;
     // Keep the original slide speeds and spend the extra time on the portrait.
     const enter=1-(1-clamp(u/.095))**3,leave=clamp((u-.895)/.105)**2;

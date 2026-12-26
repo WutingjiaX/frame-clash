@@ -97,7 +97,7 @@ export class WeaponDemo{
     // only when the distant target becomes the focus of the action.
     const focus=V().copy(a.p);
     let az=0,d=23,h=4.4,tilt=.11,mix=0;
-    const lens=this.takes[this.index].camera;
+    const take=this.takes[this.index],lens=take.camera;
     switch(lens){
       case 'beam':
       case 'growth':
@@ -141,7 +141,7 @@ export class WeaponDemo{
       case 'cleave':{
         const chain=lens==='sunset',plain=lens==='cleave';
         const u=smoothstep(t,chain?.82:.54,chain?1.55:1.15);
-        const time=t-(chain?3.48:1.43);
+        const time=t-(chain?3.48:take.liftAt??1.43);
         const raise=lens==='pole'?0:smoothstep(time,-.05,.29)*(1-smoothstep(time,.62,1.03));
         const after=lens==='pole'?0:smoothstep(time,.65,1.07);
         az=-.32-1.25*u-.43*smoothstep(t,1.32,3.85)-.73*after;
@@ -210,7 +210,7 @@ export class WeaponDemo{
     const dtSim=sim.t-prior,elapsed=(this.tick-before)*step;
     if(this.fresh||elapsed>0){
        app.fx.update(sim,app.camera,lerp(dtSim,elapsed,.44),undefined,dtSim);
-       if(take.camera==='pursuit'&&(this.fresh||this.count!==sim.combo)){
+       if(['pursuit','sunset','pole','cleave'].includes(take.camera)&&(this.fresh||this.count!==sim.combo)){
           this.count=sim.combo;this.hint.textContent=take.hint+'　·　'+this.count+' HIT'
        }
        this.fresh=false;

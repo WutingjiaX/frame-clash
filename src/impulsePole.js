@@ -71,6 +71,16 @@ function motion(r,a,h,u){
          yaw=-1.55*(1-lift)-.08*high+.15*drop-1.67*settle;
          pitch=.08+1.63*lift-2.245*drop+.61*settle;
          twist=-.45*high+.24*drop;lean=-.27*lift+.75*drop-.48*settle;
+         if(h.dock===false&&u<.48){
+            // The reverse uppercut leaves the lead edge low. Carry that
+            // momentum around the shoulder, rejoining the common strike
+            // before the downswing and its baked contact window.
+            const roll=ease(u,0,.48),coil=Math.sin(PI*roll);
+            yaw=-1.79-2*PI*roll+1.71*ease(u,.26,.48);
+            pitch-=.64*(1-roll)+.48*coil;
+            mid.x-=.66*coil;mid.y+=.65*coil;
+            twist-=1.04*coil;lean-=.16*coil
+         }
          break
       }
    }
