@@ -7,7 +7,7 @@ attribute vec4 startRadius,endKind,tintPower,timing;
 uniform float pixel;
 varying vec4 ink,phase;
 `;
-const depth=`
+export const depth=`
 uniform sampler2D sceneDepth;
 uniform vec2 invSize;
 bool hidden(float z){

@@ -363,6 +363,17 @@ export class Frame{
       body.rotation.z+=pivot*push*.74;
       this.head.rotation.y-=push*.47
    }
+   if(a.bladeBind||a.beamBind){
+      const lock=a.bladeBind||a.beamBind;
+      const drive=a.bladeBind?lock.duration-a.hitStop:t-lock.start;
+      const shove=Math.sin(Math.min(1,Math.max(0,drive)*10)*Math.PI);
+      const strain=lock.heavy?.16:.089;
+      hip.position.z-=.19*shove;
+      hip.position.y-=strain*(1+.19*Math.sin(49*t));
+      body.rotation.x+=strain-.21*shove+.026*Math.sin(t*61);
+      body.rotation.z+=.035*Math.sin(t*47);
+      this.head.rotation.x-=strain*.66
+   }
    carry.mix(hip);carry.mix(body);carry.mix(this.head);
    this.motion?.seatHelmet();
    const planted=!showcase&&!this.custom&&!a.airborne&&!a.down&&!a.dash&&a.p&&a.v&&a.kick?

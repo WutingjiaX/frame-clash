@@ -1,3 +1,4 @@
+import {ignition,fireRay} from './beamClash.js';
 import {poleOver,cleave} from './impulseForm.js';
 import {redArmor} from './awakening.js';
 import {focusPoint,broken,WEAPON} from './wear.js';
@@ -30,9 +31,7 @@ export function gravityStun(h,b,kind){
 
 export function photon(sim,a,b,from,damage){
  const aim=broken(a,WEAPON)?sim.aimAt(a,b,from,Infinity):focusPoint(a,b,4.2).sub(from).normalize(),hit=sim.collide(from,from.clone().addScaledVector(aim,a.st.range),a.team,.31);
- if(hit.target)sim.damage(a,hit.target,damage,'bolt',hit.point,false,aim);
- if(hit.cover)sim.damageCover(hit.cover,damage,hit.point,a);
- sim.emit('beam',{a,from,to:hit.point,kind:'photon',width:.343,duration:.102});
+ fireRay(sim,{a,from,to:hit.point,kind:'photon',width:.343,duration:.102},hit,damage,aim,false,'bolt');
  sim.emit('shoot',{a,pos:from.clone()})
 }
 export function wheel(sim,a,b,kind='wheel'){
@@ -115,7 +114,7 @@ export function gravityStep(sim,a,h){
    const sword=h.kind==='overdriveCut';
    if(!alive(b)){a.act=null;return}
    if(t<(sword?.21:.81)&&canAim(a,b))h.lock.copy(sight(b)).addScaledVector(b.v,sword?0:.079);
-   if(h.tick<2&&t>=(sword?.056:.29)+h.tick*(sword?.126:.189)){
+   if(h.tick<2&&t>=(sword?.056:ignition.gravity)+h.tick*(sword?.126:.189)){
      pair(sim,a,h.lock,h.tick?1:-1,sword?112:105,sword?'overShot':'gravity',.48);
      if(++h.tick===2)wheel(sim,a,b,sword?'overShot':'gravity')
    }

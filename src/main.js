@@ -137,10 +137,12 @@ class Game{
           this.start();if(this.sim?.training){this.sim.player.focus=0;this.sim.cd=0}
        }
        else if(params.get('view')==='finale'&&this.screen==='home'&&!this.ui.modal)this.start(null,null,false,true);
-       else if(['physics','melee','beam','cockpit'].includes(params.get('view'))&&this.screen==='home'&&!this.ui.modal){
+       else if(['physics','melee','beam','cockpit','clash'].includes(params.get('view'))&&this.screen==='home'&&!this.ui.modal){
           const id=params.get('frame');
           const slot=/^[0-9]+$/.test(id)&&units[+id]?+id:this.cfg.slot;
           if(params.get('view')==='physics')this.testDrive(slot,params.get('map')==='orbit'?3:0);
+          else if(params.get('view')==='clash')this.start(null,null,false,false,null,
+             {kind:'clash',slot:id||params.has('unit')?slot:9,map:params.get('map')==='orbit'?3:0,far:params.get('range')==='far'});
           else if(['beam','cockpit'].includes(params.get('view')))this.start(null,null,false,false,null,
              {kind:'beam',slot:id||params.has('unit')?slot:3,map:params.get('map')==='orbit'?3:2});
           else this.start(null,null,false,false,slot)
@@ -315,7 +317,7 @@ class Game{
         save('config',c);this.modelView();ui.lobby();break;
       case 'start':case 'restart':if(this.sim?.cfg.online){this.online.action('leave');break}if(this.screen==='home'&&ui.modal)return;
         if(this.sim?.mission&&!this.sim.watching){this.board.launch();break}
-        this.start(null,this.sim?.watching?this.watchConfig:null,!!this.sim?.cfg.recoveryDrill,!!this.sim?.cfg.previewFinish,this.sim?.cfg.meleeDrill,this.sim?.cfg.driveTest||this.sim?.cfg.beamDrill);break;
+        this.start(null,this.sim?.watching?this.watchConfig:null,!!this.sim?.cfg.recoveryDrill,!!this.sim?.cfg.previewFinish,this.sim?.cfg.meleeDrill,this.sim?.cfg.clashDrill||this.sim?.cfg.driveTest||this.sim?.cfg.beamDrill);break;
       case 'hangar':if(this.loadout.trial){this.loadout.returnToBench();break}if(this.sim?.cfg.online)this.online.action('leave');else this.home();break;
       case 'pause':
         if(this.screen!=='battle'||this.sim.result)return;
@@ -337,6 +339,12 @@ class Game{
       case 'help':
         if(this.screen==='battle'){if(this.sim.result)break;this.input.clear();this.audio.stop()}
         ui.langPad=this.input.usingPad;ui.guide();break;
+      case 'clashDrill':
+        if(this.screen==='home'&&!this.restoring){
+           ui.close();
+           this.start(null,null,false,false,null,{kind:'clash',slot:c.slot,map:c.map,far:v==='beam'})
+        }
+        break;
       case 'helpSwap':ui.langPad=!ui.langPad;ui.guide();break;
       case 'settings':ui.settingsPanel();break;
       case 'cutin':this.portraits.settings(ui);break;
@@ -428,13 +436,16 @@ class Game{
     if(!networkConfig&&this.restoring){this.waitForStart=true;this.ui.toast('正在恢复上次装配的模型，读取完成后出击。',60000);return}
     if(!networkConfig&&!watchConfig&&this.pilots.saving)return;
     const mx=this.loadout;
-    const beamDrill=practice?.kind==='beam'?practice:null,driveTest=beamDrill?null:practice;
+    const clashDrill=practice?.kind==='clash'?practice:null;
+    const beamDrill=practice?.kind==='beam'?practice:null,driveTest=beamDrill||clashDrill?null:practice;
     const config={...(networkConfig||watchConfig||this.cfg)};this.rate=1;
     if(sortie)Object.assign(config,missionConfig(this.pilots.profile,sortie.mission),
        {slot:sortie.slot,diff:sortie.diff,kits:[mx.code(sortie.slot)]});
     else if(previewFinish)Object.assign(config,{mode:0,slot:3,enemy:1,map:new URLSearchParams(location.search).get('map')==='orbit'?3:0,previewFinish:true});
     else if(recoveryDrill)Object.assign(config,{mode:3,enemy:3,diff:1,map:new URLSearchParams(location.search).get('map')==='orbit'?3:0,
        kits:[mx.code(config.slot),'000'],drill:0,recoveryDrill:true});
+    else if(clashDrill)Object.assign(config,{mode:3,slot:clashDrill.slot,enemy:clashDrill.slot,map:clashDrill.map,
+       kits:['000','000'],drill:clashDrill.far?null:0,clashDrill});
     else if(beamDrill)Object.assign(config,{mode:3,slot:beamDrill.slot,map:beamDrill.map,enemy:1,diff:1,
        kits:[mx.code(beamDrill.slot),'000'],drill:null,beamDrill});
     else if(driveTest)Object.assign(config,{mode:3,...driveTest,enemy:1,diff:1,drill:2,driveTest,
@@ -475,6 +486,12 @@ class Game{
        b.hp=this.sim.fleet?225:400;a.target=b;b.target=a
     }
     if(this.sim.watching)broadcast(this.ui,this.sim);else this.ui.battle();
+    if(clashDrill){
+       const shot=units[config.slot];
+       const key=k=>this.input.usingPad?this.input.xbox.label(k):({sub:'U',ex:'I',melee:'K',awaken:'Ctrl',dummy:'T',fire:'J'})[k];
+       const beam=shot.sf||shot.pt30?key('ex')+' 对炮　':config.slot===MARK42?key('sub')+' 对炮　':'';
+       this.ui.toast('镜像练习　·　'+(clashDrill.far?beam+key('fire')+' 对射':key('melee')+' 拼刀　'+key('awaken')+' 同步觉醒')+'　·　'+key('dummy')+' 切换靶机',3300,true)
+    }
     if(beamDrill&&!this.cockpitOn&&config.slot===3)this.ui.toast('光束试射　·　长按 J 蓄力　·　长按 U 六炮围猎　·　O 米加粒子炮',3900,true);
     if(driveTest&&!this.cockpitOn)this.ui.toast('动力试驾　·　W 加速，S 反推　·　按 0 回到起点',2650);
     if(meleeDrill!=null&&!this.cockpitOn)this.ui.toast('近战练习　·　按住 K 连段　松开收招　T 切换靶机',2450,true);
@@ -552,7 +569,8 @@ class Game{
     }
     this.audio.cabin=this.cockpit.active;
     if(this.cockpit.active)this.cockpit.seat.event(event,this.sim.player);
-    this.fx.event(event);this.chase.event(event);this.audio.event(event,this.sim);this.hud.event(event)
+    this.fx.event(event);this.chase.event(event,this.sim.watching&&
+       ['clash','unbind','beamClash','beamBreak'].includes(event.type)?this.sim.player:null);this.audio.event(event,this.sim);this.hud.event(event)
  }
  updateSim(dt){
     const sim=this.sim;if(!sim||this.ui.modal&&!sim.cfg.online)return;

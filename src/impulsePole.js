@@ -96,9 +96,10 @@ function motion(r,a,h,u){
    r.head.rotation.y=-twist*.74;
    r.head.rotation.x=-.58*lean;
    dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-   if(h.aimVector&&!h.spin){
-      const focus=1-ease(Math.abs(phase),.028,h.form==='cleave'?.096:.14);
+   if(h.aimVector&&(!h.spin||a.bladeBind)){
+      const focus=h.spin?1:1-ease(Math.abs(phase),.028,h.form==='cleave'?.096:.14);
       local.copy(h.aimVector).applyQuaternion(r.root.getWorldQuaternion(inv).invert()).sub(mid).normalize();
+      if(h.spin&&dir.dot(local)<0)local.negate();
       dir.lerp(local,focus).normalize()
    }else if(h.form==='cleave'){
       // The neutral bake also aims at the centre of a level opponent.

@@ -226,6 +226,12 @@ export class Sound{
            tone('noise',524,111,.62,.39,.16)
         }
         break;
+      case 'beamClash':
+        if(e.instant)spark(4200,.72);
+        else{bass(.71);tone('triangle',157,489,.4,.24);spark(2800,.92)}
+        break;
+      case 'beamBreak':bass(1.13);spark(3800,1.27);break;
+      case 'unbind':bass(.88);tone('triangle',832,143,.21,.19);break;
       case 'clash':spark(5460,1.8);bass(1.1);tone('sine',2013,1642,.33,.18);break;
       case 'growth':for(const [i,f] of [523,659,784,1047].entries())tone('sine',f,f,.22,.16,i*.07);break;
       case 'rework':tone('triangle',420,72,.52,.28);break;

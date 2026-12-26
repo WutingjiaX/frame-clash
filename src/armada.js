@@ -184,9 +184,9 @@ export class Armada extends Battle{
     p.x=clamp(p.x,-this.edge,this.edge);p.z=clamp(p.z,-this.edge,this.edge);
     p.y=clamp(p.y,0,CEILING)
  }
- damage(a,b,value,kind,pos,finish=false,incoming=null,guaranteed=false,skinContact=false){
+ damage(a,b,value,kind,pos,finish=false,incoming=null,guaranteed=false,skinContact=false,emitter){
     if(!b?.port){
-       const landed=super.damage(a,b,value,kind,pos,finish,incoming,guaranteed,skinContact);
+       const landed=super.damage(a,b,value,kind,pos,finish,incoming,guaranteed,skinContact,emitter);
        if(b?.dead&&b.deck>=0)this.eject(b);
        return landed
     }

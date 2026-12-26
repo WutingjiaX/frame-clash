@@ -13,12 +13,12 @@ export class Chase{
  resetMotion(){
    this.vel.setScalar(0);this.punch.setScalar(0);this.bank=this.zKick=0
  }
- event(e){
+ event(e,pov){
    if(e.type==='kill')this.lastVictim=e.b;
    if(e.type==='coreLost')this.lastVictim={p:e.pos.clone().setY(0)};
    if(e.type==='transfer')this.resetMotion();
    if(!this.config.shake)return;
-   const player=e.a?.isPlayer,enemy=e.b?.isPlayer;
+   const player=e.a?.isPlayer||!!pov&&pov===e.a,enemy=e.b?.isPlayer||!!pov&&pov===e.b;
    if(!player&&!enemy)return;
    const hit=(x,y,z)=>{
       this.vel.x=clamp(this.vel.x+x,-21,21);
@@ -35,7 +35,9 @@ export class Chase{
    }
    if(e.type==='blast'&&e.kind==='stamp')hit(0,-19,29);
    if(e.type==='kill')hit(6,15,-30);
-   if(e.type==='parry'||e.type==='clash')hit(0,10,-23);
+   if(e.type==='parry'||e.type==='clash')hit(0,10,e.heavy?-31:-23);
+   if(e.type==='beamClash'&&!e.instant)hit(0,-5,-12);
+   if(e.type==='unbind'||e.type==='beamBreak')hit(enemy?-4:4,-7,e.winner?24:14);
    if(!player)return;
    if(e.type==='dash'||e.type==='rush'){this.zKick=1.14;hit(-e.a.strafe*6,-4,-18)}
    if(e.type==='shoot'){
@@ -156,7 +158,11 @@ export class Chase{
    const flank=mainGun?smoothstep(clock,.09,.68)*(1-smoothstep(clock,1.51,2.11)):
       pair?smoothstep(clock,0,.41)*(1-smoothstep(clock,1.12,1.58)):0;
    const wide=(1-narrow)*(1-U)*(1-smoothstep(Math.abs(this.pitch),.28,.67));
-   const sweep=(flank*.57+reveal*1.09)*wide;
+   // Bring the collision past the nearer wing without turning the chassis,
+   // stealing focus from a third pilot or overriding a cockpit / wide view.
+   const opposed=a.beamBind&&a.beamBind.foe===b?1:0;
+   this.contest=reset?opposed:damp(this.contest??0,opposed,opposed?17:10,dt);
+   const sweep=(flank*.57+reveal*1.09+this.contest*(.69-.49*flank))*wide;
    const wantedOrbit=this.yaw+Math.atan2(side,back)+sweep;
    if(reset)this.orbit=wantedOrbit;
    else{
@@ -194,7 +200,7 @@ export class Chase{
    let phi=minPitch<maxPitch?clamp(wantedPitch,minPitch,maxPitch):(minPitch+maxPitch)*.5;
    this.vertical=reset?phi:this.vertical+clamp(phi-this.vertical,-dt*4.56,dt*4.56);
    phi=this.vertical;
-   let turn=angleLerp(Math.atan2(ad.x,ad.z),Math.atan2(bd.x,bd.z),(lerp(.894-U*.352,.54,narrow)-.12*swordFall)*(1-.73*reveal*wide-.21*flank*wide));
+   let turn=angleLerp(Math.atan2(ad.x,ad.z),Math.atan2(bd.x,bd.z),(lerp(.894-U*.352,.54,narrow)-.12*swordFall)*(1-.73*reveal*wide-.21*flank*wide-.31*this.contest*wide*(1-.66*flank)));
    const arcLimit=Math.atan(Math.tan(halfFov)*cam.aspect)*.782;
    const delta=wrap(turn-Math.atan2(ad.x,ad.z));
    turn=Math.atan2(ad.x,ad.z)+clamp(delta,-arcLimit,arcLimit);

@@ -35,6 +35,13 @@ function kit(id){
     bank.event({ctx},{a,...props},{player:a},event,1,0);return sounds
  }
 }
+test('blade lock, grinding, recoil, beam contact and breakthrough have distinct audible layers',()=>{
+ const rows=[['clash',{voice:'slash'}],['clash',{voice:'slash',heavy:true}],['unbind',{}],
+   ['beamClash',{instant:true}],['beamClash',{}],['beamBreak',{}],['beamBreak',{winner:{}}]];
+ const sounds=rows.map(([name,e])=>kit(9)(name,e).join());
+ for(const names of sounds)assert.ok(names.split(',').length>=2);
+ assert.equal(new Set(sounds).size,rows.length)
+});
 test('launcher deploys without a firing bang until the actual muzzle event',()=>{
  const fire=kit(3);
  assert.deepEqual(fire('ex',{launcher:true}),['breach','turbine']);

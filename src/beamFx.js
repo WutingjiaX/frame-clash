@@ -175,6 +175,8 @@ export class BeamFX{
     r.duration=kind==='xiphias'?.41:a.st?.sf&&kind==='ult'&&r.profile===RAILSHOT?.413:Math.max(duration,kind==='gravity'&&width>.6?.54:exposure.get(kind)||0);
     r.width=r.dark?width*1.38:width;
     r.age=0;r.pulse++;r.fresh=true;r.contact=!!e.contact;
+    r.duel=!!(e.clipped&&a.beamBind);
+    r.clipped=!!e.clipped;
     r.final=kind==='ult'&&a.id===3&&width>3
  }
  charge(center,axis,hex,amount,size,heavy,key=0){
@@ -346,13 +348,19 @@ export class BeamFX{
        if(r.emitted)r.t+=dt;
        if(!r.fresh)r.age+=dt
        const {kind,owner:a,color,width,profile:shape}=r;
+       if(r.duel){
+          const lock=a.beamBind;
+          if(!lock||lock.kind!==kind||lock.index!==r.channel){this.channels.splice(i,1);continue}
+          r.from.copy(a.p).add(lock.origin);r.to.copy(lock.point);
+          r.age=Math.min(r.age,.04)
+       }
        const hold=held.has(kind),large=shape===TORRENT||shape===PLASMA,thin=shape===NEEDLE;
        const life=hold&&!r.final?Math.max(.19,r.duration):r.duration;
        if(r.age>=life){this.channels.splice(i,1);continue}
        const u=r.age/life;
        // Switch off at the muzzle first. Detached grains remain in the
        // world while the last bright front travels to the contact point.
-       const pulse=exposure.has(kind);
+       const pulse=!r.duel&&exposure.has(kind);
        const drain=r.final?smoothstep(u,.37,.99):pulse?smoothstep(u,.43,.99):0;
        const electric=shape===RAILSHOT;
        const glow=1.-smoothstep(u,electric?(kind==='ult'?.83:.56):r.final?.42:hold?.66:pulse?.53:.29,1.);
@@ -432,7 +440,7 @@ export class BeamFX{
           this.afterglow(start,end,size,seed+r.pulse*13,color,large,thin);
           r.shed=true;r.nextDust=r.t+.225
        }
-       if(r.contact||kind==='photon'&&length<a.st.range-.1){
+       if(r.contact||!r.clipped&&kind==='photon'&&length<a.st.range-.1){
           this.flares.put(end,axis,(thin?2.8:large?5.7:3.9)*Math.sqrt(Math.max(.7,size)),1,color,
              power*(salvo&&!large?.23:large?.86:.54),u,now,seed)
        }

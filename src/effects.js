@@ -1,3 +1,4 @@
+import {collision,duelArt} from './duelArt.js';
 import {dragonArt} from './dragonArt.js';
 import {footContact} from './keelArt.js';
 import {rearEdge,spinWindow} from './impulseForm.js';
@@ -354,10 +355,8 @@ export class FX{
      case 'unfold':this.ring(pos,10,c,.39);this.ring(pos,8,c,.28,forward(a.yaw));break;
      case 'auxShot':if(e.heavy)rocket.launch(this,e);else this.hit(pos,0xffcc66,.22);break;
      case 'salute':this.ring(pos,e.final?3:1.4,c,.24,forward(a.yaw));break;
-     case 'clash':
-        this.ring(pos,9.7,white,.32,forward(a.yaw));this.shine(pos,0xffd175,860);
-        for(let i=0;i<23;i++)this.chunk(pos,V().randomDirection().multiplyScalar(rand(18,57)),i%3?0xffbb56:white,.075,rand(.14,.32),'spark');
-        this.hit(pos,0xffbf43,1.47);break;
+     case 'clash':case 'unbind':case 'beamClash':case 'beamBreak':
+        collision(this,e);break;
      case 'growth':
         for(let j=0;j<4;j++)this.ring(pos.clone().add(V(0,1+j*1.5,0)),5+j*.42,0x6affac,.42+j*.12);
         this.shine(pos,0x63ff94,313);break;
@@ -579,7 +578,7 @@ export class FX{
         rig.pt.away=null
      }
      if(rig.studio)rig.studio.deployed=sim.drones.some(d=>d.a===a&&d.age>=0&&!d.back);
-     if(!a.hitStop||!rec.inContact)rig.pose(a,t,rec.wasAlive?poseDT:.38);
+     if(a.bladeBind||!a.hitStop||!rec.inContact)rig.pose(a,t,rec.wasAlive?poseDT:.38);
      if(rig.impulse){
         rig.setDetailDistance(this.quality===0?Infinity:cam.position.distanceToSquared(a.p));
         for(const wing of [-1,1]){
@@ -723,7 +722,7 @@ export class FX{
            if(dt>0)this.chunk(p,exhaust.multiplyScalar(32),c,.074,.124,'spark')
         }
      }
-     const boost=a.dash>0||a.speed>a.st.speed*1.38||a.v.y>24;
+     const boost=a.bladeBind?.heavy||a.dash>0||a.speed>a.st.speed*1.38||a.v.y>24;
      for(let i=0;i<jets.length;i++){
         jets[i].update(boost,dt);
         rec.heels[i].update(boost||!a.airborne&&a.speed>.83*a.st.speed,dt)
@@ -936,6 +935,7 @@ export class FX{
          (paper?this.tickets:a.kind==='plate'?this.spalls:this.fragments).add(p,s*k,s*k*1.61,s*k,paper?white:a.c,q.setFromEuler(new T.Euler(z*.44,z,a.rot)))
       }
    }
+   duelArt(this,sim,t,colorOf);
    this.debris.update(sim,this,dt);
    this.salvage.draw(this,dt);
    this.lightPaths.draw(this,sim);

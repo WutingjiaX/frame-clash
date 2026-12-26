@@ -1,3 +1,4 @@
+import {ignition,fireRay} from './beamClash.js';
 import {sfBeam} from './freedomLight.js';
 import {V,TAU,clamp} from './common.js';
 import {centerOf,forward,right,canAim} from './battle.js';
@@ -27,9 +28,7 @@ function ray(sim,a,from,to,damage,kind,width,duration,index,last=false){
    if(index<5&&sim.coverHit(origin,from,.09).cover)from=origin;
    const dir=to.clone().sub(from).normalize();
    const hit=sim.collide(from,from.clone().addScaledVector(dir,221),a.team,width*.72);
-   if(hit.target)sim.damage(a,hit.target,damage,kind,hit.point,last,dir);
-   if(hit.cover)sim.damageCover(hit.cover,damage,hit.point,a);
-   sim.emit('beam',{a,from:from.clone(),to:hit.point.clone(),kind,width,duration,index,color,contact:hit.t<1})
+   fireRay(sim,{a,from:from.clone(),to:hit.point.clone(),kind,width,duration,index,color,contact:hit.t<1},hit,damage,dir,last)
 }
 // Mounted weapons must also end the previous rifle follow-through on a cancel.
 function lowerRifles(a){
@@ -126,10 +125,11 @@ export function action(sim,a,h,c){
    if(h.kind==='ult'){
       if(t>=.28&&t<.52&&c.assist)h.split=true;
       if(t<1.32&&valid)h.lock.copy(centerOf(b));
-      if(t>=1.46+i*.295&&i<7){
+      if(t>=ignition.burst+i*.295&&i<7){
          const list=targets(sim,a,b,h.split);
          if(!i)sim.emit('beamStart',{a,pos:centerOf(a),big:true});
          for(let k=0;k<5+a.pods.length;k++){
+            if(k===4&&(h.coreLost||a.beamBind))continue;
             const pod=a.pods[k-5],side=k%2?1:-1;
             const from=pod?pod.p:k===4?muzzle(a,0,5.66,.98):k<2?sim.muzzle(a,side):muzzle(a,side*.94,4.51,3.72);
             const q=list[k%list.length];
@@ -143,7 +143,7 @@ export function action(sim,a,h,c){
       a.wings=Math.max(.45,h.len-t);
       if(t>=h.len){a.fullBurst=false;a.wings=.44;a.recovery=.28}
    }else{
-      const waist=h.kind==='xiphias',next=waist?.29+i*.117:.37+i*.119;
+      const waist=h.kind==='xiphias',next=waist?.29+i*.117:ignition.calidus+i*.119;
       if(valid&&t<next-.069)h.lock.copy(centerOf(b)).addScaledVector(b.v,.067);
       if(i<(waist?2:8)&&t>=next){
          const from=waist?muzzle(a,i?.94:-.94,4.51,3.72):muzzle(a,0,5.66,.98);

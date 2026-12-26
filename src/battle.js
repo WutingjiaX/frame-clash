@@ -1,3 +1,5 @@
+import {ignition,fireRay,advanceBeams,settleBeams,cancelBolts} from './beamClash.js';
+import {bladeClashes} from './bladeClash.js';
 import {invoke,shine,dragonAction,dragonWeapon,dragonMoves} from './dragon.js';
 import {linkedTiming,poleThrust,poleSpin,spinWindow} from './impulseForm.js';
 import {extraUnits,formation,sizes} from './formation.js';
@@ -35,7 +37,7 @@ export const modes=[
  {name:'舰队决战',tag:'ARMADA',en:'ARMADA',desc:'击沉全部 7 艘护航舰，解除旗舰无敌。破盾后可登舰引爆反应堆。旗舰存活期间机体会重新出击，超时比较旗舰剩余耐久。',seconds:300},
  {name:'讨伐战',tag:'RAID',en:'RAID',desc:'1–4 机协同作战。Z 切换部位，击破部位可打断攻击并使核心露出。限时 4 分钟。',seconds:240}
 ];
-export const difficulties=['新手','标准','精锐'],dummies=['静止','移动','反击','近战连段'];
+export const difficulties=['新手','标准','精锐'],dummies=['静止','移动','反击','近战连段','镜像'];
 // Group firing modes by weapon. Several chassis share a projectile type.
 const moveSlot={longRifle:0,xiphias:5,dragoon:2,calidus:3,wheel:2,gravity:3,salvo30:4,singularity:4,overShot:5,pink:2,gold:2,blue:2,facts:3,stamp:4,bolt:0,charged:0,pellet:0,shell:0,slash:1,drone:2,node:2,missile:2,mortar:2,unibeam:2,
                 thrust:3,rail:3,ult:4,artillery:4,salvo:4,legion:4};
@@ -99,6 +101,7 @@ function pursue(a,b,goal,speed){
 }
 function resetSprint(a){
    a.dashYaw=a.crossHeading=a.crossTarget=0;a.closing=a.sonic=false;
+   a.beamBind=null;a.bladeBind=null;a.lastClashKey=0;a.lastClashAt=0;
    a.contactInput=null;a.hitStop=a.pressure=0;
    a.sprint=1;a.sprinting=a.lockRush=false;a.dashHold=0;a.sprintX=0;a.sprintZ=1
 }
@@ -183,7 +186,7 @@ export class Battle{
     this.seed=seed;this.driveLog=null;this.fleet=cfg.map===3?new Fleet(seed):null;this.rand=rng(seed);this.t=0;this.timeLeft=modes[this.mode].seconds;this.cd=2.25;
     this.zones=[];this.events=[];this.bots=[];this.shots=[];this.drones=[];this.scheduled=[];this.cover=makeCover(cfg.map);
     this.lastID=0;this.actors=[];this.result=null;this.halt=0;this.wave=1;this.reserves=[this.mode===1?2:0,this.mode===1?2:0];
-    this.dummy=this.training&&cfg.recoveryDrill?3:0;this.combo=0;this.hitCount=0;this.score=0;this.comboDmg=0;this.comboTimer=0;this.comboTarget=null;this.fatalTarget=null;
+    this.dummy=this.training&&cfg.clashDrill?4:this.training&&cfg.recoveryDrill?3:0;this.combo=0;this.hitCount=0;this.score=0;this.comboDmg=0;this.comboTimer=0;this.comboTarget=null;this.fatalTarget=null;
     this.setupActors(cfg)
  }
  setupActors(cfg){
@@ -226,6 +229,10 @@ export class Battle{
        const d=[7,24,72,24][cfg.drill]||24;
        this.player.p.z=-d/2;rival.p.z=d/2;
        if(cfg.drill===3)for(const s of sides)this.spawn(s===1?cfg.ally:cfg.other,1,s*12,19)
+    }
+    if(this.training&&cfg.clashDrill){
+       rival.bot.pilot=true;
+       rival.st=this.player.st;rival.max=rival.hp=this.player.max;rival.energy=rival.st.boost
     }
     this.player.target=rival;
     for(const a of this.actors)this.findTarget(a)
@@ -309,17 +316,23 @@ export class Battle{
     this.comboTimer-=dt;
     if(this.comboTimer<=0){this.combo=0;this.comboDmg=0;this.comboTarget=null}
     if(input.dummy&&this.training){
-       this.dummy=this.cfg.recoveryDrill?(this.dummy?0:3):(this.dummy+1)%3;
+       this.dummy=this.cfg.recoveryDrill?(this.dummy?0:3):this.cfg.clashDrill?(this.dummy+1)%5:(this.dummy+1)%3;
        this.emit('dummy',{mode:this.dummy})
     }
     for(let i=this.scheduled.length-1;i>=0;i--)if(this.scheduled[i].when<=this.t){const job=this.scheduled.splice(i,1)[0];job.fn()}
     for(const a of this.actors)if(!a.dead)beginStep(a);
+    advanceBeams(this,dt);this.rayFrame=[];
+    bladeClashes(this,dt);
     for(const a of this.actors){
        if(a.dead){
           if(a.respawn>0&&(a.respawn-=dt)<=0)this.respawn(a);
           continue
        }
        let cmd=pilots?(pilots[a.key]||((this.armada||this.raid)&&!a.isPlayer?null:{})):a.isPlayer?input:null;
+       if(!cmd&&this.training&&this.dummy===4&&!this.watching){
+          // Mirror the opener, then let the player practise a counter or disengage.
+          cmd=a.bladeBind||a.bindTime?{}:{...input}
+       }
        if(a.hitStop>0){
           // Freeze in deck coordinates. The support keeps moving even while
           // a blade and its target share a contact pause.
@@ -345,6 +358,7 @@ export class Battle{
        if(a.rack)tickRack(this,a,cmd,dt);
        if(!a.dead)this.updateActor(a,cmd,dt)
     }
+    settleBeams(this);
     this.separate();this.fleet?.step(this,dt);
     for(const a of this.actors)if(!a.dead){
        // Solve the shoulder after movement and pair separation, on the same
@@ -455,7 +469,7 @@ export class Battle{
    }
    if(c.fireTap&&!(st.sword&&c.assist)&&!(a.nodes&&(c.block||c.assist)))a.fireBuf=link ? .26 : .14;
    gainBurst(a,dt*(this.training?35:1.18));
-   if(this.training&&(this.watching||a.isPlayer)&&!this.cfg.recoveryDrill&&this.cfg.meleeDrill==null&&!this.cfg.driveTest){a.energy=st.boost;a.hot=0;a.sub=Math.max(0,a.sub-2.2*dt);a.ex=Math.max(0,a.ex-2.2*dt)}
+   if(this.training&&(this.watching||a.isPlayer||this.dummy===4)&&!this.cfg.recoveryDrill&&this.cfg.meleeDrill==null&&!this.cfg.driveTest){a.energy=st.boost;a.hot=0;a.sub=Math.max(0,a.sub-2.2*dt);a.ex=Math.max(0,a.ex-2.2*dt)}
    if(hasTarget){
       // The camera can keep its lock even while the chassis is still braking into a turn.
       const h=a.act,trackingCut=st.sword&&h?.over&&h.catch&&active(h.target)&&h.t/h.len<contactPhase(h)-.06;
@@ -623,13 +637,13 @@ export class Battle{
       }
       if(cut&&a.cutGauge>=99.99&&d>cutRange)this.emit('arrayInfo',{a,name:'超限轰击 · '+cutRange+' 米内启动'})
    }
-   const guarding=(free||defendCut&&!a.dash)&&(c.block||a.guardBuffer)&&!a.hot&&!a.guardLock&&a.energy>1;
+   const guarding=(free||defendCut&&!a.dash||a.bindTime&&!locked&&!a.act&&!a.dash)&&(c.block||a.guardBuffer)&&!a.hot&&!a.guardLock&&a.energy>1;
    if(guarding&&!a.guard){
       clearLinks(a);
       a.guardTime=defendCut||a.guardBuffer&&!c.block ? .184 : 0;
       a.stun=0;this.emit('shield',{a})
    }
-   a.guard=!!guarding;if(a.dash)a.guardBuffer=0;
+   a.guard=!!guarding;if(guarding&&a.bindTime)a.recovery=0;if(a.dash)a.guardBuffer=0;
    if(a.guard){a.guardTime+=dt;a.energy-=dt*9;a.regenWait=.21}
    if(st.sword&&free&&aligned&&hasTarget&&!a.guard&&c.vulcan&&!a.headGun&&!a.hot&&a.energy>=2&&d<70){
       a.headGun=.083;a.energy-=2;
@@ -1193,6 +1207,7 @@ export class Battle{
           target.retreat||target.tech||!this.line(a,target))return;
        h.chaseLeft=0;h.heading=a.yaw
     }
+    if(a.beamBind&&!(a.st.sf&&h.kind==='ult'))return;
     h.t+=dt;const u=h.t/h.len;
     if(h.dragon!=null)return dragonAction(this,a,h);
     if(a.st.sf&&['xiphias','calidus','ult'].includes(h.kind))return freedom.action(this,a,h,c);
@@ -1239,17 +1254,6 @@ export class Battle{
              if(!surface&&!inside(q))continue;
              const contact=surface?.point??strikeContact(a,q,path);
              if(!contact)continue;
-             if(!redArmor(a)&&!redArmor(q)&&striking(q)&&facing(q,a)<.9&&Math.abs(q.act.t/q.act.len-contactPhase(q.act))<.081){
-                for(const fighter of [a,q]){
-                   fighter.kick.copy(forward(fighter.yaw)).multiplyScalar(-24);
-                   fighter.act=null;fighter.meleeBuf=fighter.chain=fighter.comboWait=0;
-                   fighter.recovery=.32;fighter.bindTime=.30;
-                   fighter.dashCD=0;fighter.pursueTime=0
-                }
-                this.emit('clash',{a,b:q,voice:thrust?'thrust':'slash',over:!!h.over,pos:centerOf(a).lerp(centerOf(q),.5)});
-                stopPair(a,q,.083);
-                return
-             }
              const last=!!h.heavy;
              const boost=h.style==='counter'?1.75:h.style==='stab'?1.18:h.style==='lift'?1.11:1;
              const guarded=q.guard&&facing(q,a)<1.36;
@@ -1335,7 +1339,7 @@ export class Battle{
        }
     }else if(h.kind==='unibeam'){
       if(h.t<.36&&active(target))h.lock.copy(centerOf(target,4.2));
-      if(h.tick<5&&h.t>=.45+h.tick*.105){
+      if(h.tick<5&&h.t>=ignition.unibeam+h.tick*.105){
          const from=centerOf(a,5.82).addScaledVector(forward(a.yaw),.74);
          if(!h.tick)this.emit('beamStart',{a,pos:from});
          this.cast(a,from,h.lock,105,'unibeam',.83+.11*h.tick,.14);
@@ -1383,7 +1387,7 @@ export class Battle{
         }
       }else if(h.support){
          this.supportStep(a,h)
-      }else if(h.t>=.561+.115*h.tick&&h.tick<8){
+      }else if(h.t>=ignition.ult+.115*h.tick&&h.tick<8){
          if(!h.tick)this.emit('beamStart',{a,pos:centerOf(a),big:true});
          if(tar&&canAim(a,tar))h.lock.lerp(centerOf(tar,4.23).addScaledVector(tar.v,.045),.51);
          const from=this.muzzle(a);
@@ -1426,9 +1430,9 @@ export class Battle{
     if(b){
        const wall=this.coverHit(centerOf(a,5),point,1.4);
        if(wall.cover?.breakable)this.damageCover(wall.cover,600,centerOf(a,5).lerp(point,wall.t),a);
-       this.damage(a,b,final?440:129,'ult',point,final,dir,true);
     }
-    this.emit('beam',{a,from,to:point,kind:'ult',width:final?3.84:2.42,duration:final?.26:.105,contact:!!b});
+    fireRay(this,{a,from,to:point,kind:'ult',width:final?3.84:2.42,duration:final?.26:.105,contact:!!b},
+       {target:b,point},final?440:129,dir,final,'ult',null,true);
     if(final){
        this.emit('nova',{a,pos:point,from,dir,contact:!!b});
        torqueAt(a,from,dir,-975)
@@ -1439,9 +1443,7 @@ export class Battle{
  cast(a,from,end,dmg,type,width,duration,finish=false){
     const dir=end.clone().sub(from).normalize(),to=from.clone().addScaledVector(dir,226);
     const hit=this.collide(from,to,a.team,width*.783);
-    if(hit.target)this.damage(a,hit.target,dmg,type,hit.point,finish,dir);
-    if(hit.cover)this.damageCover(hit.cover,dmg,hit.point,a);
-    this.emit('beam',{a,from,to:hit.point,kind:type,width,duration,contact:hit.t<1});
+    fireRay(this,{a,from,to:hit.point,kind:type,width,duration,contact:hit.t<1},hit,dmg,dir,finish);
     return hit
  }
  updateDrones(dt){
@@ -1469,6 +1471,7 @@ export class Battle{
     }
  }
  updateShots(dt){
+   cancelBolts(this,dt);
    for(let i=this.shots.length-1;i>=0;i--){
       const s=this.shots[i];s.age+=dt;
       if(s.age>s.life){
@@ -1507,7 +1510,7 @@ export class Battle{
    c.hp-=dmg;
    if(c.hp<=0){c.alive=false;this.emit('collapse',{c,pos:V(c.x,c.h*.43,c.z),a})}
  }
- damage(a,b,value,kind,pos,finish=false,incoming=null,guaranteed=false,skinContact=false){
+ damage(a,b,value,kind,pos,finish=false,incoming=null,guaranteed=false,skinContact=false,emitter=a.act){
     if(!active(b)||charging(b)||b.down)return false;
     if(b.nodes&&b.awake&&kind!=='slash'&&kind!=='thrust'&&!skinContact){
        psiBlock(this,b,a,pos,incoming,kind);return false
@@ -1616,7 +1619,7 @@ export class Battle{
     const openingTime=stagger&&!finish&&!broken&&!blast?opening(b,link,dist(a,b),amount):0;
     if(link?.slot&&a.target===b&&canPilot(a)&&!a.reload&&
        (link.slot==='K'||link.slot==='E'||link.slot==='R'||a.st.sword&&(link.slot==='L'||link.slot==='knife')))a.cd=Math.min(a.cd,.064);
-    const gravityTime=bird&&stagger&&!finish ? gravityStun(a.act,b,kind) : 0;
+    const gravityTime=bird&&stagger&&!finish ? gravityStun(emitter,b,kind) : 0;
     const heavy=finish||broken||blast||core||a.act?.style==='counter'&&melee;
     const stage=a.act?.step||0;
     const bladePower=finish?1.63:broken?1.4:heavy?1.27:(a.id===1?1.2:a.id===2?.94:1.06)+stage*.085;

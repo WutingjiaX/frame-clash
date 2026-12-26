@@ -1,3 +1,4 @@
+import {fireRay} from './beamClash.js';
 import {focusPoint,broken,WEAPON} from './wear.js';
 import {V,clamp} from './common.js';
 import {redArmor} from './awakening.js';
@@ -46,10 +47,9 @@ export function shine(sim,a,b,damage){
    a.fired=.38;
    const from=chest(a,a.awake?4.47:4.36),dir=broken(a,WEAPON)?sim.aimAt(a,b,from,Infinity):focusPoint(a,b,4.2).sub(from).normalize();
    const hit=sim.collide(from,from.clone().addScaledVector(dir,a.st.range),a.team,a.awake?.48:.31);
-   if(hit.target&&sim.damage(a,hit.target,damage*(a.awake?1.32:1),'bolt',hit.point,false,dir)&&!a.awake)stop(hit.target,.29);
-   if(hit.cover)sim.damageCover(hit.cover,damage,hit.point,a);
    sim.emit('shoot',{a,pos:from.clone()});
-   sim.emit('beam',{a,from,to:hit.point,kind:'bolt',width:a.awake?.82:.49,duration:.21,contact:hit.t<1})
+   fireRay(sim,{a,from,to:hit.point,kind:'bolt',width:a.awake?.82:.49,duration:.21,contact:hit.t<1},
+     hit,damage*(a.awake?1.32:1),dir,false,'bolt',target=>{if(!a.awake)stop(target,.29)})
 }
 function sweep(sim,a,radius,arc,dmg,kind,hold){
    const f=V(Math.sin(a.yaw),0,Math.cos(a.yaw));

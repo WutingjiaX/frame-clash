@@ -55,6 +55,8 @@ export class Seat{
        this.kick(-across*.86*k,-.32*k,forward*.86*k,-.76*k,side*.65*k,side*1.02*k);
        this.side=-across;this.warning=Math.min(1,this.warning+k)
     }
+    if(e.type==='beamClash'&&!e.instant)this.kick(0,-.13,.31,.2,0,0);
+    if(e.type==='unbind'||e.type==='beamBreak')this.kick(own?.12:-.12,.16,-.42,-.32,0,own?.24:-.24);
     if(e.type==='parry'||e.type==='clash')this.kick(-across*.32,.19,.53,.47,.28*across,-.48*across);
     if(!own)return;
     if(e.type==='surge')this.kick(.11,-.62,-1.29,.75,.07,.23);

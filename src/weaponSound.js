@@ -329,8 +329,28 @@ export class WeaponSound{
        if(e.broken)hit('debris',.37,1.2,.038);
        break
      }
+     case 'beamClash':
+       if(gate(kind,.065)){
+          if(e.instant){hit('arc',.47,1.61,0,.14);body('bolt',.47,1.28)}
+          else{
+             body('lockup',.83,.72,0,.4);
+             hit('flux',.58,.71,.015,.39,-.31);
+             hit('arc',.46,.98,.112,.26,.35)
+          }
+       }
+       break;
+     case 'beamBreak':
+       body(e.winner?'breach':'boom',.88,e.winner?.87:1.23,0,.49);
+       hit('discharge',.56,1.12,.013,.38);break;
+     case 'unbind':
+       body(e.winner?'breach':'bolt',.74,e.heavy?.77:1.04);
+       hit('shear',.58,1.18,.01,.27);hit('shards',.37,1.08,.036,.33);break;
      case 'intercept':case 'clash':case 'parry':case 'break':
        if(gate(kind+':'+voice,.09)){
+          if(kind==='clash'&&e.heavy){
+             body('lockup',.76,.77,0,.34);hit('jet',.45,.82,.054,.28);
+             hit('shear',.36,.69,.093,.24,-.21);hit('tear',.43,.91,.21,.13,.24)
+          }
           if(voice)accent(.56,.26);
           hit({intercept:'fin',clash:'tear',parry:'arc',break:'shards'}[kind],.55,1.21,.03,.35);
           body('bolt',.75,.86);hit('clash',kind==='intercept'?.45:.83,kind==='parry'?.93:1.18);hit('trace',.21,1.26,.024)}

@@ -185,8 +185,9 @@ export class UI{
      <div class="help-mini"><b>舰队决战</b>　${p?g('dummy'):'T'} 轮选旗舰、敌机与供能舰，${p?g('lock'):'Tab'} 切换附近目标，${p?g('part'):'Z'} 选设备。${p?g('salvo'):'Y'} 呼叫三轮齐射。先击沉全部 7 艘护航舰（含 2 艘供能舰），解除旗舰无敌。破盾后距舰体 32 米内按 ${p?g('board'):'B'} 登舰，用 ${p?g('fire'):'J'} 或 ${p?g('melee'):'K'} 打爆反应堆，${p?g('up'):'空格'}脱离。${p?g('home'):'N'} 锁定己方旗舰，靠近后按住 ${p?g('board'):'B'} 补给。</div>
      <div class="help-mini">${p?'组合键先按住 RT，再按对应键。LS / RS 表示按下摇杆。':'机库按 B 打开武装工坊。'}每架机体有 10 点和三个槽位。${p?['aux1','aux2','aux3'].map(g).join(' / '):'数字键 7 / 8 / 9'} 使用追加武装，自动装置会自行触发。预警弧指向来袭方向。命中前冲刺可精准闪避，返还 11 推进，0.85 秒内可选主射增伤 40% 或近战反击。</div>
      <div class="help-mini"><b>${p?g('awaken'):'Ctrl'} 觉醒　${awakenings[i]?.[0]||''}</b>　命中、受击、精准闪避或格挡蓄能。满槽后按 ${p?g('awaken'):'Ctrl'} ${u.dragon?'永久变身':'启动 12 秒'}，独立于 ${p?g('ult'):'O'}。${awakenings[i]?.[2]||''}。</div>
-     <div class="help-mini"><b>格斗</b>　按住 ${p?g('melee'):'K'} 循环连段。前推突刺、横移侧斩、空中下降下劈。后拉上挑命中后按 ${p?g('dash'):'Shift'} 追击（20% 冲刺条）。拼刀后再次按 ${p?g('melee'):'K'} 抢攻（15%），或冲刺脱离。橙条满后追击增伤 30%。训练中按 ${p?g('dummy'):'T'} 切换靶机。</div>
-     <div class="actions">${button('helpSwap',p?'查看键鼠操作':'查看手柄操作','alt')}${button('close','知道了','accent')}</div>`,'help')
+     <div class="help-mini"><b>格斗</b>　按住 ${p?g('melee'):'K'} 循环连段。前推突刺、横移侧斩、空中下降下劈。后拉上挑命中后按 ${p?g('dash'):'Shift'} 追击（20% 冲刺条）。拼刀后再次按 ${p?g('melee'):'K'} 抢攻（15%），或格挡、冲刺脱离。重刃角力时武器重量、前冲速度和冲刺余量影响结果。橙条满后追击增伤 30%。训练中按 ${p?g('dummy'):'T'} 切换靶机。</div>
+     <div class="help-mini"><b>对射</b>　迎面交错的步枪光束可以抵消。持续炮击对撞 0.4 秒，火力相当会消散，较强的一束可贯穿。镜像练习使用同型机，双方同步起手。</div>
+     <div class="actions">${this.app.screen==='home'?button('clashDrill:blade','练习拼刀','alt')+button('clashDrill:beam','练习对射','alt'):''}${button('helpSwap',p?'查看键鼠操作':'查看手柄操作','alt')}${button('close','知道了','accent')}</div>`,'help')
  }
  settingsPanel(){
    const s={...this.settings,cockpit:this.app.cockpitOn};

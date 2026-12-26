@@ -118,7 +118,14 @@ export class HUD{
    if(type==='shoot'&&a.isPlayer&&e.charged)this.message('反击射击  ×1.4',.43,cyan);
    if(type==='damage'&&a.isPlayer&&e.punish)this.message('失衡追击  ×1.3',.36,lime);
    if(type==='damage'&&e.limit&&(a.isPlayer||b.isPlayer))this.message('倒地保护',.62,orange);
-   if(type==='clash'&&(a.isPlayer||b.isPlayer))this.message('拼刀 · 弹开',.49,orange);
+   const pov=this.app.sim?.player;
+   if(pov&&(pov===a||pov===b)){
+      const win=e.winner===pov;
+      if(type==='clash')this.message(e.heavy?'重刃角力':'拼刀',.37,orange);
+      if(type==='unbind')this.message(e.repeat?'拼刀 · 震开':e.winner?(win?'压制成功':'架势被破'):'拼刀 · 弹开',.48,e.winner?(win?lime:red):orange);
+      if(type==='beamClash'&&!e.instant)this.message('光束对撞',.4,cyan);
+      if(type==='beamBreak')this.message(e.interrupted?'对撞中断':e.winner?(win?'光束贯穿':'光束被压制'):'光束抵消',.54,e.winner?(win?lime:red):cyan)
+   }
    if(type==='cross'&&(a.isPlayer||b.isPlayer))this.message('高速交错',.5,cyan);
    if(type==='pursue'&&a.isPlayer)this.message('空中追击',.53,cyan);
    if(type==='damage'&&a.isPlayer&&e.rear)this.message('背击',.46,orange);
@@ -681,7 +688,7 @@ export class HUD{
  targeting(sim){
     const a=sim.player,c=this.ctx;
     if(a.dead||sim.cd)return;
-    if((a.riposte||a.bindTime||a.pursueTime)&&!(a.escapeWindow&&!a.escapeCD)&&!a.stun&&!a.down){
+    if(!a.bladeBind&&(a.riposte||a.bindTime||a.pursueTime)&&!(a.escapeWindow&&!a.escapeCD)&&!a.stun&&!a.down){
        const input=this.app.input,x=this.w*.5,y=input.touch?this.mobileLine-60:this.app.cockpit?.active?this.h*.646:this.h-148;
        const key=(k,label)=>input.usingPad?input.xbox.label(k):label;
        const dash=key('dash','Shift'),blade=key('melee','K'),gun=key('fire','J');
