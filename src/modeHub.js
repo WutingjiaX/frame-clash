@@ -1,7 +1,7 @@
 import {RAID,raidSpec,raidBosses,raidMap} from './raidData.js';
 import {units,arenas} from './common.js';
 import {modes,difficulties,watchFormats} from './battle.js';
-import {operations,campaignOf} from './campaigns.js';
+import {operations,campaignOf,campaignDifficulties} from './campaigns.js';
 import {earnsXP,earnings,victoryXP} from './career.js';
 import {icon,escapeHTML as esc} from './icons.js';
 import {formation,sizes,formatSize,teamLimit} from './formation.js';
@@ -81,7 +81,7 @@ export function modeHub(ui,watch=false){
     <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'四机混战':'出击编成')}
       ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
       ${watch&&free&&c.mode===1?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
-      <label>AI 难度</label><div class="hub-diff">${difficulties.map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,c.diff===i)).join('')}</div>
+      <label>AI 难度</label><div class="hub-diff">${(campaign?campaignDifficulties:difficulties).map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,c.diff===i)).join('')}</div>
     </div>${options}`;
  const footer=`<span class="pt-estimate">${xp}</span>${watch?'':btn('close','保存设置')}${btn(watch?'playWatch':'launchMatch',(watch?'开始观战':'出击')+icon('arrow'),false,'accent')}`;
  panel(ui,active,body,footer,watch)

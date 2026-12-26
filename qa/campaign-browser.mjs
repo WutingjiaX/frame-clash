@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createArena} from '../server/http.mjs';
 import {start} from './base.mjs';
+import {units} from '../src/common.js';
 import {guide} from './campaign-flight.mjs';
 import {campaigns,supportFor,missionById} from '../src/campaigns.js';
 
@@ -49,21 +50,34 @@ async function connect(p,create){
 }
 async function launch(p,id){
  assert.equal(await p.evaluate(()=>game.board.op.id),id);
- await p.evaluate(()=>{
+ // These are fixed full-medal replay fixtures, not a balance sample.
+ // Exercise the machine picker as well as pilot carry-over and star sync.
+ const [slot,seed]=chronicle?({
+    canopy:[6,1],vanguard:[6,1],ironwall:[9,1],breach:[9,1],
+    trail:[2,1],farewell:[8,1],fifth:[2,2],industrial:[2,2]
+ }[id]||[3,1]):[null,1];
+ if(slot!==null){
+    const at=await p.evaluate(()=>game.board.slot);
+    const steps=(slot-at+units.length)%units.length;
+    const forward=steps<=units.length/2;
+    for(let i=0;i<Math.min(steps,units.length-steps);i++)await click(p,forward?'op:slot:1':'op:slot:-1');
+    assert.equal(await p.evaluate(()=>game.board.slot),slot)
+ }
+ await p.evaluate(seed=>{
     const m=game.board,original=m.launch;
     m.launch=function(){
        const old=Math.random;let index=0;
-       Math.random=()=>++index===1?1/2**31:old();
+       Math.random=()=>++index===1?seed/2**31:old();
        try{return original.call(m)}finally{Math.random=old;m.launch=original}
     }
- });
+ },seed);
  await click(p,'op:launch');
  const actual=await p.evaluate(async()=>{
     const s=game.sim;
     return [s.mission.id,s.cfg.support,s.seed,!!(await s.ticket)?.id]
  });
  const expected=chronicle?!!supportFor(await p.evaluate(()=>game.pilots.profile),missionById(id)):id!=='luna2'&&id!=='medea';
- assert.deepEqual(actual,[id,expected,1,true]);clock+=300000
+ assert.deepEqual(actual,[id,expected,seed,true]);clock+=300000
 }
 async function progress(p,end,style=chronicle?'medals':'pilot'){
  return p.evaluate(([end,style])=>{

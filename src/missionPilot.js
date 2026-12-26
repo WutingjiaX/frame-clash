@@ -42,7 +42,7 @@ export function guide(s,frame,style='pilot'){
       if(!chase&&b.breed==='section')c.x=0;
       if(b.bubble&&d>19){c.z=1;c.x=0;c.dashHeld=true}
       if(b.lit||b.sealed){c.lock=frame%47===0;c.fire=false}
-      if(b.solar){c.z=d<34?-1:d>65?1:0;c.melee=false;c.dash=false;c.ex=c.ult=false}
+      if(b.solar){c.z=d<34?-1:d>Math.min(65,b.markRange-4)?1:0;c.melee=false;c.dash=false;c.ex=c.ult=false}
       if(director.id==='crossfire'&&b.team===2){
          if(s.bots.some(a=>!a.dead&&a.team===1))return {lock:frame%29===0};
          return {block:true}

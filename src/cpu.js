@@ -24,7 +24,7 @@ export function newBrain(rand){
 const distance=(a,b)=>a.p.distanceTo(b.p);
 const up=a=>a&&!a.dead&&a.hp>0;
 const cutting=a=>a.act?.kind==='slash'||a.act?.kind==='thrust';
-const rank=(s,a)=>!s.watching&&!a.team?1:s.cfg.diff;
+const rank=(s,a)=>!s.watching&&!a.team?1:s.combatRank;
 
 function selectTarget(s,a){
    if(a.act||s.armada||!(s.mode===1||s.watching&&s.cfg.watch==='ffa'))return;
@@ -134,7 +134,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
    const gun=aim&&d<a.st.range&&a.mag&&!a.reload;
    const ex=ready&&!a.ex&&aim&&d<role.ex;
    const skill=t>=o.skill;
-   const full=a.gauge>=99.99&&!a.overdrive;
+   const full=o.allowBurst!==false&&a.gauge>=99.99&&!a.overdrive;
    const shot=()=>{if(a.nodes&&a.charge)return;c.fire=true;if(a.nodes)c.fireTap=true};
    const special=key=>{c[key]=true;o.skill=t+.55};
    if(a.pursueTime&&a.sprint>=.2&&b.launch&&!b.tech&&melee&&d<Math.min(a.st.reach,23)&&facing(a,b)<.65){
@@ -231,10 +231,10 @@ export function pilotCommand(s,a){
       move(s,a,b,d,clear,role,o,c,level);
       sight(a,b,d,clear,level,c);
       const threat=defend(s,a,b,d,o,c,level);
-      if((!s.training||s.watching)&&a.resolve>=100&&!a.awake&&!a.fatigue&&!a.act&&
+      if(o.allowBurst!==false&&(!s.training||s.watching)&&a.resolve>=100&&!a.awake&&!a.fatigue&&!a.act&&
          (threat||!b.down&&clear&&d<Math.max(34,role.range+31)))c.awaken=true;
       if(!threat&&!(c.awaken&&a.nodes)){
-         if(b.down&&a.act?.heavy&&a.act.connected&&a.gauge>=100&&a.nodes){
+         if(o.allowBurst!==false&&b.down&&a.act?.heavy&&a.act.connected&&a.gauge>=100&&a.nodes){
             c.ult=true
          }else if(b.down||b.inv>.12){
             c.z=d<14?-.42:0;c.dashHeld=false;

@@ -1,5 +1,6 @@
 import {V,sat,damp,wrap,clamp} from '../common.js';
 import {centerOf} from '../battle.js';
+import {missionTip} from '../campaigns.js';
 import {oneYear} from './oneYear.js';
 import {conflicts} from './conflicts.js';
 import {newtypes} from './newtypes.js';
@@ -35,7 +36,7 @@ export class Director{
     const m=s.mission;
     this.s=s;this.p=s.player;this.id=m.id;this.chapter=chapter;this.script=scripts[m.id];
     this.radio=chapter.unit;this.orbit=m.map===3;this.hazards=[];this.impacts=0;
-    this.airKills=this.purpleKills=0;this.stage=0;this.bonus=[false,false];this.hitLog={};this.siege=false;
+    this.landings=this.airKills=this.purpleKills=0;this.stage=0;this.bonus=[false,false];this.hitLog={};this.siege=false;
     this.title=m.steps[0];this.hint=m.tip;this.count='01 / 03';
     s.cover=flankCover(m.id);
     if(s.fleet){
@@ -59,7 +60,7 @@ export class Director{
  get restricted(){return !!(this.field||this.scene||this.nav||this.scanning)}
  get aim(){return this.nav?.at||this.field?.center||this.scene?.focus}
  clock(seconds){
-    this.until=this.s.t+(Array.isArray(seconds)?seconds[this.s.cfg.diff]:seconds);
+    this.until=this.s.t+(Array.isArray(seconds)?seconds[this.s.combatRank]*(this.s.cfg.diff===3?.9:1):seconds);
     this.duration=this.until-this.s.t
  }
  go(stage,message,title){
@@ -118,7 +119,7 @@ export class Director{
        a.p.set(a.anchor.x+3*Math.sin(3*u),a.anchor.y*(1-u),a.anchor.z-26*u);
        if(u===1){
           a.drop=0;a.attackAt=this.s.t+3.8;a.airborne=false;a.badge='陆';
-          this.breach(495,a.p);this.s.emit('landing',{a,pos:a.p.clone(),speed:7})
+          this.breach(495+this.landings++*[0,135,205,280][this.s.cfg.diff],a.p);this.s.emit('landing',{a,pos:a.p.clone(),speed:7})
        }
     }else a.p.copy(a.fix);
     if(dt>0)a.v.copy(a.p).sub(old).multiplyScalar(1/dt);
@@ -156,6 +157,13 @@ export class Director{
        if(b===this.lead&&a.team===2&&b.hp<=b.max*.45)return 0;
        return a.team===2?.66:1
     }
+    if(b.solar&&!b.sealed&&!b.lit&&this.p.p.distanceTo(b.p)>b.markRange){
+       if(this.s.t>=(this.warnAt||0)){
+          this.warnAt=this.s.t+2.5;
+          this.s.say('距离过远！'+missionTip(this.s.mission,this.s.cfg.diff),'火控',2.4)
+       }
+       b.deflected=this.s.t;return 0
+    }
     if(b.sealed||b.lit||b.bubble&&this.p.p.distanceTo(b.p)>32){
        if(this.s.t>=(this.warnAt||0)){
           this.warnAt=this.s.t+2.5;
@@ -173,11 +181,13 @@ export class Director{
  }
  refit(frac=.1){
     const p=this.p;
-    p.hp=Math.min(p.max,p.hp+Math.round(p.max*frac));p.mag=p.st.mag;
+    p.hp=Math.min(p.max,p.hp+Math.round(p.max*frac*[1,1,.72,.4][this.s.cfg.diff]));p.mag=p.st.mag;
     p.energy=p.st.boost;p.sprint=1;p.reload=p.hot=0
  }
  disarm(){
     const s=this.s,p=this.p;
+    this.tracking=null;
+    this.hazards=this.hazards.filter(h=>h.kind!=='salvo');
     s.zones=[];s.shots=[];s.scheduled=[];s.drones=[];
     p.act=p.down=p.contactInput=p.target=null;p.guard=p.sprinting=false;
     p.kick.setScalar(0);p.v.multiplyScalar(.27);
@@ -243,11 +253,28 @@ export class Director{
     // the projected floor/rail use the same horizontal radius as this test.
     if(gap>h.r||p.inv||p.down||p.dash)return;
     this.impacts++;this.hitLog[h.kind]=(this.hitLog[h.kind]||0)+1;
-    const loss=Math.min(p.hp,Math.ceil(h.power*(p.guard?.23:1)*[.72,1,1.2][s.cfg.diff]*(p.st.aptitude?.armor||1)));
+    const loss=Math.min(p.hp,Math.ceil(h.power*(p.guard?.23:1)*[.72,1,1.23,1.48][s.cfg.diff]*(p.st.aptitude?.armor||1)));
     p.hp-=loss;p.received+=loss;p.flashTime=.15;
     s.emit('storyHit',{a:p,pos:centerOf(p),dir:h.to.clone().sub(h.from).normalize(),
        power:sat(loss/600)+.27,amount:loss,heavy:loss>=400,guard:!!p.guard});
     if(!p.hp){p.dead=true;p.deaths++;s.emit('fleetKill',{pos:centerOf(p),velocity:p.v.clone(),ship:false})}
+ }
+ // Track a patch of ground, not buttons or the player's current target.
+ // The barrage commits to the old position. A lateral dash breaks the fix.
+ counterBattery(){
+    const {s,p}=this,rank=s.cfg.diff;
+    if(!rank||this.restricted||p.down||this.done){
+       this.tracking=null;return
+    }
+    const radius=[0,11,13,15][rank];
+    if(!this.tracking||distance(p.p,this.tracking)>radius){
+       this.tracking=p.p.clone();this.fixAt=s.t;this.salvoCount=0;return
+    }
+    if(p.stun||s.t-this.fixAt<[0,4.2,3.3,2.8][rank]||this.hazards.some(h=>!h.fired&&h.kind!=='solar'))return;
+    const at=centerOf(p);
+    this.warn('salvo',at.clone().add(V(this.salvoCount%2?-75:75,75,60)),at,radius,
+       [0,1.85,1.55,1.35][rank],510+Math.min(3,this.salvoCount)*180);
+    this.fixAt=s.t;this.salvoCount++
  }
  rain(kind,period=3,r=10,delay=1.43){
     const s=this.s;
@@ -280,10 +307,11 @@ export class Director{
        }
        if(s.t>=h.end+.39)this.hazards.splice(i,1)
     }
-    if(p.dead)return this.fail('机体被击破。'+s.mission.tip);
-    if(!s.base.hp)return this.fail((this.asset||'防线')+'失守。'+s.mission.tip);
-    if(!s.timeLeft)return this.fail('作战窗口关闭。'+s.mission.tip);
+    if(p.dead)return this.fail('机体被击破。'+missionTip(s.mission,s.cfg.diff));
+    if(!s.base.hp)return this.fail((this.asset||'防线')+'失守。'+missionTip(s.mission,s.cfg.diff));
+    if(!s.timeLeft)return this.fail('作战窗口关闭。'+missionTip(s.mission,s.cfg.diff));
     if(this.field)return stepField(this,dt);
-    this.script.tick(this,dt)
+    this.script.tick(this,dt);
+    if(!s.result)this.counterBattery()
  }
 }

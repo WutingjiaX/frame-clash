@@ -5,8 +5,7 @@ import trinity from '../assets/trinity.webp';
 import offensive from '../assets/odessa-final.webp';
 import {units} from './common.js';
 import {icon,escapeHTML as esc} from './icons.js';
-import {difficulties} from './battle.js';
-import {campaigns,chapterNo,episodeLabel,chapterById,missionById,recommended,missionNo,opTime,campaignOf,recordOf,supportFor} from './campaigns.js';
+import {campaignDifficulties,missionTime,missionTip,campaigns,chapterNo,episodeLabel,chapterById,missionById,recommended,missionNo,opTime,campaignOf,recordOf,supportFor} from './campaigns.js';
 
 const fronts={...banners,medea,trinity,'odessa-final':offensive};
 const stars=n=>`<span class="op-stars" aria-label="${n} 星">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`;
@@ -104,19 +103,20 @@ export class CampaignBoard{
         }).join('')}
        </div>
        <article class="op-brief">
-         <header><b>${episodeLabel(m)}　 /　${m.en}</b><span>限时 ${opTime(m.seconds)}${log?'　·　最佳 '+opTime(log.best/1000):''}</span></header>
+         <header><b>${episodeLabel(m)}　 /　${m.en}</b><span>限时 ${opTime(missionTime(m,this.diff))}${log?'　·　最佳 '+opTime(log.best/1000):''}</span></header>
          <h3>${m.name}</h3><p>${m.brief}</p>
          <div class="op-orders">${m.steps.map(o=>'<b>'+o+'</b>').join('<i>›</i>')}</div>
-         <p class="op-tip">${m.tip}</p>
+         <p class="op-tip">${missionTip(m,this.diff)}</p>
          <div class="op-medals">${m.medals.map(text=>`<span><i>★</i> ${text}</span>`).join('')}</div>
        </article>
      </div>
      <footer>
        <div class="op-machine">${act('op:slot:-1','‹','','上一台机体')}<div>${icon(this.slot,'silhouette')}<span><small>出击机体　·　${kit==='000'?'标准武装':kit}</small><b>${esc(ui.name(this.slot))}</b></span></div>${act('op:slot:1','›','','下一台机体')}</div>
-       <div class="op-diff">${difficulties.map((v,i)=>act('op:diff:'+i,v,i===this.diff?'chosen':'')).join('')}</div>
+       <div class="op-diff" role="group" aria-label="战役难度">${campaignDifficulties.map((v,i)=>act('op:diff:'+i,v,i===this.diff?'chosen':'')).join('')}</div>
        ${act('op:launch',`<span>${log?'再次出击':'出击'}</span><small>ENTER</small>${icon('arrow')}`,'op-launch accent')}
      </footer>
      <div class="op-save"><span>${h.name?esc(h.name)+'　·　账号同步':'游客　·　本机存档'}　 /　 Lv.${h.level}</span>
+       <span class="op-advice">${['熟悉任务与操作','留意齐射预警，及时换位','警惕侧袭、觉醒与必杀','王牌 · 极限时窗，推荐高等级驾驶员'][this.diff]}</span>
        <span>${supply?supply+'已抵达　·　初始必杀 +25%':m.gift?'获得两星可为下一关补给 25% 必杀槽':'完成任务可获得驾驶员经验'}</span></div>
     </div></section>`
  }

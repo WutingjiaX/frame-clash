@@ -7,7 +7,7 @@ const number=d=>d.living.length+' 敌';
 function fragments(d,start){
  for(let i=0;i<3;i++){
     const n=start+i,a=d.site('卫星残块 0'+(n+1),'debris',[-48,12,58,45,-7,-54][n],82,515,{y:19+11*i});
-    a.fallPath={to:d.s.base.p.clone(),time:14.5+i*4-d.s.cfg.diff*1.6}
+    a.fallPath={to:d.s.base.p.clone(),time:14.5+i*(4-d.s.cfg.diff*.55)-d.s.cfg.diff*1.6}
  }
  d.focus()
 }
@@ -70,7 +70,8 @@ export const conflicts={
              if(!d.left){
                 if(!n.inside)return d.fail('冲击波越过残骸。按 W 和 Shift 第一时间进入蓝圈，保持 F。');
                 d.go(1,'闪光到达！保持 F，冲击波还没有过去。');
-                s.emit('nova',{a:p});d.blastAt=s.t;d.clock(3.5)
+                d.blastPos=V(18,44,174);d.blastAt=s.t;
+                s.emit('nova',{a:p,pos:d.blastPos.clone()});d.clock(3.5)
              }
           }else{
              if(!n.inside||n.hold<.98)d.leak+=dt;
@@ -102,14 +103,21 @@ export const conflicts={
              s.emit('fleetKill',{pos:centerOf(a),velocity:a.v.clone(),ship:false})
           }
           if(!s.base.hp)return d.fail('回收舰解体。优先拦截倒计时最短的残块。');
+          if(s.cfg.diff&&s.t>=(d.shrapnelAt||2)){
+             d.shrapnelAt=s.t+[0,5.4,4.1,3.5][s.cfg.diff];
+             const point=centerOf(d.p);
+             d.warn('rock',point.clone().add(V(-48,72,22)),point,12,1.65,445)
+          }
           const b=d.priority();
           if(b)d.order(Math.max(0,b.fallPath.time+b.timeIn-s.t).toFixed(1)+' s','最近撞击　·　Tab 优先锁定　·　漏过 '+d.lost);
-          if(!d.stage&&(d.done||s.t>=14)){
+          if(!d.stage&&(d.done||s.t>=14-s.cfg.diff*1.5)){
              d.go(1,'另一面也在剥落！第二批残块已进入射程。');
              fragments(d,3);d.refit(0)
           }else if(d.stage===1&&d.done){
-             d.go(2,'回收舰开始转向！击退阻拦的机动小队。');
-             d.screen(2,1170,'封锁部队')
+             d.go(2,s.cfg.diff?'回收舰现场整备完毕！注意侧翼，突破封锁。':'回收舰开始转向！击退阻拦的机动小队。');
+             if(s.cfg.diff)d.refit(.2*(1-d.lost/6));
+             d.screen(2,1170,'封锁部队');
+             if(s.cfg.diff>=2)d.deploy(2,'侧翼拦截机',63,-42,790,{y:33,battery:false})
           }
        }else{
           d.order(number(d),'击退拦截机　·　保护回收舰');

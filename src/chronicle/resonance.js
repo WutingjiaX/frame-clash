@@ -20,7 +20,7 @@ export function beginField(d,shield){
  const s=d.s,p=d.p;
  d.disarm();
  d.field={shield,required:s.cfg.diff,center:p.p.clone().add(V(0,8,26)),origin:p.p.clone(),yaw:p.yaw,
-    width:[.42,.345,.28][s.cfg.diff],speed:0,reach:4,pressure:0,inBand:true,heat:0,elapsed:0,thrust:0,cursor:0,goal:0,integrity:1,aligned:0,peaks:0,hot:0,overheated:false,strength:0};
+    width:[.42,.345,.28,.245][s.cfg.diff],speed:0,reach:4,pressure:0,inBand:true,heat:0,elapsed:0,thrust:0,cursor:0,goal:0,integrity:1,aligned:0,peaks:0,hot:0,overheated:false,strength:0};
  d.go(2,shield?'按住 F 展开屏障。用 A / D 跟随蓝色窗口，守住三次光压！':'按住 W 顶住岩体，Shift 增推。用 A / D 修正偏移！');
  d.clock(shield?16:[31,22,19]);
  s.emit('resonance',{a:p,shield})

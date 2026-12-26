@@ -2,7 +2,7 @@ import {modeHub} from './modeHub.js';
 import {formatSize,sizes} from './formation.js';
 import {awakenings} from './awakening.js';
 import {afterAction,debriefButtons,debrief} from './campaignUI.js';
-import {missionNo,campaignOf} from './campaigns.js';
+import {missionNo,campaignOf,campaignDifficulties} from './campaigns.js';
 import {units,arenas} from './common.js';
 import {drawWorkshop} from './workshop.js';
 import {RAID,raidSpec,raidMap} from './raidData.js';
@@ -241,7 +241,7 @@ export class UI{
     }).join('');
     this.close();this.main.className='results';this.main.scrollTop=0;
     this.main.innerHTML=`<div class="result-inner ${r.win?'won':'lost'}${m?' op-results':''}">
-     <div class="code">${m?campaignOf(m.id).name+'　 /　 '+missionNo(m)+'　'+m.name:(c.mode<2?'自由对战 '+formatSize(sizes(c)):modes[c.mode].tag)+'　 /　 '+(this.app.sim.orbitName||arenas[c.map].name)}　 /　 ${c.online?'ONLINE PVP':difficulties[c.diff]}</div>
+     <div class="code">${m?campaignOf(m.id).name+'　 /　 '+missionNo(m)+'　'+m.name:(c.mode<2?'自由对战 '+formatSize(sizes(c)):modes[c.mode].tag)+'　 /　 '+(this.app.sim.orbitName||arenas[c.map].name)}　 /　 ${c.online?'ONLINE PVP':(m?campaignDifficulties:difficulties)[c.diff]}</div>
      <div class="result-title"><div class="winner">${r.draw?'DRAW':r.win?'VICTORY':'DEFEAT'}</div>
      <h3>${m?summary.title:r.draw?'平局':r.win?'作战胜利':r.timeout?'时间耗尽':'作战失败'}</h3></div>${c.online?`<p>${esc(r.reason)}</p>`:''}
      ${m?afterAction(this.app.sim,summary):''}

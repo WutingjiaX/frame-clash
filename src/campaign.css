@@ -90,8 +90,11 @@
 .op-machine small{display:block;font-size:.79em;color:#abc1d9;margin-bottom:.31em}
 .op-machine b{display:block;max-width:10em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .op-machine button{color:var(--aqua);font:1.86em var(--a);padding:0 .3em .18em}
-.op-diff button{color:#a7bfd7;padding:.58em 1.1em;border:1px solid #9bcaf239;margin-left:-1px}
+.op-diff{flex-shrink:0}
+.op-diff button{color:#a7bfd7;padding:.58em .82em;border:1px solid #9bcaf239;margin-left:-1px}
 .op-diff button.chosen{background:#153857;color:#a0ebff;border-color:#67dbffcc;z-index:1}
+.op-diff button:last-child.chosen{color:#ffd386;background:#472f19;border-color:#ffbf58}
+.op-advice{color:#ffcf85}
 button.op-launch{height:4.8em;min-width:25%;gap:1.1em;border-radius:0;clip-path:polygon(6% 0,100% 0,100% 100%,0 100%);padding-left:1em}
 .op-launch span{font-size:1.65em;font-weight:850;letter-spacing:.13em;transform:skew(-8deg)}
 .op-launch small{font:700 1em var(--a);opacity:.76}

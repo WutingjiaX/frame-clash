@@ -103,7 +103,7 @@ export const newtypes={
           }
           return
        }
-       d.pressure=sat(d.pressure-dt*d.leaks*[.009,.0118,.0147][d.s.cfg.diff]);
+       d.pressure=sat(d.pressure-dt*d.leaks*[.009,.0118,.0147,.017][d.s.cfg.diff]);
        if(!d.pressure)return d.fail('避难区气压耗尽。按住 W 和 F 依次接近三处闸门，空隙用 Shift 加速。');
        d.order(pct(d.pressure),'剩余气压　·　泄漏点 '+d.leaks+' 处');
        if(d.follow(dt))d.win(d.pressure>=.55,d.health>=.7,'气压 '+pct(d.pressure)+'　　'+hull(d),'pressure');
@@ -137,7 +137,9 @@ export const newtypes={
        }
        d.order(left(d),d.cannon?'主炮耐久 '+pct(d.cannon.hp/d.cannon.max)+'　·　全弹发射':'剩余浮筒 '+d.living.length+'　·　红线锁定后侧闪');
        if(s.t>d.next){
-          d.next=s.t+4.8;d.volley('fan',V(0,14,34),5.1,.37,1.93,473)
+          d.next=s.t+[4.8,4.8,4.1,3.7][s.cfg.diff];
+          d.volley('fan',V(0,14,34),5.1,.37,1.93,473);
+          if(d.cannon&&s.cfg.diff>=2)d.warn('mega',centerOf(d.cannon),centerOf(d.p),12,1.44,478)
        }
        if(d.cannon?.dead)d.win(d.left>=10,!d.impacts,'距充满 '+left(d)+'　　扇面命中 '+d.impacts+' 次','harbor',2.4)
     }
@@ -156,7 +158,7 @@ export const newtypes={
              d.go(1,'锁定恢复！击退最后一架拦截机。');
              d.lead=d.deploy(2,'最后的拦截机',-12,49,2900,{ace:true,y:32});d.refit(.18)
           }else if(s.t>=d.next){
-             d.next=s.t+5.6;
+             d.next=s.t+[5.6,5.1,4.5,3.8][s.cfg.diff];
              for(const b of d.living)d.volley('cross',centerOf(b),4.6,0,1.94,323)
           }
        }else if(!d.nav){

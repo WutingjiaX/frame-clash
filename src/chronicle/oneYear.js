@@ -1,5 +1,6 @@
 import {V,sat} from '../common.js';
 import {centerOf} from '../battle.js';
+import {markRange,missionTip} from '../campaigns.js';
 
 const pct=v=>Math.floor(v*100)+'%';
 const time=d=>d.s.t.toFixed(1)+' 秒';
@@ -7,8 +8,12 @@ const limit=d=>d.left.toFixed(1)+' s';
 const enemy=d=>d.living.length+' 敌';
 function drops(d,n){
  for(let i=0;i<n;i++){
-    const a=d.deploy(i===1?2:0,'空降突击机',(i-(n-1)/2)*45,25+i*12,605,{y:40+9*i,battery:false});
-    a.drop=9.4+i*2.9-d.s.cfg.diff;a.badge='降'
+    // Second lift descends on the opposite flank, under covering fire.
+    const rank=d.s.cfg.diff,flank=rank&&n===2;
+    const x=flank?72-i*128:(i-(n-1)/2)*45,z=flank?-20-i*12:25+i*12;
+    const a=d.deploy(i===1?2:0,'空降突击机',x,z,605,{y:40+9*i,battery:false});
+    a.drop=9.4+i*(rank?2.22:2.9)-rank;
+    a.badge='降'
  }
  d.focus()
 }
@@ -25,8 +30,16 @@ export const oneYear={
        drops(d,3);d.go(0,'第一批三架！攻击降落伞下方的机体，抢在敌人着陆之前。')
     },
     tick(d){
-       if(!d.stage&&(d.s.t>13||d.done)){
-          d.go(1,'第二批从云层切入，按 Tab 锁定离地面最近的空降机。');
+       const rank=d.s.cfg.diff;
+       if(rank&&d.s.t>=(d.coverAt||2.1)){
+          const cover=d.living.find(a=>a.drop);
+          if(cover){
+             d.volley('cross',centerOf(cover),5.5,rank>=2?.23:0,1.65,390);
+             d.coverAt=d.s.t+[0,5.3,4.2,3.6][rank]
+          }
+       }
+       if(!d.stage&&(d.s.t>[13,11,9.5,8][rank]||d.done)){
+          d.go(1,rank?'第二批从两侧切入！着陆越多，闸门损伤越重。按 Tab 拦截。':'第二批从云层切入，按 Tab 锁定离地面最近的空降机。');
           drops(d,2);d.refit(.06)
        }
        const air=d.living.filter(b=>b.drop);
@@ -103,10 +116,10 @@ export const oneYear={
     start(d){
        d.guns=[-1,0,1].map((k,i)=>{
           const b=d.site('要塞重炮 0'+(i+1),'turret',k*46,k?32:69,1400,{y:27+9*k});
-          b.solar=true;b.stopAt=b.max-340;b.sealed=i>0;return b
+          b.solar=true;b.markRange=markRange(d.s.cfg.diff);b.markHP=[340,470,620,760][d.s.cfg.diff];b.stopAt=b.max-b.markHP;b.sealed=i>0;return b
        });
        d.screen(2,685,'镜阵截击机',false);
-       d.go(0,'连续射击标记炮台。焦点会从左舷逐步移向右舷。');d.next=2.35
+       d.go(0,d.s.cfg.diff?missionTip(d.s.mission,d.s.cfg.diff):'连续射击标记炮台。焦点会从左舷逐步移向右舷。');d.next=2.35
     },
     tick(d){
        const s=d.s;
@@ -121,11 +134,14 @@ export const oneYear={
        const active=d.guns.filter(b=>!b.dead),free=active.filter(b=>!b.lit);
        if(free.length===1&&d.stage!==2)d.go(2,'只剩最后一座！敌方炮口正在转向。');
        if(s.t>=d.next&&free.length){
-          d.next=s.t+4.6;
-          d.volley('ion',centerOf(free[0]),7)
+          d.next=s.t+[4.6,4.4,3.9,3.4][s.cfg.diff];
+          d.volley('ion',centerOf(free[0]),7);
+          if(s.cfg.diff>=2&&free.length>1)d.volley('ion',centerOf(free.at(-1)),5,0,1.93,260)
        }
        const b=d.p.target;
-       d.order((3-active.length)+' / 3',active.some(q=>q.lit)?'撤到 22 米外　·　等待照射':b?.solar&&!b.sealed?'火控标记 '+Math.min(340,b.max-b.hp)+' / 340　·　连续射击':'Tab 锁定开放的炮台');
+       let hint='Tab 锁定开放的炮台';
+       if(b?.solar&&!b.sealed)hint=d.p.p.distanceTo(b.p)>b.markRange?'W + Shift　·　进入 '+b.markRange+' 米内标记':'火控标记 '+(b.max-b.hp)+' / '+b.markHP+'　·　连续射击';
+       d.order((3-active.length)+' / 3',active.some(q=>q.lit)?'撤到 22 米外　·　等待照射':hint);
        if(!active.length)d.win(!d.hitLog.solar,s.t<=35,'聚光摧毁 3 座　　灼伤 '+(d.hitLog.solar||0)+' 次　　'+time(d),'sun')
     }
  },
@@ -146,8 +162,9 @@ export const oneYear={
        if(d.stage===1&&gap<=32)d.go(2,'已进入屏障。抓住主炮充能间隙摧毁核心！');
        d.order(d.core?Math.ceil(gap)+' m':(2-d.living.length)+' / 2',!d.core?'击破左右炮座　·　注意红圈':gap>32?'远射无效　·　冲入 32 米内':'屏障内侧　·　K 连斩核心');
        if(d.s.t>=d.next){
-          d.next=d.s.t+5.45;
-          d.warn('mega',V(0,35,30),centerOf(d.p),13.5,1.95,730)
+          d.next=d.s.t+[5.45,4.7,4,3.6][d.s.cfg.diff];
+          d.warn('mega',V(0,35,30),centerOf(d.p),13.5,1.95,730);
+          if(d.s.cfg.diff&&d.core)d.volley('ion',V(0,35,30),5,0,1.26,365)
        }
        if(d.done)d.win(!d.hitLog.mega,d.integrity>=.65,'旗舰耐久 '+pct(d.integrity)+'　　主炮命中 '+d.impacts+' 次','colossus',2.15)
     }
@@ -163,7 +180,8 @@ export const oneYear={
           if(!d.stage&&d.living.length<4)d.go(1,'信号正在收窄，剩下的攻击端会同时开火。');
           if(d.done){
              d.go(2,'找到本机了！没了浮游武器，正面突破。');
-             d.deploy(2,'高速控制机',-27,62,1850,{y:30,ace:true});d.refit()
+             d.deploy(2,'高速控制机',-27,62,1850,{y:30,ace:true});d.refit();
+             if(d.s.cfg.diff>=2)d.deploy(0,'侧翼护卫',64,-21,840,{y:24})
           }else if(d.s.t>=d.next){
              d.next=d.s.t+4.61;
              for(const b of d.living)d.volley('cross',centerOf(b),4,0,1.66,235)
@@ -183,6 +201,7 @@ export const oneYear={
        if(!d.stage&&d.guns.every(b=>b.dead)){
           d.go(1,'航母舰桥暴露！穿过火网，不必追逐巡逻机。');
           d.bridge=d.site('指挥舰桥','bridge',2,73,2140,{y:35,battery:true,focus:true});
+          if(d.s.cfg.diff)d.deploy(2,'舰桥增援',-67,-20,850,{y:34,ace:d.s.cfg.diff===3,battery:false});
           d.refit(.08);d.next=d.s.t+1.6
        }
        if(d.s.t>=d.next){
@@ -197,7 +216,8 @@ export const oneYear={
  escape:{
     start(d){
        d.go(0,'母舰已经无法移动。截下追兵，准备牵引救生艇。');
-       d.screen(2,975,'要塞追兵')
+       d.screen(2,975,'要塞追兵');
+       if(d.s.cfg.diff>=2)d.deploy(2,'要塞追击队长',64,-21,1110,{y:33,ace:true})
     },
     tick(d,dt){
        if(!d.stage){

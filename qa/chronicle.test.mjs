@@ -112,8 +112,10 @@ test('defusing requires remaining inside the beacon. Leaving resets the fuse, ex
 test('the solar focus caps a lethal hit and does not accept damage on the next locked socket',()=>{
  const s=start('sunpoint'),d=s.story,[a,b]=d.guns;
  hit(s,b);assert.equal(b.hp,b.max);
- hit(s,a);assert.equal(a.hp,a.max-340);assert.ok(a.lit&&!a.dead);
- hit(s,a);assert.equal(a.hp,a.max-340);
+ hit(s,a);assert.equal(a.hp,a.max);assert.ok(!a.lit);
+ s.player.p.copy(a.p);s.player.p.z-=44;
+ hit(s,a);assert.equal(a.hp,a.max-470);assert.ok(a.lit&&!a.dead);
+ hit(s,a);assert.equal(a.hp,a.max-470);
  s.t=1.95;d.update(tick);assert.ok(b.sealed&&!a.dead);
  s.t=1.97;d.update(tick);assert.ok(!b.sealed&&a.dead);assert.equal(s.player.target,b)
 });
@@ -145,6 +147,8 @@ test('holding outside the shelter cannot bypass the nuclear shock. Losing cover 
  a.until=late.t;a.update(tick);assert.equal(late.result.win,false);
  const s=start('nightmare'),d=s.story;
  s.player.p.copy(d.nav.at);s.flight={block:true};d.until=0;d.update(tick);
+ assert.deepEqual(s.drain().find(e=>e.type==='nova')?.pos,d.blastPos);
+ assert.ok(d.blastPos.isVector3);
  assert.equal(d.stage,1);s.flight={};
  for(let i=0;i<190&&!s.result;i++){s.t+=tick;d.update(tick)}
  assert.equal(s.result?.win,false);assert.match(s.result.reason,/崩溃/)
@@ -238,4 +242,66 @@ test('the first frame carries finite telemetry, progress uses screen-right input
  for(let i=0;i<12;i++){s.flight={block:true,x:1};d.update(tick);d.steer(d.p,s.flight,tick)}
  assert.ok(f.cursor>0&&d.p.p.x<f.origin.x);
  assert.equal(controls({app:{input:{usingPad:true}}},'F　W + Shift　A / D　Tab'),'LT　左摇杆 + LS　左摇杆左右　RS')
+});
+
+test('stationary fire no longer paints a distant gun, novice keeps its original long-range lock',()=>{
+ for(const diff of [0,1,2,3]){
+    const s=start('sunpoint',diff),g=s.story.guns[0];
+    assert.equal(g.markRange,[Infinity,66,54,45][diff]);
+    hit(s,g);
+    if(diff){
+       assert.equal(g.hp,g.max);assert.equal(s.story.hazards.length,0);
+       s.player.p.copy(g.p);s.player.p.z-=g.markRange;
+       hit(s,g)
+    }
+    assert.ok(g.lit);assert.equal(g.hp,g.max-[340,470,620,760][diff])
+ }
+});
+
+test('counter-battery fire commits to the marked spot and stands down during interactions',()=>{
+ const s=start('lifeline',2),d=s.story,p=s.player;
+ d.counterBattery();s.t+=3.31;d.counterBattery();
+ const salvo=d.hazards.find(h=>h.kind==='salvo');
+ assert.ok(salvo&&salvo.end>s.t+1.5);
+ const hp=p.hp;
+ p.p.x+=20;s.t=salvo.end;d.update(tick);
+ assert.ok(salvo.fired);assert.equal(p.hp,hp);
+ d.route('fuse',[[0,0]],'引信',1.5);
+ for(let i=0;i<8;i++){s.t++;d.counterBattery()}
+ assert.ok(!d.hazards.some(h=>h.kind==='salvo'));
+ const easy=start('lifeline',0);
+ easy.story.counterBattery();easy.t+=30;easy.story.counterBattery();
+ assert.equal(easy.story.hazards.length,0)
+});
+
+test('campaign commanders can spend awakening and ultimate while regular pilots keep fighting',()=>{
+ for(const diff of [1,2,3]){
+    const s=start('miracle',diff),a=s.story.lead;
+    s.t=5;a.target=s.player;a.p.copy(s.player.p);a.p.z+=27;a.yaw=Math.PI;
+    s.brain(a,tick);
+    assert.ok(a.bot.pilot);
+    a.bot.think=a.bot.skill=0;a.resolve=a.gauge=100;
+    const cmd=s.brain(a,tick);
+    assert.equal(!!cmd.awaken,diff>=2);
+    assert.equal(!!cmd.ult,diff>=2);
+    const wing=s.story.deploy(0,'Wing',5,24,920);
+    wing.target=s.player;wing.resolve=wing.gauge=100;
+    const cover=s.brain(wing,tick);
+    assert.ok(!cover.ult&&!cover.awaken)
+ }
+});
+
+test('ace supports all thirty objectives on the replay clock without invalid difficulty indices',()=>{
+ for(const m of operations){
+    const s=sortie(m.id,3,3,101),limit=s.timeLeft;
+    assert.ok(limit>0&&limit<=m.seconds);
+    const tape=run(s);
+    assert.ok(s.result&&Number.isFinite(s.t+s.player.hp+s.base.hp),m.id);
+    assert.ok(s.actors.every(a=>Number.isFinite(a.hp+a.p.x+a.p.y+a.p.z)),m.id);
+    assert.equal(s.cfg.diff,3);
+    const proof=replay({...s.cfg,intro:true,seed:101},tape.rows);
+    assert.equal(proof?.t,s.result.t,m.id);
+    assert.equal(proof?.win,s.result.win,m.id);
+    assert.equal(proof?.stars,s.result.stars,m.id)
+ }
 });

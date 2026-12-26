@@ -166,6 +166,10 @@ export class Battle{
  }
  reset(seed){
     const cfg=this.cfg;
+    // Campaign ace uses elite targeting and reaction timing. Its distinct
+    // pressure, resources and objectives are handled by Campaign.
+    this.combatRank=Math.min(cfg.diff,2);
+    this.enemyDamage=[.56,.81,1.01][this.combatRank];
     this.seed=seed;this.driveLog=null;this.fleet=cfg.map===3?new Fleet(seed):null;this.rand=rng(seed);this.t=0;this.timeLeft=modes[this.mode].seconds;this.cd=2.25;
     this.zones=[];this.events=[];this.bots=[];this.shots=[];this.drones=[];this.scheduled=[];this.cover=makeCover(cfg.map);
     this.lastID=0;this.actors=[];this.result=null;this.halt=0;this.wave=1;this.reserves=[this.mode===1?2:0,this.mode===1?2:0];
@@ -857,7 +861,7 @@ export class Battle{
     return centerOf(a,5.78+Math.sin(a.pitch)*reach).addScaledVector(f,Math.cos(a.pitch)*reach).addScaledVector(r,-side*(a.id===MARK42?1.06:1.58))
  }
  spread(a,b){
-    const err=((a.isPlayer?.072:[2.42,1.27,.61][this.cfg.diff])+aimError(a,dist(a,b)))*(a.st.aptitude?.scatter??1);
+    const err=((a.isPlayer?.072:[2.42,1.27,.61][this.combatRank])+aimError(a,dist(a,b)))*(a.st.aptitude?.scatter??1);
     const x=(this.rand()-.5)*err*2,z=(this.rand()-.5)*err*2;
     return V(x,(this.rand()-.5)*err*1.55,z)
  }
@@ -865,7 +869,7 @@ export class Battle{
     return this.aimPoint(a,b,from,vel,lead).sub(from).normalize()
  }
  aimPoint(a,b,from,vel,lead=1,reach=0,spread=this.spread(a,b)){
-    const aim=focusPoint(a,b,b.port?4.1:4.45),diff=this.cfg.diff;
+    const aim=focusPoint(a,b,b.port?4.1:4.45),diff=this.combatRank;
     let predict=b.v.clone();predict.y*=b.airborne?.68:.18;
     predict.clampLength(0,26);
     if(!a.isPlayer)lead*=[.31,.65,.89][diff];
@@ -1437,7 +1441,7 @@ export class Battle{
     const rear=melee&&facing(b,a)>1.88;
     if(rear)value*=a.id===2?1.35:1.14
     value*=melee?.95:ult?.86:.71;
-    if(!this.watching&&!a.isPlayer&&a.team===1)value*=[.56,.81,1.01][this.cfg.diff];
+    if(!this.watching&&!a.isPlayer&&a.team===1)value*=this.enemyDamage;
     if(b.brace>0)value*=.61;
     if(b.st.sword&&!melee&&(b.sprinting||b.dash||b.act?.catch&&b.act.t/b.act.len<.5))value*=.88;
     const ordinary=!guaranteed&&!ult&&!(melee&&a.act?.over);
@@ -1592,7 +1596,7 @@ export class Battle{
     // Scripted campaign waves are timed against carrier attacks and flight
     // replays. Keep their original input cadence and seeded random sequence.
     const rand=this.rand;
-    const diff=this.cfg.diff,hard=!this.watching&&a.team===0?1:diff;
+    const diff=this.combatRank,hard=!this.watching&&a.team===0?1:diff;
     if(facing(a,b)>1.28){
        o.think=t+.075;o.cmd={};return {z:.16}
     }

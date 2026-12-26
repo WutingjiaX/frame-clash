@@ -150,7 +150,7 @@ export class ChronicleArt{
     }
     for(const h of d.hazards)this.hazard(d,h,fx);
     if(d.blastAt&&t-d.blastAt<3.75){
-       const u=t-d.blastAt,pt=V(18,44,174);
+       const u=t-d.blastAt,pt=d.blastPos;
        shell(this.field,pt,26+58*u,0xffb754,1.49-u*.23,t);
        fx.glow(pt,112+u*47,0xffb66a,2.34)
     }

@@ -71,6 +71,10 @@ try{
     await p.keyboard.press('ArrowDown');assert.equal(await p.locator('.op-brief h3').innerText(),'水道潜影');
     await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowLeft');
     await click(p,'op:diff:0');assert.equal(await p.locator('.op-diff .chosen').innerText(),'新手');
+    await click(p,'op:diff:3');assert.equal(await p.locator('.op-diff .chosen').innerText(),'王牌');
+    await click(p,'op:chapter:solomon');await click(p,'op:select:sunpoint');
+    assert.match(await p.locator('.op-tip').innerText(),/45 米/);
+    assert.match(await p.locator('.op-brief header').innerText(),/1:15/);
     await click(p,'op:diff:1');
     assert.match(await p.locator('.op-machine').innerText(),/海牛/);
     for(const [width,height] of screenSizes){

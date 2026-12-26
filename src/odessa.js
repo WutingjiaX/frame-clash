@@ -161,7 +161,7 @@ export class Odessa{
     end.set(clamp(end.x,-91,91),0,clamp(end.z,-91,91));
     const len=horizontal(start,end);
     const ready=s.t+(this.round===1?2.84:3.55);
-    this.train={start,end,dir,aim,ready,began:s.t,len,span:len/[50,62,72][s.cfg.diff],gap:.65};
+    this.train={start,end,dir,aim,ready,began:s.t,len,span:len/[50,62,72,76][s.cfg.diff],gap:.65};
     for(const [j,a] of this.wing.entries()){
        release(a);a.windup=0;a.attackAt=0;
        const berth=start.clone().addScaledVector(dir,-j*13.5);
@@ -238,7 +238,7 @@ export class Odessa{
  launch(s){
     const p=s.player;
     this.locked=true;this.flight=0;
-    this.window=[21,17,13][s.cfg.diff];this.left=this.window;this.margin=0;
+    this.window=[21,17,13,12][s.cfg.diff];this.left=this.window;this.margin=0;
     s.scheduled=[];s.shots=[];s.salvos=[];s.zones=[];s.drones=[];
     for(const b of s.living(1)){b.windup=0;b.attackAt=0;b.retire=true;release(b);b.v.set(b.p.x>=0?23:-23,0,19);b.yaw=Math.atan2(b.v.x,b.v.z)}
     this.silo=p.p.x>=0?-94:94;

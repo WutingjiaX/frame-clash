@@ -13,6 +13,7 @@ export function setup(ui,format,random=false){
  const c=app.watchConfig??={...extraUnits,...app.cfg,mode:0,blue:1,red:1,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
  if(format==='1v1'||format==='2v2'){c.blue=c.red=+format[0];format='free'}
  if(Object.hasOwn(watchFormats,format))c.watch=format;
+ if(c.watch!=='campaign')c.diff=Math.min(2,c.diff);
  c.mode=c.watch==='free'?(c.blue+c.red>2?1:0):c.watch==='raid'?7:c.watch==='fleet'?6:c.watch==='training'?3:0;
  const keys=seats(c.watch,c);
  if(random){

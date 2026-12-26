@@ -31,7 +31,7 @@ export function earnings({mode,diff,online,mission},result={},firstSortie=false)
  const clear=mode===5?result.cleared:mode===4?result.wave-(result.win?0:1):0;
  const stages=mission?(result.stars||0)*15:Math.min(15,Math.max(0,clear||0))*waveXP(mode);
  const bonus=result.draw?18:result.win?victoryXP:0;
- const difficulty=online?0:[0,10,25][diff];
+ const difficulty=online?0:[0,10,25,40][diff];
  const first=firstSortie?30:0;
  return {base,bonus,stages,difficulty,first,xp:base+bonus+stages+difficulty+first}
 }

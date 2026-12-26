@@ -87,7 +87,7 @@ export class Pilots{
  }
  launch(name,body){
    const {slot,enemy,ally,other,map,mode,diff,kits,seed,intro}=body;
-   requireState(mode!==4&&mode!==5&&earnsXP({mode})&&index(diff,3)&&index(map,arenas.length)&&
+   requireState(mode!==4&&mode!==5&&earnsXP({mode})&&index(diff,body.mission===undefined?3:4)&&index(map,arenas.length)&&
      [slot,enemy,ally,other].every(unit=>index(unit,units.length))&&typeof intro==='boolean'&&index(seed,2**32)&&
      Array.isArray(kits)&&kits.length<=(mode===1?8:4)&&kits.every(code=>!kitIssue(code)),400,'出击参数无效');
    const now=this.clock(),id=ticket(),profile=this.profile(name);

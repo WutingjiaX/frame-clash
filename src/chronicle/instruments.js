@@ -84,7 +84,7 @@ export function storyHUD(h,s,cam,cabin){
  }
  const hazard=d.hazards.filter(b=>!b.fired).sort((a,b)=>a.end-b.end)[0];
  if(hazard){
-    const labels={torpedo:'鱼雷',fan:'扇面炮击',rock:'坠落物',cross:'交叉火力',solar:'镜阵照射',mega:'主炮',ion:'要塞炮'};
+    const labels={salvo:'定点齐射',torpedo:'鱼雷',fan:'扇面炮击',rock:'坠落物',cross:'交叉火力',solar:'镜阵照射',mega:'主炮',ion:'要塞炮'};
     const y=cabin?H*.321:top+(n||d.core?48:0);
     const hint=hazard.kind==='solar'?'撤出金圈':hazard.line?'避开红线':'离开红圈';
     chip(h,cx,y,labels[hazard.kind]+'　'+(hazard.end-s.t).toFixed(1)+' s　·　'+hint,hazard.kind==='solar'?amber:red,(hazard.end-s.t)/(hazard.end-hazard.start))

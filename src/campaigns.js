@@ -1,4 +1,17 @@
 import {chronicle} from './chronicle/chapters.js';
+
+export const campaignDifficulties=['新手','标准','精锐','王牌'];
+export function missionTime(m,diff){
+ // Allow the original runway for the tutorials and flight sequences.
+ if(!diff||campaigns.indexOf(campaignOf(m.id))<2)return m.seconds;
+ return 5*Math.ceil(m.seconds*[1,.83,.69,.57][diff]/5)
+}
+export function markRange(diff){return [Infinity,66,54,45][diff]}
+export function missionTip(m,diff){
+ if(m.id==='sunpoint'&&diff)return '进入 '+markRange(diff)+' 米内标记炮台，聚光后撤到金圈外。留意要塞反击。';
+ return m.tip
+}
+
 // Ordered operations, not arena presets. The hangar, guest book and verifier
 // share this catalogue. A mission id stays stable when a new operation is added.
 export const campaigns=[{

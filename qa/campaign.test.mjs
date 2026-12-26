@@ -210,3 +210,20 @@ test('campaign settlement is replayed, account-local, idempotent and rejects spo
  assert.deepEqual(loss.profile.campaigns,profile.campaigns);
  assert.ok(loss.profile.xp>profile.xp&&loss.profile.xp<10000)
 });
+
+test('ace is available only on verified missions and grants the matching difficulty bonus',async t=>{
+ let now=1000;
+ const acc=new Accounts(':memory:'),pilots=new Pilots(acc.db,()=>now);
+ t.after(()=>{pilots.close();acc.db.close()});
+ acc.db.prepare('INSERT INTO users VALUES(?,?,?)').run('pilot','fixture','fixture');
+ const s=sortie('sunpoint',3,3,101),body={...launchData(s),points:fresh().points};
+ assert.throws(()=>pilots.launch('pilot',{...body,mission:undefined}),{status:400});
+ assert.throws(()=>pilots.launch('pilot',{...body,diff:4}),{status:400});
+ const {id}=pilots.launch('pilot',body),{rows}=run(s);
+ now+=180000;
+ const {receipt,profile}=await pilots.settle('pilot',{id,rows});
+ assert.equal(receipt.difficulty,40);
+ assert.equal(receipt.stars,s.result.stars);
+ assert.equal(receipt.win,s.result.win);
+ assert.equal(profile.xp,100+30+40+receipt.bonus+15*s.result.stars)
+});

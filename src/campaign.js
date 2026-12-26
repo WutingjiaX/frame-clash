@@ -3,7 +3,8 @@ import {Battle,centerOf} from './battle.js';
 import {makeCover} from './layout.js';
 import {Director} from './chronicle/director.js';
 import {Odessa} from './odessa.js';
-import {campaignOf,missionById} from './campaigns.js';
+import {pilotCommand} from './cpu.js';
+import {campaignOf,campaigns,missionById,missionTime} from './campaigns.js';
 import {descend,entryState,steerEntry} from './entryPhysics.js';
 
 const turn=(a,b)=>Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);
@@ -31,14 +32,20 @@ export class Campaign extends Battle{
  setupActors(cfg){
     this.mission=missionById(cfg.mission);
     this.flight={};this.pursuit=false;this.coverFireAt=0;this.cycleAt=-1;
-    this.timeLeft=this.mission.seconds;
+    this.timeLeft=missionTime(this.mission,cfg.diff);
+    const chapter=campaignOf(cfg.mission);
+    this.chapter=campaigns.indexOf(chapter)+1;
+    this.tactics=cfg.diff===3||cfg.diff>0&&this.chapter>=3;
+    this.nextSpecial=[0,0,0];
+    // Use one damage budget for the new encounters. Keep the old multiplier
+    // and seeded input sequence for novice and the two opening operations.
+    if(this.tactics)this.enemyDamage=1;
     this.signals=[];this.salvos=[];this.denied=0;this.lastSignal=-10;
     const orbital=cfg.map===3,luna=cfg.mission==='luna2';
     this.base=hull(orbital?V(34,18,luna?-68:24):V(1,13,-89));
-    if(this.fleet&&campaignOf(cfg.mission).id==='uc0079')this.fleet.units.length=luna?6:0;
+    if(this.fleet&&chapter.id==='uc0079')this.fleet.units.length=luna?6:0;
     this.player=this.spawn(cfg.slot,0,0,orbital?-32:-44,true);
     if(cfg.support)this.player.gauge+=25;
-    const chapter=campaignOf(cfg.mission);
     if(chapter.id==='odessa')this.odessa=new Odessa(this);
     else if(chapter.id!=='uc0079'){
        this.story=new Director(this,chapter);
@@ -80,9 +87,10 @@ export class Campaign extends Battle{
  enemy(id,pilot,x,z,y,hp,breed){
     const b=this.spawn(id,1,x,z);
     b.pilot=pilot;b.p.y=b.alt=y;b.airborne=y>0;b.yaw=turn(b,this.player);
-    b.hp=b.max=Math.round(hp*[.86,1,1.18][this.cfg.diff]);
+    b.hp=b.max=Math.round(hp*[.86,1,1.18,1.28][this.cfg.diff]);
     b.breed=breed;b.badge=breed==='jet'?'空':breed==='tank'?'陆':'MS';
     b.timeIn=this.t;b.anchor=b.p.clone();
+    if(this.tactics)b.bot.skill+=this.t+(b.key%3)*.48;
     if(breed==='jet'){
        this.vehiclePosition(b,.01,0);const next=b.p.clone();
        this.vehiclePosition(b,0,0);b.v.copy(next).sub(b.p).multiplyScalar(100);
@@ -152,11 +160,38 @@ export class Campaign extends Battle{
  }
  brain(a,dt){
     if(a.breed||a.drop||a.platform||a.run||a.retire||this.story?.scene||a.sealed)return {};
+    if(this.tactics){
+       if(a.windup)return {x:a.bot.direction*.22};
+       const rank=this.cfg.diff;
+       a.bot.allowBurst=!!a.ace&&rank>=2;
+       if(a.bot.allowBurst&&!a.bot.pilot){
+          // A commander arrives with reserves, but must fight before spending them.
+          a.resolve=rank===3?85:64;
+          a.gauge=rank===3?78:52
+       }
+       // A flanker can keep firing while its wingman attacks. Stagger the
+       // heavy launches, not melee confirms, so a sidestep is still viable.
+       if(!a.ace)a.bot.skill=Math.max(a.bot.skill,this.nextSpecial[a.team]);
+       const cmd=pilotCommand(this,a);
+       if(cmd.sub||cmd.ex||cmd.ult)this.nextSpecial[a.team]=this.t+[0,2.2,1.55,.95][rank];
+       return cmd
+    }
     const cmd=super.brain(a,dt);
     // A machine lining up on the carrier cannot also fire at the pilot.
     if(a.windup)return {x:(cmd.x||0)*.3,z:(cmd.z||0)*.2};
     if(!a.ace)return {...cmd,ult:false,sub:false,ex:false};
     return {...cmd,ult:false}
+ }
+ firepower(a){
+    const rank=this.cfg.diff;
+    if(!this.tactics){
+       const base=this.odessa?.final||this.story?(a.ace?.61:.46):(a.ace?.78:.55);
+       return base*[.8,1,this.chapter===1?.96:1.12][rank]
+    }
+    if(this.chapter<=2)return this.chapter===1?.59:.69;
+    const front=clamp((this.chapter-3)/7,0,1);
+    const power=[0,.46,.50,.67][rank]+front*[0,.05,.12,.18][rank];
+    return power*(a.ace?1.10:1)
  }
  damage(a,b,value,...args){
     if(this.odessa?.locked)return false;
@@ -166,7 +201,7 @@ export class Campaign extends Battle{
        value*=pass
     }
     const old=b.hp;
-    const scale=a.team?(this.odessa?.final||this.story?(a.ace?.61:.46):a.ace?.78:.55)*[.8,1,1.12][this.cfg.diff]:1;
+    const scale=a.team?this.firepower(a):1;
     // Only a pilot hit can finish the third side's command target.
     const protectedLead=this.story?.lead===b&&a.team===2;
     if(protectedLead)b.stopAt=Math.ceil(.45*b.max);
@@ -322,7 +357,7 @@ export class Campaign extends Battle{
           if(!b.windup){
              if(b.breed)b.recoilTime=.24;
              this.salvos.push({from:b.breed&&!b.model?hardpoint(b).from:centerOf(b),t:this.t,target:b.mark||ship,duration:Math.max(.55,b.p.distanceTo((b.mark||ship).p)/110),power:b.ace?380:285});
-             b.attackAt=this.t+6.7+(b.key%3)
+             b.attackAt=this.t+(this.tactics?[0,6,5.2,4.5][this.cfg.diff]:6.7)+(b.key%3)
           }
        }else if(this.t>=b.attackAt&&!b.act&&!b.down&&!b.stun){
           b.windup=2.8;b.suppression=0;b.mark=this.odessa?.aim(this,b)||ship;
@@ -336,7 +371,7 @@ export class Campaign extends Battle{
        const dest=s.target||ship;
        if(!dest.hp)continue;
        dest.flash=.44;
-       dest.hp=Math.max(0,dest.hp-Math.round(s.power*[.64,1,1.19][this.cfg.diff]));
+       dest.hp=Math.max(0,dest.hp-Math.round(s.power*[.64,1,1.19,1.36][this.cfg.diff]));
        this.emit('hullHit',{pos:dest.p.clone()});
        if(!dest.hp&&dest!==ship){
           this.emit('fleetKill',{pos:dest.p.clone(),velocity:V(0,-2,-5),ship:true});
@@ -431,7 +466,7 @@ export class Campaign extends Battle{
        if(!alive(p.target))this.findTarget(p);
        this.say('左舷有高速反应。控制追击距离，准备冷却。','雷达')
     }
-    const loss=descend(e,p,this.flight,dt,this.cfg.diff,p.kills===3);
+    const loss=descend(e,p,this.flight,dt,this.combatRank,p.kills===3);
     if(e.altitude<120&&this.stage==='intercept'){
        this.setStage('heat','接近返航极限！按住 F 展开耐热膜，停止冲刺。')
     }
