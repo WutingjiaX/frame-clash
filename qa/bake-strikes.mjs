@@ -1,6 +1,6 @@
 // Bake the final stock armature transforms, including the procedural IK on
 // top of the Blender clips. No renderer or model files are needed by Node.
-import {poleCuts,poleOver,poleSpin,poleThrust,cleave,linkedTiming,poleKey,rearEdge} from '../src/impulseForm.js';
+import {poleCuts,poleOver,poleSpin,spinWindow,poleThrust,cleave,linkedTiming,poleKey,rearEdge} from '../src/impulseForm.js';
 import {start} from './base.mjs';
 import {units} from '../src/common.js';
 import {bakedSlots} from '../src/strike.js';
@@ -28,7 +28,7 @@ const moves=bakedSlots.map(slot=>{
 const {page,browser,path}=await start(800,450);
 try{
    await page.goto(path);await page.waitForFunction(()=>window.game&&!game.restoring);
-   const tables=await page.evaluate(moves=>{
+   const tables=await page.evaluate(({moves,spinWindow})=>{
       cancelAnimationFrame(game.raf);game.stepping=true;game.s.intro=false;
       game.renderer.render=()=>{};game.hud.draw=()=>{};
       return moves.map(({rows,slot})=>{
@@ -48,18 +48,24 @@ try{
             const palm=slot===4&&rig.guns.find(b=>b.s===s);
             const key=h.clip??(h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style==='normal'?h.step:h.side===-1?'flankLeft':h.style);
             const values=out[h.royal?'royal'+key:key]=[];
-            for(let i=-Math.round(h.contact*100);i<=20;i++){
-               a.act.t=h.len*(h.contact+i*.01);rig.pose(a,a.act.t,h.len*.01);
-               if(i< -10||i%2)continue;
+            const rear=h.spin&&(out.wheelBack=[]);
+            const rate=h.spin?spinWindow.samplesPerCycle:100;
+            const first=h.spin?Math.round(spinWindow.start*rate):-10;
+            const last=h.spin?Math.round(spinWindow.end*rate):20;
+            for(let i=-Math.round(h.contact*rate);i<=last;i++){
+               a.act.t=h.len*(h.contact+i/rate);rig.pose(a,a.act.t,h.len/rate);
+               if(i<first||!h.spin&&i%2)continue;
                const [base,tip]=palm?[palm.node,palm.front]:[edge.base,edge.tip];
-               values.push(...vec(base),...vec(tip))
+               values.push(...vec(base),...vec(tip));
+               if(rear)rear.push(...vec(rig.blades[1].base),...vec(rig.blades[1].tip))
             }
          }
          return out
       })
-   },moves);
+   },{moves,spinWindow});
    for(const [i,table] of tables.entries())for(const [key,nums] of Object.entries(table)){
-      assert.equal(nums.length,96);
+      const wheel=key==='wheel'||key==='wheelBack';
+      assert.equal(nums.length,wheel?6*(1+Math.round((spinWindow.end-spinWindow.start)*spinWindow.samplesPerCycle)):96);
       // Only the tip of the joined overhead cut clears 17 m. Check
       // its full rigid span at each sample, even at the top of the arc.
       const sword=units[bakedSlots[i]].sword;

@@ -85,7 +85,7 @@ export function showcase(slot){
         nu?492:u.sf?590:comet?586:hammer?505:405,nu?20:u.sf?39:30,n=>({ult:n===52}));
       break;
     case 5:
-      if(u.sword)add('blade',238,6,n=>({rail:n===50}));
+      if(u.sword)add('pole',238,impulseReach.spin,n=>({rail:n===50}),'L　'+impulseReach.spin+' 米踏步 → 双刃横扫');
       if(u.sf)add('beam',231,36,n=>({rail:n===50}));
       if(u.pt30)add('blade',338,24,n=>({block:n>=36&&n<=44,ult:n===44}),'; + O');
       if(u.office)add('growth',356,24,n=>({fire:n===38,fireTap:n===38,sub:n===107,ex:n===215}),'被动　J → U → I');

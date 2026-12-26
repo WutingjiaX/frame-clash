@@ -1,7 +1,7 @@
 import {markSword} from './impulseArms.js';
 import {T,V,PI,group,sat,lerp,smoothstep} from './common.js';
 import {swingProgress} from './swingMotion.js';
-import {rearEdge} from './impulseForm.js';
+import {rearEdge,spinWindow} from './impulseForm.js';
 
 // The two existing Excaliburs share an axle, not two independently animated
 // wrist rotations. The far edge and its trail use that same rigid transform.
@@ -34,7 +34,7 @@ function motion(r,a,h,u){
    const s=ease(phase,-.255,.238),arc=2*s-1,drive=Math.sin(PI*s);
    let yaw=arc*1.52,pitch=-.34*arc,twist=.57*arc,lean=.18*drive;
    mid.set(-1.38*drive,5.58,1.62+.32*drive);
-   switch(h.form){
+   switch(h.spin?'wheel':h.form){
       case 'reap':
          pitch=.33*arc-.12;mid.y=5.06+.52*s;
          if(h.style==='stab'||h.style==='counter'){yaw=arc*.69;mid.z=1.1+drive*1.18}
@@ -48,9 +48,16 @@ function motion(r,a,h,u){
          yaw=arc*1.61;pitch=.09;mid.y=5.81-.47*s;twist=-.77*arc;break;
       case 'breaker':
          yaw=arc*1.15;pitch=-1.16*arc;mid.y=7.6-3.59*s;lean=.37*arc;break;
-      case 'wheel':
-         yaw=PI*(phase*3.65+Math.tanh(phase*11)*.49);pitch=.19*Math.sin(yaw);mid.set(-1.58*Math.cos(yaw),5.49+.43*Math.sin(2*yaw),1.35);
+      case 'wheel':{
+         // Wind up into the first live angle and brake after the last.
+         // Do not show another full-speed cut while the blades are stowing.
+         const edge=Math.max(spinWindow.start,Math.min(phase,spinWindow.end));
+         const sweep=edge+.036*Math.tanh((phase-edge)/.036);
+         yaw=PI*(sweep*3.65+Math.tanh(sweep*11)*.49);
+         pitch=.10*Math.sin(yaw);
+         mid.set(-1.32*Math.cos(yaw),4.98+.29*Math.sin(2*yaw),.86);
          twist=.77*Math.sin(yaw);break;
+      }
       case 'lance':
          yaw=-.77+.77*ease(u,.14,.46);pitch=-.19;
          mid.set(-1.74,5.03,lerp(.16,2.25,ease(u,.12,.51))-.53*ease(u,.56,.92));
@@ -89,7 +96,7 @@ function motion(r,a,h,u){
    r.head.rotation.y=-twist*.74;
    r.head.rotation.x=-.58*lean;
    dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-   if(h.aimVector){
+   if(h.aimVector&&!h.spin){
       const focus=1-ease(Math.abs(phase),.028,h.form==='cleave'?.096:.14);
       local.copy(h.aimVector).applyQuaternion(r.root.getWorldQuaternion(inv).invert()).sub(mid).normalize();
       dir.lerp(local,focus).normalize()
@@ -106,7 +113,7 @@ function poseHand(r,i,hand,rotation,hold,weight=1){
    return r.root.worldToLocal(r.arms[i].wrist.getWorldPosition(temp))
 }
 export function posePole(r,a,h,dt,hold,relative){
-   const p=r.pole,cut=h?.kind==='slash'||h?.kind==='thrust',motionOn=!!h?.form;
+   const p=r.pole,cut=h?.kind==='slash'||h?.kind==='thrust',motionOn=!!(h?.form||h?.spin);
    const waiting=a.awake&&!cut&&!a.dead&&!a.down;
    const sidearm=a.awake&&(h?.knife||!cut&&a.aim>0);
    const active=motionOn||waiting||sidearm;

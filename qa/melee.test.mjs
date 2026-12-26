@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle} from '../src/battle.js';
-import {units} from '../src/common.js';
+import {impulseReach,units} from '../src/common.js';
 import {bakedSlots} from '../src/strike.js';
 
 const dt=1/120,hold={melee:true};
@@ -282,6 +282,55 @@ test('SEED / alternating edges complete five independent contacts from the boost
    }
    assert.deepEqual(cuts,['reap','reverse','vault','return','breaker']);
    assert.ok(b.down);assert.equal(a.highCombo,5)
+});
+test('Impulse L / both edges sweep the full circle, including late and rear contacts, once per target',()=>{
+   for(const awaken of [false,true]){
+      for(let angle=0;angle<360;angle+=15){
+         const {a,b,step}=spar(impulse);
+         const rad=angle*Math.PI/180;
+         a.resolve=100;b.p.set(10.5*Math.sin(rad),0,10.5*Math.cos(rad));
+         let hits=0;
+         for(let n=0;n<120;n++){
+            hits+=step(n?{}:{rail:true,awaken}).filter(e=>e.type==='damage'&&e.b===b).length
+         }
+         assert.equal(hits,1,'angle '+angle+' SEED '+awaken)
+      }
+      const {a,b,s}=spar(impulse);
+      a.resolve=100;b.p.z=9;
+      const ring=[b,s.spawn(0,1,-9,0,true),s.spawn(0,1,9,0,true),s.spawn(0,1,0,-9,true)];
+      const friend=s.spawn(0,0,6,6,true);
+      const hits=[];
+      for(let n=0;n<125;n++){
+         s.step(dt,{},Object.fromEntries(s.actors.map(q=>[q.key,n||q!==a?{}:{rail:true,awaken}])));
+         for(const e of s.drain())if(e.type==='damage')hits.push(e.b)
+      }
+      for(const q of ring)assert.equal(hits.filter(v=>v===q).length,1);
+      assert.equal(hits.length,4);
+      assert.equal(friend.hp,friend.max)
+   }
+});
+test('Impulse L / the forward step closes a gap, never hits by distance alone or through cover',()=>{
+   for(const awaken of [false,true]){
+      for(const [x,y,z,mode,expected] of [
+         [0,0,impulseReach.spin,'front',1],[0,4,15,'high',1],
+         [0,0,impulseReach.spin+.5,'outside',0],[15,0,0,'side',0],
+         [0,0,10,'wall',0],[0,0,15,'retreat',0],[0,0,8,'invulnerable',0]
+      ]){
+         const {a,b,s,step}=spar(impulse);
+         a.resolve=100;b.p.set(x,y,z);b.airborne=y>0;
+         if(mode==='wall')s.cover=[{alive:true,left:-7,right:7,near:4.5,far:5.5,h:24}];
+         if(mode==='invulnerable')b.inv=2;
+         let hits=0;
+         for(let i=0;i<120;i++){
+            const events=step(i?{}:{awaken,rail:true},i===1&&mode==='retreat'?{dash:true,z:-1}:{});
+            for(const e of events)if(e.type==='damage'&&e.b===b){
+               hits++;assert.ok(a.p.z>2,'the attacker has to actually step in')
+            }
+         }
+         assert.equal(hits,expected,mode+' SEED '+awaken);
+         if(mode==='outside'||mode==='side')assert.ok(a.p.length()<.01)
+      }
+   }
 });
 test('SEED / only the awakened sweep can be linked into K before knockdown',()=>{
    for(const awake of [false,true]){

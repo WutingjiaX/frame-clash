@@ -1,5 +1,5 @@
 import {invoke,shine,dragonAction,dragonWeapon,dragonMoves} from './dragon.js';
-import {linkedTiming,poleThrust,poleSpin} from './impulseForm.js';
+import {linkedTiming,poleThrust,poleSpin,spinWindow} from './impulseForm.js';
 import {extraUnits,formation,sizes} from './formation.js';
 import * as freedom from './freedom.js';
 import {newBrain,pilotCommand} from './cpu.js';
@@ -664,8 +664,13 @@ export class Battle{
          invoke(this,a,b,6)
        }else if(st.sword&&c.rail&&!a.rail){
          a.request='';a.rail=st.railCD;a.aim=a.chain=a.comboWait=a.meleeBuf=0;
-         a.act={kind:'slash',heading:a.yaw,spin:true,step:4,heavy:true,t:0,len:.74,contact:.49,target:b,style:'normal'};
-         if(a.awake)Object.assign(a.act,poleSpin,{step:0,heavy:false,catch:d<=12&&!b.retreat});
+         // Step only into a clear forward opening. A close crowd should
+         // stay within both edges, even when the lock is behind the pilot.
+         const approach=d>bladeReach(a)&&d<=impulseReach.spin&&facing(a,b)<.68&&
+            !b.down&&!b.retreat&&!b.tech&&!b.dash&&this.line(a,b);
+         a.act={kind:'slash',heading:approach?bearing(a,b):a.yaw,spin:true,step:4,heavy:true,t:0,
+            dock:!a.awake,catch:approach,len:.74,contact:.49,target:b,style:'normal'};
+         if(a.awake)Object.assign(a.act,poleSpin,{step:0,heavy:false});
          a.attackNum++;this.emit('ex',{a,pos:centerOf(a),name:st.moves[5],rail:true})
        }else if(st.sword&&c.assist&&c.fire){
          if(knifeAim&&!a.gatling){
@@ -793,8 +798,9 @@ export class Battle{
           const vcap=a.act.assault?176:fast?156:(a.act.velocity||95);
           // Brake at the weapon's cutting distance. Closing all the way
           // to the hull puts the hand, instead of the edge, inside it.
-          const stop=a.act.knife?4.95:a.act.assault?7.38:a.act.form?6.25:4.6;
-          if(u<(a.act.knife?contactPhase(a.act):.50)&&distance>stop+.28&&a.act.catch&&!tar.retreat&&!tar.down&&Math.abs(error)<(a.act.step?.96:.85)){
+          const stop=a.act.spin?8.3:a.act.knife?4.95:a.act.assault?7.38:a.act.form?6.25:4.6;
+          const until=a.act.spin ? .24 : a.act.knife?contactPhase(a.act):.50;
+          if(u<until&&distance>stop+.28&&a.act.catch&&!tar.retreat&&!tar.down&&Math.abs(error)<(a.act.step?.96:.85)){
              // Commit to the approach line. A sidestep can beat the swing.
              const horizontal=Math.hypot(toward.x,toward.z);
              const commit=a.act.assault&&!a.act.step&&u<.24&&!tar.dash;
@@ -1180,18 +1186,19 @@ export class Battle{
     if(h.kind==='gravity'||h.kind==='collapse'||h.kind==='overdriveCut')return gravityStep(this,a,h);
     if(h.kind==='slash'||h.kind==='thrust'){
        const thrust=h.kind==='thrust',start=contactPhase(h),paired=h.knife||h.assault;
-       if(u>start-.21&&!h.played){this.emit('swing',{a,step:h.step,form:h.form,pos:centerOf(a),thrust,knife:!!h.knife,over:!!h.over,finish:!!h.heavy,style:h.style});h.played=true}
-       if(this.fleet&&u>=start&&!h.swept){
+       if(u>=start+(h.spin?spinWindow.start:-.21)&&!h.played){this.emit('swing',{a,step:h.step,form:h.form,pos:centerOf(a),thrust,knife:!!h.knife,over:!!h.over,finish:!!h.heavy,style:h.style});h.played=true}
+       if(this.fleet&&!h.spin&&u>=start&&!h.swept){
           const at=centerOf(a);this.fleet.sweep(this,a,at,at.clone().addScaledVector(forward(a.yaw),8),4.5);h.swept=true
        }
        const targets=(this.armada||this.raid)?this.opponents(a):this.actors;
        const path=prepareStrike(a,h,targets);
-       // Use the same swept blade samples as actor contact. A single cut can
-       // damage one exposed breakable surface, never a scripted objective.
-       if(path&&!h.wall&&u>=start&&!this.mission){
-          const {base,tip}=path.now;
-          const {cover,t}=this.coverHit(base,tip,.19);
-          if(cover?.breakable){
+       if(path&&(h.spin||u>=start)){
+          // Both blades share a single breakable-surface hit per swing.
+          for(const {base,tip} of path.now.back?[path.now,path.now.back]:[path.now]){
+             if(h.spin&&this.fleet)this.fleet.sweep(this,a,base,tip,.42);
+             if(h.wall||this.mission)continue;
+             const {cover,t}=this.coverHit(base,tip,.19);
+             if(!cover?.breakable)continue;
              h.wall=true;
              const pos=base.clone().lerp(tip,t);
              const power=thrust?360:h.heavy?560:Math.max(210,a.st.melee[h.step]*1.45);
@@ -1200,19 +1207,19 @@ export class Battle{
              this.damageCover(cover,power,pos,a)
           }
        }
-       if(u>start&&u<start+.168&&(!h.connected||h.form==='wheel')){
+       if(path&&(h.spin||u>start)){
           for(const q of targets){
              if(!active(q)||q.team===a.team||h.sweptKeys?.includes(q.key))continue;
-             // Measure reach to the reactor shell. The swept blade still
-             // has to touch its moving collider before damage is dealt.
-             const reach=(h.knife?6.7:thrust?9.7:bladeReach(a))+Math.max(0,(q.meleeRadius||0)-stationRadius);
+             // Broad phase only. Keep both tips and the outer hull in range;
+             // the actual swept blade must touch before damage is dealt.
+             const reach=(h.spin?impulseReach.spin:h.knife?6.7:thrust?9.7:bladeReach(a))+Math.max(0,(q.meleeRadius||0)-stationRadius);
              const inside=v=>dist(v,a)<=reach&&(h.spin||facing(a,v)<=(thrust?.48:a.id===1?.59:1.08))&&this.line(a,v);
              if(q.inv>0){
                if(q.evadeWindow&&(inside(q)&&strikeContact(a,q,path)||q.dodgeOrigin&&inside(q.dodgeOrigin)&&strikeContact(a,q.dodgeOrigin,path)))this.evade(q,a);
                continue
              }
              if(!inside(q))continue;
-             const contact=h.spin&&!h.form?centerOf(q).lerp(centerOf(a),.17):strikeContact(a,q,path);
+             const contact=strikeContact(a,q,path);
              if(!contact)continue;
              if(!redArmor(a)&&!redArmor(q)&&striking(q)&&facing(q,a)<.9&&Math.abs(q.act.t/q.act.len-contactPhase(q.act))<.081){
                 for(const fighter of [a,q]){
@@ -1246,7 +1253,7 @@ export class Battle{
              if(hit&&!guarded&&!q.port&&!h.assault&&h.style==='stab'&&active(q))q.kick.addScaledVector(forward(a.yaw),18);
              if(a.act!==h)return;
              if(hit){
-                if(h.form==='wheel'){
+                if(h.spin){
                    (h.sweptKeys??=[]).push(q.key);
                    if(q!==target)continue
                 }

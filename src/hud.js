@@ -369,7 +369,7 @@ export class HUD{
        if(cmd.assist)rows[0][4]=false
     }
     if(u.sf||u.sword||u.dragon){
-       rows.splice(2,0,[key('rail','L'),u.moves[5],a.rail?a.rail.toFixed(1)+'s':u.sword&&a.awake?'横扫':'就绪',1-a.rail/(u.dragon&&a.awake?6:u.railCD),u.dragon?a.act?.dragon===5:a.railPose>0]);
+       rows.splice(2,0,[key('rail','L'),u.moves[5],a.rail?a.rail.toFixed(1)+'s':u.sword&&distance>impulseReach.spin?impulseReach.spin+' m':u.sword&&a.awake?'横扫':'就绪',1-a.rail/(u.dragon&&a.awake?6:u.railCD),u.dragon?a.act?.dragon===5:a.railPose>0]);
        if(a.wings){rows[3][2]=(a.multi?'多锁 ':'')+a.wings.toFixed(1)+'s';rows[3][4]=true}
        if(a.join)rows[0][3]=sat(a.join/.72)
     }

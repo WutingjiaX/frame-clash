@@ -8,6 +8,9 @@ export const poleCuts=[
 ];
 export const poleThrust=[cut('lance',.473,.52,.064),cut('lever',.54,.344,.086)];
 export const poleSpin=cut('wheel',.627,.426,.084);
+// Phase relative to contact. Start after the pommels latch and end with
+// the live ribbon. Sample both ends twice per percent of the rapid turn.
+export const spinWindow={start:-.23,end:.33,samplesPerCycle:200};
 export const poleOver=[cut('cross',.417,.39,.078),cut('rise',.48,.43,.091)];
 // Even out of SEED the last two pommels lock during the overhead windup.
 export const cleave=cut('cleave',1.13,.622,.151);

@@ -69,7 +69,7 @@ export function poseImpulse(r,a,dt){
    r.shieldFold+=((fold?1:0)-r.shieldFold)*(1-Math.exp(-dt*22));
    links.shieldSlide.position.y=.49*r.shieldFold;
    if(knife&&r.blades[0].base.parent!==r.blades[0].node)r.blades[0].node.add(r.blades[0].base);
-   if(r.pole.draw||a.awake||h?.form){
+   if(r.pole.draw||a.awake||h?.form||h?.spin){
       if(!h?.knife)impulseArms(r,a,null);
       if(posePole(r,a,h,dt,hold,relative)){
          if(knife)impulseArms(r,a,h);
@@ -86,26 +86,18 @@ export function poseImpulse(r,a,dt){
       markSword(b);
       r.arms[i].gunRoot.visible=!i&&!knife&&w<.05;
       grip.visible=knife?!i:w>.05;
-      if(h?.spin){
-         // Join the two pommels end to end, turning around the right palm.
-         const angle=(h.t/h.len-h.contact)*PI*2.8;
-         axis.set(Math.sin(angle),.115*Math.sin(2*angle),Math.cos(angle)).normalize();
-         if(i)axis.negate();
-         grip.parent.getWorldQuaternion(world).invert();
-         grip.quaternion.copy(world.multiply(r.root.getWorldQuaternion(aim))).multiply(aim.setFromUnitVectors(UP,axis))
-      }else if(i&&h?.over&&h.heavy){
+      if(i&&h?.over&&h.heavy){
          const dir=axis.set(-.15,-.12,1).normalize();
          grip.parent.getWorldQuaternion(world).invert();
          grip.quaternion.copy(world.multiply(r.root.getWorldQuaternion(aim))).multiply(aim.setFromUnitVectors(UP,dir))
       }
       // The cockpit repositions the arms after this pass. A deployed
       // weapon has to stay a descendant of the actual palm for both passes.
-      const linked=h?.spin&&i;
-      const parent=w===1?(linked?r.blades[0].node:grip):r.body;
+      const parent=w===1?grip:r.body;
       if(blade.parent!==parent)parent.add(blade);
       if(w===1){
-         blade.position.set(0,linked?-1.74:0,0);
-         blade.rotation.set(0,0,linked?PI:0)
+         blade.position.set(0,0,0);
+         blade.rotation.set(0,0,0)
       }else{
          // StudioMotion restores the authored rack pose before each frame.
          // Fan the full-length swords past the calves, guards facing outward.

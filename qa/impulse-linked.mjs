@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {start} from './base.mjs';
-import {SI} from '../src/common.js';
+import {SI,V,impulseReach} from '../src/common.js';
+import {spinWindow} from '../src/impulseForm.js';
+import {edgeAt} from '../src/strike.js';
 import {Rooms} from '../server/matches.mjs';
 import {Battle} from '../src/battle.js';
 import {applyFrame,smoothFrame} from '../src/online.js';
@@ -95,6 +97,44 @@ try{
       game.renderBattle=()=>{};
       Object.assign(game.cfg,{mode:3,map:2,enemy:0})
    });
+   // Compare the two real sword sockets during an L press with the
+   // collision tracks used on the server, including the first live frame.
+   for(const awake of [false,true]){
+      await page.evaluate(range=>{
+         if(game.sim)game.home();
+         game.start();game.sim.cd=0;game.sim.cover=[];
+         const a=game.sim.player;
+         a.p.setScalar(0);a.target.p.set(0,0,range);a.yaw=0;a.target.yaw=Math.PI;
+         game.updateSim(1/120)
+      },impulseReach.spin);
+      if(awake)await page.keyboard.press('Control');
+      await page.evaluate(()=>{for(let i=0;i<75;i++)game.updateSim(1/120)});
+      await page.keyboard.press('KeyL');
+      const samples=await page.evaluate(({start,end})=>{
+         const data=[],a=game.sim.player,r=game.fx.rigs.get(a.key).rig;
+         const local=node=>r.root.worldToLocal(node.getWorldPosition(new mxTest.T.Vector3())).toArray();
+         for(let i=0;i<120;i++){
+            game.updateSim(1/120);
+            const h=a.act;
+            if(!h?.spin)continue;
+            const phase=h.t/h.len-h.contact;
+            if(phase<start||phase>end)continue;
+            if(!r.pole.locked)throw Error('Unlatched sweep');
+            data.push({phase,edges:r.blades.map(b=>[local(b.base),local(b.tip)])})
+         }
+         return {data,hits:a.highCombo,seed:!!a.awake}
+      },spinWindow);
+      assert.equal(samples.seed,awake);assert.equal(samples.hits,1);
+      assert.ok(samples.data.length>36);
+      const pilot={id:SI,p:V(),yaw:0};
+      let maxError=0;
+      for(const {phase,edges} of samples.data)for(const [i,[base,tip]] of edges.entries()){
+         const track=edgeAt(pilot,{spin:true},phase,i===1);
+         maxError=Math.max(maxError,track.tip.distanceTo(V(...tip)),track.base.distanceTo(V(...base)))
+      }
+      console.log('L',awake?'SEED':'normal','max blade error (m)',maxError);
+      assert.ok(maxError<.15)
+   }
    async function play(keys,range=28){
       await page.evaluate(range=>{
          if(game.sim)game.home();

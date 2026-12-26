@@ -1,11 +1,11 @@
-import {poleKey} from './impulseForm.js';
+import {poleKey,spinWindow} from './impulseForm.js';
 import {SI,SF,WATARU,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
 import {R} from './rapier.js';
 import paths from './strikePaths.json' with {type:'json'};
 
-// The bake samples blade base + tip, glove or keyboard every 2% of
-// the attack from 10% before contact. mm in stock chassis coordinates.
+// Millimetres in chassis coordinates. Normal strikes use 2% samples;
+// the joined sweep has its own longer window and a track for each blade.
 const identity=new T.Quaternion(),hull=new R.Capsule(2.35,1.78);
 export const stationRadius=3.65;
 const station=new R.Ball(stationRadius),stations=new Map();
@@ -34,13 +34,14 @@ function guide(a,h,phase){
    h.aimVector=V(Math.sin(angle)*d,4.28+clamp(delta.y,-3,3),Math.cos(angle)*d)
 }
 
-export function edgeAt(a,h,phase){
-   const table=clip(a,h),u=clamp(phase*50+5,0,14.999999);
-   const k=Math.floor(u),i=k*6;
+export function edgeAt(a,h,phase,back=false){
+   const table=h.spin?paths[bakedSlots.indexOf(a.id)][back?'wheelBack':'wheel']:clip(a,h);
+   const u=clamp(h.spin?(phase-spinWindow.start)*spinWindow.samplesPerCycle:phase*50+5,0,table.length/6-1);
+   const k=Math.min(Math.floor(u),table.length/6-2),i=k*6;
    const sample=offset=>V().fromArray(table,i+offset).lerp(V().fromArray(table,i+offset+6),u-k)
       .multiplyScalar(.001).applyAxisAngle(UP,a.yaw);
    const base=sample(0),tip=sample(3);
-   if(h.aimVector&&a.id!==4&&a.id!==5){
+   if(!h.spin&&h.aimVector&&a.id!==4&&a.id!==5){
       const dir=tip.clone().sub(base),length=dir.length();
       const grip=a.id===6&&h.over&&h.heavy?length*.47/5.07:.47;
       dir.normalize();base.addScaledVector(dir,-grip);
@@ -52,11 +53,18 @@ export function edgeAt(a,h,phase){
 }
 export function prepareStrike(a,h,targets){
    const phase=h.t/h.len-contactPhase(h);
-   if(h.connected&&h.form!=='wheel'||phase<-.19||phase>=.168)return;
-   guide(a,h,phase);
-   if(phase<-.09)return;
+   if(h.spin){
+      // The pole rotates freely. Steering its leading edge at the lock
+      // would also steer the far end, cutting a hole in the swept arc.
+      if(phase<spinWindow.start||phase>spinWindow.end)return
+   }else{
+      if(h.connected||phase<-.19||phase>=.168)return;
+      guide(a,h,phase);
+      if(phase<-.09)return
+   }
    const old=history.get(h);
    const sample={...edgeAt(a,h,phase),targets:new Map()};
+   if(h.spin)sample.back=edgeAt(a,h,phase,true);
    for(const q of targets)if(q.team!==a.team&&!q.dead)sample.targets.set(q,q.p.clone());
    history.set(h,sample);
    return {old:old||sample,now:sample}
@@ -100,12 +108,6 @@ export function strikeContact(a,q,path){
    const {old,now}=path;
    const from=old.targets.get(q)||q.p;
    const contact=sweepEdge(a.id,old,now,from,q.p,!!q.port,q.meleeRadius);
-   if(contact||a.act?.form!=='wheel')return contact;
-   // The other edge sweeps the opposite sector around the locked pommels.
-   // 0.47 m from each wrist to the guard, 1.74 m between the two wrists.
-   const opposite=({base,tip})=>{
-      const dir=base.clone().sub(tip).normalize();
-      return {base:base.clone().addScaledVector(dir,2.68),tip:base.clone().addScaledVector(dir,9.24)}
-   };
-   return sweepEdge(a.id,opposite(old),opposite(now),from,q.p,!!q.port,q.meleeRadius)
+   if(contact||!now.back)return contact;
+   return sweepEdge(a.id,old.back,now.back,from,q.p,!!q.port,q.meleeRadius)
 }

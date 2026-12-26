@@ -1,6 +1,6 @@
 import {dragonArt} from './dragonArt.js';
 import {footContact} from './keelArt.js';
-import {rearEdge} from './impulseForm.js';
+import {rearEdge,spinWindow} from './impulseForm.js';
 import {signature} from './awakeningArt.js';
 import {ImpactArt,propulsionArt} from './impactArt.js';
 import {Salvage} from './salvage.js';
@@ -632,7 +632,8 @@ export class FX{
      for(let i=0;i<trails.length;i++){
         const b=rig.blades[i],h=a.act;
         const phase=h?swingProgress(h)-contactPhase(h):1;
-        const on=!!h&&(a.id!==1||h?.style==='dive'||h?.style==='lift'||h?.style==='flank')&&b.node.visible&&phase>(h?.knife?-.148:-.235)&&phase<(h?.knife?.27:.335)&&(h.form||(h.knife?i===0:h.assault||h.over||h.spin||b.s===(a.st.pt30&&h.step===0||(a.id===2||a.st.sword)&&h.step%2?1:-1)));
+        const live=h?.spin?phase>=spinWindow.start&&phase<=spinWindow.end:phase>(h?.knife?-.148:-.235)&&phase<(h?.knife?.27:.335);
+        const on=!!h&&(a.id!==1||h.style==='dive'||h.style==='lift'||h.style==='flank')&&b.node.visible&&live&&(h.form||(h.knife?i===0:h.assault||h.over||h.spin||b.s===(a.st.pt30&&h.step===0||(a.id===2||a.st.sword)&&h.step%2?1:-1)));
         // Freeze the cut ribbon with the grip, without joining two swings.
         if(rig.impulse&&on){
            trails[i].color.setHex(h.form?(i?0xff365d:0xf60934):h.knife?0xffcb78:h.assault?0xff164c:b.edgeColor);
