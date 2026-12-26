@@ -24,7 +24,7 @@ try{
    const page=await context.newPage();page.setDefaultTimeout(45000);
    page.on('pageerror',error=>{errors.push(error.message);console.error(error.message)});
    await page.goto(url+(transfer?'/?view=online#gear='+codeList+'&frame=3':''));
-   if(!transfer)await act(page,'online');
+   if(!transfer){await act(page,'match:mode');await act(page,'online')}
    await page.locator('#net-name').fill(name);await page.locator('#net-password').fill('test-formation-93');
    await page.locator('[value="register"]').click();await page.locator('#net-unit').waitFor();
    return page
@@ -57,8 +57,12 @@ try{
  await host.keyboard.up('w');
  const both=test=>Promise.all([host,peer].map(p=>sync(p,test)));
  const launch=both(s=>!!field(s).down);
- await host.keyboard.down('k');const locked=await launch;
- assert.ok(locked.every(p=>p.state.actors[0].comboHits===3));
+ const first=sync(peer,s=>field(s).stun>0&&s.actors[0].comboHits===1);
+ await host.keyboard.down('k');await first;
+ await peer.keyboard.down('j');
+ const locked=await launch;
+ await peer.keyboard.up('j');
+ assert.ok(locked.every(p=>p.state.actors[0].comboHits===3&&field(p.state).shots===0));
  await peer.keyboard.down('a');
  const prone=await both(s=>field(s).fall<1&&field(s).fall>.4&&field(s).down&&s.actors[0].attackNum>=4);
  await host.keyboard.up('k');

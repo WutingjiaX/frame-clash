@@ -168,7 +168,7 @@ test('normal AI battles run to completion and replay deterministically',()=>{
 test('impact builds, breaks posture once and recovers',()=>{
  const s=create(),a=s.player,b=a.target;
  const shot=()=>s.damage(a,b,85,'bolt',centerOf(b),false,V(1,0,0));
- shot();assert.ok(b.heat>0&&b.kick.x>0&&!b.stun);assert.equal(s.halt,0);
+ shot();assert.ok(b.heat>0&&b.kick.x>0&&b.stun===.14&&!b.broken);assert.equal(s.halt,0);
  advance(s,1.5);assert.equal(b.heat,0);
  for(let i=0;i<Math.ceil(b.st.stability/(60*1.14));i++)shot();
  assert.ok(b.broken===b.st.breakTime&&b.stun>0&&b.heat===0&&b.hitStop>0&&!s.halt);

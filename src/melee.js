@@ -21,9 +21,9 @@ export function slashTiming(id,step,counter){
    return {len:length/120,contact:((counter?11:hit)-.5)/length,pause:pause/120}
 }
 export const hitLink=.78;
-// Outside confirmed Impulse chains, reserve the last ~55 ms before an on-time next hit for a defensive input.
-// A late contact has a shorter flinch. Delaying a follow-up opens a real gap.
-// Guard, burst escape, armor, anti-stunlock and range still decide each hit.
+// Measure from the actual contact to the next buffered blade, not from
+// the start of the animation. Leave three ticks for sweep and seat order.
+// Guard can recover earlier than weapons. Impulse has its own hold below.
 export function bladeFlinch(a){
    const h=a.act,next=h?.kind==='slash'&&!h.over&&timings[a.id]?.[h.step+1];
    if(h?.form){
@@ -33,7 +33,8 @@ export function bladeFlinch(a){
    }
    if(!next)return (a.id===2?.17:a.id===1?.246:.21);
    const ticks=Math.ceil(timings[a.id][h.step][0]*hitLink)-Math.round(h.t*120)+next[1];
-   return Math.min(58,Math.max(18,ticks-7))/120
+   if(a.st.sword)return Math.min(58,Math.max(18,ticks-7))/120;
+   return Math.min(70,Math.max(21,ticks+3))/120
 }
 export const contactPhase=h=>h.contact??(h.kind==='thrust'?.40:h.style==='counter'?.29:h.heavy?.48:.416);
 export const repeatMelee=(a,c)=>(canPilot(a)||a.deck>=0)&&c.melee&&!c.block&&!c.dash&&!c.ex&&!c.rail&&!c.ult&&!c.sub;

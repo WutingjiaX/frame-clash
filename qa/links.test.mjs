@@ -204,3 +204,52 @@ test('30th core and finish respect guard, parry, armor, dash and invulnerability
     }
  }
 });
+
+test('a clean K beats held primary retaliation through the buffered string on either seat',()=>{
+ for(const id of units.keys())for(const foe of units.keys())for(const swap of [false,true]){
+    const {a,b,step,hits}=duel(id,7,foe,swap);
+    for(let i=0;i<210&&!b.down;i++)step({melee:true},{fire:hits.length>0});
+    const label=[id,foe,swap].join();
+    assert.equal(hits.length,a.st.melee.length,label);
+    assert.ok(b.down,label);
+    assert.equal(b.shots,0,label);
+    assert.equal(a.received,0,label)
+ }
+});
+
+test('a single K releases the defender when no follow-up is made',()=>{
+ for(const id of units.keys()){
+    const {a,b,step,hits}=duel(id,7,0);
+    for(let i=0;i<125&&!a.received;i++)step({meleeTap:!i},{fire:hits.length>0});
+    assert.deepEqual(hits,['slash']);
+    assert.ok(b.shots&&a.received,id)
+ }
+});
+
+test('at 12 m a clean primary interrupts an unprotected K startup before contact',()=>{
+ for(const id of units.keys())for(const foe of units.keys())for(const swap of [false,true]){
+    const {a,b,step,hits}=duel(id,12,foe,swap);
+    for(let i=0;i<28&&!hits.length;i++)step({fire:!i},{melee:true});
+    const label=[id,foe,swap].join();
+    assert.ok(hits.length&&b.stun>0&&!b.act,label);
+    for(let i=0;i<18;i++)step({},{melee:true});
+    assert.equal(a.received,0,label)
+ }
+});
+
+test('rifle flinch decays with range, cannot stack across attackers or erase a live beam',()=>{
+ for(const [range,time] of [[20,.30],[36,.14],[75,.10]]){
+    const {s,a,b}=duel(0,range);
+    const ally=s.spawn(0,0,0,0,true);
+    s.damage(a,b,85,'bolt',centerOf(b));
+    assert.equal(b.stun,time);
+    s.damage(ally,b,85,'bolt',centerOf(b));
+    assert.equal(b.stun,time)
+ }
+ for(const tick of [0,1]){
+    const {s,a,b}=duel(0,36,4);
+    const h=b.act={kind:'unibeam',tick};
+    s.damage(a,b,85,'bolt',centerOf(b));
+    assert.equal(b.act,tick?h:null);assert.equal(b.stun,tick?0:.14)
+ }
+});

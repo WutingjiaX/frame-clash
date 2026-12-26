@@ -49,12 +49,22 @@ export function registerHit(a,b,kind,t,canLink){
    s.bursts[key]={t,scale:s.scale};
    return {scale:s.scale,slot,kind,volley,limit:s.count>=downLimit&&s.mixed}
 }
-// Ordinary long-range taps leave control intact. One opening per defender,
-// with no refresh from simultaneous attackers or an already active stagger.
-export function opening(b,hit,distance){
-   if(!hit?.slot||hit.kind==='node'||hit.kind==='drone'||b.linkRest||b.stun||b.act||b.guard||b.armorBreak||b.strainGrace)return 0;
-   if(hit.slot==='J')return hit.volley ? .46 : distance<=23 ? .245 : 0;
-   if(hit.slot==='E'||hit.slot==='L'||hit.slot==='R'||hit.slot==='FJ')return .29;
+export const rifleFlinch=.14;
+// A clean shot can interrupt startup. Do not cut a live beam, a committed
+// finisher or a swing that already connected just because its owner got grazed.
+export function opening(b,hit,distance,amount){
+   if(!hit?.slot||hit.kind==='node'||hit.kind==='drone'||b.linkRest||b.stun||b.guard||b.armorBreak||b.strainGrace)return 0;
+   // Remote pods keep their original neutral opening, never an interrupt.
+   if(hit.kind==='dragoon')return b.act?0:.29;
+   const h=b.act;
+   if(h&&(h.over||h.connected||h.tick||!['slash','thrust','bazooka','gravity','calidus','xiphias','unibeam'].includes(h.kind)))return 0;
+   if(hit.slot==='J'){
+      if(hit.kind==='bolt'&&amount<24)return 0;
+      if(hit.kind==='pellet'&&distance>23)return 0;
+      if(hit.volley)return .46;
+      return distance<=23?.30:distance<=60?rifleFlinch:.10
+   }
+   if(hit.slot==='E'||hit.slot==='L'||hit.slot==='R'||hit.slot==='FJ')return .34;
    return 0
 }
 export function canRecover(h,link){

@@ -171,7 +171,7 @@ export class UI{
        <div class="block">${eyebrow('01','机动')}
           ${pad.map(([name,k],index)=>`<div class="binding"><span>${name}</span>${p?key(joyLabels[index]):k.split(' ').map(s=>key(s)).join('')}</div>`).join('')}
           <p>点按 ${p?g('dash'):'Shift'} 闪避，长按持续冲刺，可转向和射击。推前 + 冲刺（${p?'左摇杆前推 + '+g('dash'):'W + Shift'}）自动升降追击锁定目标。RUSH 满条可冲 3.5 秒，松开后 3 秒回满。</p>
-          <p>24 米内${p?'后拉摇杆 + '+g('dash'):'按 S + Shift 或双击 S'}高速后撤，可边退边射。近战受击按 ${p?g('dash'):'Shift'} 紧急脱身，过热也能用，冷却 5 秒。</p>
+          <p>24 米内${p?'后拉摇杆 + '+g('dash'):'按 S + Shift 或双击 S'}高速后撤，可边退边射。普通近战受击后按住 ${p?g('block'):'F'} 挡下一刀，或按 ${p?g('dash'):'Shift'} 紧急脱身，过热也能用，冷却 5 秒。</p>
           <p>击飞时方向 + ${p?g('dash'):'Shift'} 受身，消耗 16 推进。倒地时有无敌保护。${p?'摇杆左右侧翻、后拉后撤、'+g('up'):'A / D 侧翻、S 后撤、空格'}升空（8 推进），松开原地起身。稳定值 ${u.stability}。</p>
        </div>
        <div class="block">${eyebrow('02',u.name)}

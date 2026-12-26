@@ -2,7 +2,7 @@ import {linkedTiming,poleThrust,poleSpin} from './impulseForm.js';
 import {extraUnits,formation,sizes} from './formation.js';
 import * as freedom from './freedom.js';
 import {newBrain,pilotCommand} from './cpu.js';
-import {registerHit,clearLinks,opening,canRecover,chaseBonus,follow} from './links.js';
+import {registerHit,clearLinks,opening,rifleFlinch,canRecover,chaseBonus,follow} from './links.js';
 import {redArmor,redArmorScale,canPilot,earn,resetAwakening,stepAwakening,amplify,deflectShell} from './awakening.js';
 import {syncPose} from './flightTape.js';
 import {rated,boostScale,attackPower} from './career.js';
@@ -531,7 +531,11 @@ export class Battle{
       else if(emergency)this.startRetreat(a,a.meleeSource,a.dashX,true)
    }
    const locked=a.stun>0||a.fall>0||a.dead;
-   const canDash=!locked&&!a.dash&&!a.dashCD&&a.energy>=19&&!a.hot&&(!a.act||striking(a)&&a.act.t/a.act.len>(a.act.connected&&!a.act.blocked?.47:a.act.blocked?.94:.69));
+   // A normal cut gives shield and dodge eleven ticks of priority over
+   // weapons. Only a successful defense ends the remaining hitstun.
+   const defendCut=a.stun>0&&a.stun<=11/120&&a.escapeWindow>0&&!a.impulseHold&&!a.broken&&!a.launch&&!a.fall&&!a.act&&!a.dash;
+   const canDash=(!locked||defendCut)&&!a.dash&&!a.dashCD&&a.energy>=19&&!a.hot&&(!a.act||striking(a)&&a.act.t/a.act.len>(a.act.connected&&!a.act.blocked?.47:a.act.blocked?.94:.69));
+   if(c.dash&&canDash)a.stun=0;
    if(c.dash&&canDash&&canPilot(a)){
       const near=nearbyThreat(a,this.actors);
       const neutral=Math.hypot(a.dashX,a.dashZ)<.28;
@@ -598,8 +602,12 @@ export class Battle{
       if(sword&&d>32)this.emit('arrayInfo',{a,name:'超限轰击 · 32 米内启动'});
       else{a.gauge=0;beginFinisher(this,a,b,sword);return}
    }
-   const guarding=free&&(c.block||a.guardBuffer)&&!a.hot&&!a.guardLock&&a.energy>1;
-   if(guarding&&!a.guard){clearLinks(a);a.guardTime=a.guardBuffer&&!c.block ? .184 : 0;this.emit('shield',{a})}
+   const guarding=(free||defendCut&&!a.dash)&&(c.block||a.guardBuffer)&&!a.hot&&!a.guardLock&&a.energy>1;
+   if(guarding&&!a.guard){
+      clearLinks(a);
+      a.guardTime=defendCut||a.guardBuffer&&!c.block ? .184 : 0;
+      a.stun=0;this.emit('shield',{a})
+   }
    a.guard=!!guarding;if(a.dash)a.guardBuffer=0;
    if(a.guard){a.guardTime+=dt;a.energy-=dt*9;a.regenWait=.21}
    if(st.sword&&free&&aligned&&hasTarget&&!a.guard&&c.vulcan&&!a.headGun&&!a.hot&&a.energy>=2&&d<70){
@@ -1205,9 +1213,9 @@ export class Battle{
              const guarded=q.guard&&facing(q,a)<1.36;
              const power=h.spin?319:h.knife||h.assault?h.power:thrust?235:h.over?(a.st.sword?[256,308,803]:[234,269,754])[h.step]:a.st.melee[h.step]*boost;
              // The hit may start grace itself. Only pre-existing grace prevents the lift.
-             const canLaunch=h.assault&&!q.strainGrace;
+             const canLaunch=!q.strainGrace;
              const hit=this.damage(a,q,power,thrust?'thrust':'slash',contact,last,null,false,true);
-             if(hit&&!guarded&&!q.port&&!q.down&&(!q.strainGrace||canLaunch)&&!q.brace&&!redArmor(q)&&active(q)){
+             if(hit&&!guarded&&!q.port&&!q.down&&canLaunch&&!q.brace&&!redArmor(q)&&active(q)){
                 if(h.style==='lift'){
                    q.v.y=27;q.airborne=true;q.launch=.4;q.techDelay=.18;
                    if(!q.impulseHold)q.escapeWindow=.4;
@@ -1541,10 +1549,11 @@ export class Battle{
     // Consecutive impacts can deal damage without renewing control loss indefinitely.
     // A clean last cut cashes out the string even if a prior cut broke poise.
     // Guard, dash, armor, active knockdown and invulnerability still win.
-    // Only the pilot who actually landed the previous cut can continue
-    // through strain grace. Crossfire, glancing hits and new openers cannot.
     const impulse=melee&&a.st.sword&&a.act?.target===b&&!b.port&&!b.breed;
-    const continuing=impulse&&b.impulseHold>0&&b.stun>0&&b.meleeSource===a;
+    // Grace stops crossfire and new openers, not the next real contact
+    // of an uninterrupted, finite blade string on the same opponent.
+    const returning=kind==='slash'&&a.act?.step>0&&a.act.target===b&&!a.act.over&&b.escapeWindow>0;
+    const continuing=b.stun>0&&b.meleeSource===a&&(impulse&&b.impulseHold>0||returning);
     // The missile prelude can break poise just before the core or the
     // collapse. Neither stage may be suppressed by that recovery grace.
     const bird=a.st?.pt30&&!b.port&&!b.breed;
@@ -1558,18 +1567,18 @@ export class Battle{
        b.strainHold=.39
     }
     const broken=!!(stagger&&!finish&&!b.armorBreak&&b.heat>=b.st.stability&&b.hp);
-    const openingTime=stagger&&!finish&&!broken&&!blast?opening(b,link,dist(a,b)):0;
+    const openingTime=stagger&&!finish&&!broken&&!blast?opening(b,link,dist(a,b),amount):0;
     if(link?.slot&&a.target===b&&canPilot(a)&&!a.reload&&
        (link.slot==='K'||link.slot==='E'||link.slot==='R'||a.st.sword&&(link.slot==='L'||link.slot==='knife')))a.cd=Math.min(a.cd,.064);
     const gravityTime=bird&&stagger&&!finish ? gravityStun(a.act,b,kind) : 0;
     const heavy=finish||broken||blast||core||a.act?.style==='counter'&&melee;
     const stage=a.act?.step||0;
     const bladePower=finish?1.63:broken?1.4:heavy?1.27:(a.id===1?1.2:a.id===2?.94:1.06)+stage*.085;
-    const power=guard?.18:armored||b.brace?.15:melee?bladePower:finish?1.45:broken?1.22:heavy?1.08:light?.16:clamp(amount/180,.19,.6);
+    const power=guard?.18:armored||b.brace?.15:melee?bladePower:finish?1.45:broken?1.22:heavy?1.08:openingTime?.68:light?.16:clamp(amount/180,.19,.6);
     const hold=impulse&&stagger&&!finish?impulseHold(a):0;
     const flinch=melee&&!finish?(overCut?.34:hold||bladeFlinch(a)):0;
     const duration=(guard||b.brace) ? .14 : finish ? .44 : core ? .46 : broken ? .40 :
-       melee ? Math.max(flinch+.025,a.id===2?.263:.338) : heavy ? .32 : light ? .09 : .16;
+       melee ? Math.max(flinch+.025,a.id===2?.263:.338) : heavy ? .40 : openingTime ? Math.max(.2,openingTime) : light ? .09 : .16;
     if(!armored&&(!b.reaction||power>=b.impact.power||b.reaction<b.impact.duration*.6)){
        b.impact={power,dir:push,side:sweep||Math.sign(dir.dot(right(b.yaw)))||1,broken,duration,cut:melee&&solid,finish};
        b.reaction=duration
@@ -1590,7 +1599,7 @@ export class Battle{
     }
     if(a.rack||b.rack)afterHit(this,a,b,amount,melee,guard,pos,ordinary,stockShot);
     if(stagger||(solid&&!armored&&finish&&guaranteed)){
-       if(finish||melee||broken||blast||gravityTime){
+       if(finish||melee||broken||blast||openingTime||gravityTime){
           b.chain=b.meleeBuf=b.comboWait=0;
           if(b.request!=='dash')b.request=''
        }
@@ -1612,11 +1621,12 @@ export class Battle{
           }
        }else if(broken||blast||melee||openingTime||gravityTime){
           if(core)b.escapeWindow=b.launch=b.techDelay=0;
-          if(openingTime||gravityTime&&kind==='salvo30')b.linkRest=1.48;
+          // A short ranged flinch still leaves the second clean J eligible.
+          if(openingTime>rifleFlinch||gravityTime&&kind==='salvo30')b.linkRest=1.48;
           if(broken){
              b.broken=b.st.breakTime;b.armorBreak=1.37;b.heat=0
           }
-          const stun=broken ? b.st.breakTime : melee&&a.act?.assault&&!stage ? .24 : blast ? .34 : openingTime||flinch;
+          const stun=broken ? b.st.breakTime : melee&&a.act?.assault&&!stage ? .24 : blast ? .40 : openingTime||flinch;
           b.stun=Math.max(b.stun,stun,gravityTime,hold);
           const kick=melee?(broken?21:heavy?19:(a.id===1?17:a.id===2?11:14)+stage*1.8):18;
           // Keep the twin pistol opener inside the 32 m rush envelope.
