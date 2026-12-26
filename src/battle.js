@@ -1235,7 +1235,7 @@ export class Battle{
              const last=!!h.heavy;
              const boost=h.style==='counter'?1.75:h.style==='stab'?1.18:h.style==='lift'?1.11:1;
              const guarded=q.guard&&facing(q,a)<1.36;
-             const power=h.spin?319:h.knife||h.assault?h.power:thrust?235:h.over?(a.st.sword?[256,308,803]:[234,269,754])[h.step]:a.st.melee[h.step]*boost;
+             const power=h.spin?319:h.knife||h.assault?h.power:thrust?235:h.over?(a.st.sword?[230,277,723]:[234,269,754])[h.step]:a.st.melee[h.step]*boost;
              // The hit may start grace itself. Only pre-existing grace prevents the lift.
              const canLaunch=!q.strainGrace;
              const hit=this.damage(a,q,power,thrust?'thrust':'slash',contact,last,null,false,true);

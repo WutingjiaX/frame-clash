@@ -230,8 +230,8 @@ test('Sword Impulse / SEED changes pursuit and pressure, armour is conditional',
    // Both reductions apply before the final rounding of the 142 HP hit.
    assert.equal(damage(false,false),142);
    assert.equal(damage(true,false),125);
-   assert.equal(damage(false,true),71);
-   assert.equal(damage(true,true),62);
+   assert.equal(damage(false,true),78);
+   assert.equal(damage(true,true),69);
 });
 
 test('Impulse / real short blade and thrust contacts, range limits, K continuation and early guard',()=>{
@@ -379,6 +379,18 @@ test('Impulse / chain U I K L O uses real contacts and a lethal-only split',()=>
       assert.equal(a.highCombo,9);
       assert.deepEqual(kills,hp===2500?[true]:[]);
       assert.equal(!!b.down,hp>2500)
+   }
+});
+test('Impulse / frontal O damage per strike in normal and Red SEED forms',()=>{
+   for(const [awaken,expected] of [[false,[219,263,687]],[true,[284,342,893]]]){
+      const {a,b,step}=spar(impulse,0);
+      a.gauge=a.resolve=100;b.p.z=42;
+      const amounts=[];
+      for(let i=0;i<360;i++){
+         for(const e of step(i?{}:{awaken,ult:true}))if(e.type==='damage'&&e.over)amounts.push(e.amount)
+      }
+      assert.deepEqual(amounts,expected);
+      assert.equal(b.max-b.hp,expected.reduce((sum,n)=>sum+n,0))
    }
 });
 test('Impulse / one O tap closes on a moving lock before spending any strike frames',()=>{

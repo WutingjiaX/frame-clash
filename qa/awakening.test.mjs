@@ -138,7 +138,7 @@ test('tape high bit adds Ctrl while retaining the original axes and button mask'
  assert.deepEqual(readFrame(old),input);assert.deepEqual(readFrame(now),{...input,awaken:true})
 });
 
-test('Red SEED halves damage and keeps a live swing through gunfire, launchers and guaranteed finishers',()=>{
+test('Red SEED reduces damage by 45% and keeps a live swing through gunfire, launchers and guaranteed finishers',()=>{
  for(const [kind,finish,guaranteed] of [['bolt'],['shell'],['slash'],['thrust'],['singularity',true],['ult',true,true]]){
     const strike=awake=>{
        const {s,a,b,tick}=duel(SI,0,true);
@@ -159,7 +159,7 @@ test('Red SEED halves damage and keeps a live swing through gunfire, launchers a
     };
     const amount=strike(true);
     assert.ok(amount>0);
-    assert.ok(Math.abs(amount*2-strike(false))<=1,kind)
+    assert.ok(Math.abs(amount-strike(false)*.55)<=1,kind)
  }
 });
 test('Red SEED expires on time, allows lethal damage and never protects another frame',()=>{

@@ -81,7 +81,7 @@ test('carrier loss, timeout and the last chance to intercept are terminal, even 
  const e=sortie('reentry');e.entry.altitude=78;e.checkResult(1/120);
  assert.match(e.result.reason,/至少击退一架/)
 });
-test('Red SEED halves campaign hazard and reentry damage before rounding',()=>{
+test('Red SEED reduces campaign hazard and reentry damage by 45% before rounding',()=>{
  const s=sortie('breach',SI);
  s.step(1/120,{skip:true});
  const p=s.player,d=s.story;
@@ -96,7 +96,7 @@ test('Red SEED halves campaign hazard and reentry damage before rounding',()=>{
     for(let i=0;i<4;i++)heat+=descend(e,p,{},1/120,2,true);
     return [hp-p.hp,heat]
  };
- assert.deepEqual(hit(12),[258,15]);
+ assert.deepEqual(hit(12),[284,16]);
  assert.deepEqual(hit(0),[515,30])
 });
 test('thermal load scales with airflow, film, off-course flight and sustained boost',()=>{

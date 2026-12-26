@@ -9,7 +9,7 @@ export const awakenings=[
  ['奇点领域',0xff456e,'近身扭偏来袭实弹，双管重力步枪与黑洞增伤 25%']
 ];
 awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
-export const redArmorReduction=.5;
+export const redArmorReduction=.45;
 awakenings[SI]=['SEED · 赤影',0xff102a,`双刀对接，切换连结刀法。受到的伤害降低 ${redArmorReduction*100}%，霸体免硬直、击退和倒地。近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%`];
 awakenings[WATARU]=['超魔神龙神号',0xffcd54,'积攒较慢，变身后本局常驻，复活保留。剑王之剑替换全部武器，按 J 突刺、K 连斩、L 防御、U 连切、I 突进上挑、M 回旋横扫'];
 export function resetAwakening(a,training){
