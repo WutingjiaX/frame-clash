@@ -22,7 +22,7 @@ const moves=bakedSlots.map(slot=>{
          ...[...poleOver,cleave].map((m,i)=>({...rows[i],...m,over:true,heavy:i===2})))
    }
    if(slot===6)for(const [step,len] of [.283,.27,.477].entries())rows.push({...rows[step],len,over:true,contact:undefined});
-   return {slot,rows:rows.map(h=>({...h,contact:contactPhase(h),clip:h.form?poleKey(h):null,rear:rearEdge(h)}))}
+   return {slot,rows:rows.map(h=>({...h,contact:contactPhase(h),clip:h.form?poleKey(h):h.clip,rear:rearEdge(h)}))}
 });
 const {page,browser,path}=await start(800,450);
 try{
@@ -44,7 +44,7 @@ try{
             const s=h.form?h.rear?1:-1:h.knife?-1:((a.st.sf||a.st.sword||slot===2||slot===4)&&h.step%2||slot===6&&!h.step)?1:-1;
             const edge=rig.blades.find(b=>b.s===s);
             const palm=slot===4&&rig.guns.find(b=>b.s===s);
-            const key=h.clip??(h.knife?h.step?'hook':'knife':h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style==='normal'?h.step:h.side===-1?'flankLeft':h.style);
+            const key=h.clip??(h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style==='normal'?h.step:h.side===-1?'flankLeft':h.style);
             const values=out[key]=[];
             for(let i=-Math.round(h.contact*100);i<=20;i++){
                a.act.t=h.len*(h.contact+i*.01);rig.pose(a,a.act.t,h.len*.01);
@@ -62,7 +62,7 @@ try{
       // its full rigid span at each sample, even at the top of the arc.
       const sword=units[bakedSlots[i]].sword;
       const overhead=sword&&key==='cleave';
-      const span=key==='knife'||key==='hook'?1592:8072;
+      const span=impulseCuts.knife.some(h=>h.clip===key)?1592:8072;
       for(let j=0;j<nums.length;j+=6){
          const [x,y,z,u,v,w]=nums.slice(j,j+6);
          assert.ok([x,y,z,u,w].every(n=>Math.abs(n)<17000));

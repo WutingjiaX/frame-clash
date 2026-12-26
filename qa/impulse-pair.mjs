@@ -12,10 +12,10 @@ for(const knife of [false,true]){
  for(const name of ['alpha','beta'])rooms.change(name,'ready',{code,ready:true});
  rooms.change('alpha','start',{code});
  const {sim}=rooms.rooms.get(code),[a,b]=sim.actors;
- sim.cover=[];sim.cd=0;a.p.setScalar(0);b.p.set(0,0,knife?9:35);
+ sim.cover=[];sim.cd=0;a.p.setScalar(0);b.p.set(0,0,knife?20:60);
  const remote=new Battle(sim.cfg),seen=new Set();
  rooms.sync('alpha',{code,input:knife?{assist:true,fire:true}:{ex:true}});
- for(let i=0;i<130;i++){
+ for(let i=0;i<210;i++){
     rooms.step();
     if(i===12)rooms.sync('alpha',{code,input:{}});
     if(i%3)continue;
@@ -25,7 +25,7 @@ for(const knife of [false,true]){
     if(h?.[knife?'knife':'assault'])seen.add(h.step);
     assert.equal(remote.actors[1].hp,b.hp)
  }
- assert.deepEqual([...seen],[0,1]);assert.equal(a.highCombo,2);
+ assert.deepEqual([...seen],knife?[0,1,2,3]:[0,1]);assert.equal(a.highCombo,knife?4:2);
  console.log('Online',knife?'M71-AAK':'MMI-710',a.dealt)
 }
 const {page,browser,path}=await start(1120,720);
@@ -84,7 +84,9 @@ try{
    })
  });
  console.log(JSON.stringify(result));
- for(const t of result){assert.equal(t.hits,2);assert.deepEqual(t.events,[0,1])}
+ for(const [i,t] of result.entries()){
+    assert.equal(t.hits,i?4:2);assert.deepEqual(t.events,i?[0,1,2,3]:[0,1])
+ }
  const knife=result[1];
  assert.ok(knife.opened>15&&knife.closed>0&&knife.peak<1e-4);
  assert.deepEqual(errors,[])

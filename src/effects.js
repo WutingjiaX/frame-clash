@@ -418,9 +418,12 @@ export class FX{
            }else this.ring(pos,6.7,0xff3851,.184,normal)
         }
         if(!e.guard&&e.knife){
-           const axis=right(a.yaw).multiplyScalar(2.11);axis.y=e.stage?-1.46:1.18;
-           this.rays.push({from:pos.clone().sub(axis),to:pos.clone().add(axis),t:0,d:.15,w:.145,c:0xffbd51});
-           if(e.stage)for(let j=0;j<8;j++){
+           const stab=e.stage===3;
+           const axis=stab?forward(a.yaw).multiplyScalar(3.4):right(a.yaw).multiplyScalar(e.stage===1?-2.6:2.11);
+           axis.y=[1.67,-.35,-2.03,-.22][e.stage];
+           this.rays.push({from:pos.clone().sub(axis),to:pos.clone().add(axis),t:0,d:stab?.215:.15,w:stab?.24:.145,c:0xffbd51});
+           if(stab)this.ring(pos,4.5,0xffbe54,.18,normal);
+           if(e.stage)for(let j=0;j<(stab?14:6);j++){
               const v=axis.clone().multiplyScalar(rand(-5,6)).addScaledVector(normal,-rand(4,14));v.y+=rand(3,12);
               this.chunk(pos,v,j%2?0x8997a8:0xffb14b,rand(.063,.16),rand(.23,.41),'metal',39)
            }
@@ -631,7 +634,7 @@ export class FX{
         // Freeze the cut ribbon with the grip, without joining two swings.
         if(rig.impulse&&on){
            trails[i].color.setHex(h.form?(i?0xff365d:0xf60934):h.knife?0xffcb78:h.assault?0xff164c:b.edgeColor);
-           trails[i].life=h.form?(h.form==='cleave'?.21:.138):h.knife?.076:h.assault?.175:.278
+           trails[i].life=h.form?(h.form==='cleave'?.21:.138):h.knife?.115:h.assault?.175:.278
         }
         if(on&&trails[i].swing!==a.attackNum){trails[i].nodes.length=0;trails[i].swing=a.attackNum}
         trails[i].update(on,a.hitStop&&on?dt*.23:dt);

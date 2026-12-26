@@ -1,4 +1,4 @@
-import {V,PI,TAU,clamp} from './common.js';
+import {impulseReach,V,PI,TAU,clamp} from './common.js';
 import {Battle,centerOf,weaponName,canAim,stopActor} from './battle.js';
 import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
@@ -162,7 +162,7 @@ export class Raid extends Battle {
     if(!a.act&&a.gauge>=100&&!a.overdrive&&d<(close?32:96))c.ult=true;
     else if(d<14||a.st.sword&&d<a.st.reach)c.melee=true;
     else if(!a.act&&this.t>=(a.bot.skill||0)){
-       if(a.st.sword&&!a.ex&&d<=40)c.ex=true;
+       if(a.st.sword&&!a.ex&&d<=impulseReach.thrust)c.ex=true;
        else if(!a.sub&&d<97&&(!a.nodes||a.bank>=37&&a.nodes.every(n=>n.state==='dock')))c.sub=true;
        else if(a.st.sf&&!a.rail)c.rail=true;
        else if(!a.ex&&(a.st.sf||[1,3,5,6].includes(a.id))&&a.energy>=a.st.cost&&!a.hot)c.ex=true;

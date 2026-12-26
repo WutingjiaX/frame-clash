@@ -86,7 +86,7 @@ for(const [id,st] of units.entries()){
          assert.equal(hits,st.melee.length,name);assert.equal(a.hp,a.max,name);assert.ok(b.down,name)
       }
    });
-   test(st.name+' / a guard held during hitstop or an emergency escape breaks the string',()=>{
+   test(st.name+(st.sword?' / confirmed cuts beat a late guard or retreat':' / a guard held during hitstop or an emergency escape breaks the string'),()=>{
       for(const block of [false,true]){
          const {a,b,step}=spar(id);
          let hits=0,defense=false,pressed=false;
@@ -98,7 +98,7 @@ for(const [id,st] of units.entries()){
                if(e.type==='parry'||e.type==='damage'&&e.guard||e.type==='dash'&&e.emergency)defense=true
             }
          }
-         assert.ok(defense);assert.equal(hits,1);assert.ok(!b.down)
+         assert.equal(defense,!st.sword);assert.equal(hits,st.sword?5:1);assert.equal(!!b.down,!!st.sword)
       }
    })
 }
@@ -130,7 +130,7 @@ for(const id of bakedSlots){
        if(style==='dive')assert.ok(events.some(e=>e.type==='plunge'))
     }
  });
- test(st.name+' / launch buffers a single powered follow-up and still permits defender tech',()=>{
+ test(st.name+' / launch buffers one powered follow-up, only Impulse seals the tech window',()=>{
     for(const reverse of [false,true])for(const escape of [false,true]){
        const {a,b,step}=spar(id,0,reverse);
        let sent=false,peak=0;const events=[];
@@ -143,9 +143,10 @@ for(const id of bakedSlots){
           if(now.some(e=>e.type==='pursue'))assert.equal(a.sprint,.8)
        }
        assert.equal(events.filter(e=>e.type==='pursue').length,1);
-       assert.equal(events.filter(e=>e.type==='damage').length,escape?1:2);
-       if(escape)assert.ok(events.some(e=>e.tech&&e.a===b));
-       else assert.ok(peak>3)
+       const tech=escape&&!st.sword;
+       assert.equal(events.filter(e=>e.type==='damage').length,tech?1:2);
+       assert.equal(events.some(e=>e.tech&&e.a===b),tech);
+       if(!tech)assert.ok(peak>3)
     }
  });
  test(st.name+' / mutual lock rush crosses once and pilots keep their turn limit',()=>{
@@ -192,7 +193,7 @@ test('Sword Impulse / two returning blades, five cuts, distinct combo weapons an
    for(const [input,d,move,count] of [
       [{fire:true},36,0,1],[hold,26,1,5],[{sub:true},50,2,2],[{ex:true},40,3,2],
       [{ult:true},42,4,3],[{rail:true},7,5,1],[{vulcan:true},33,'MMI-GAU25A 20mm胸部近防机关炮',1],
-      [{assist:true,fire:true},6,'M71-AAK 折叠式反装甲短刀',2]
+      [{assist:true,fire:true},6,'M71-AAK 折叠式反装甲短刀',4]
    ]){
       const {s,a,b,step}=spar(slot);
       b.p.z=d;a.gauge=100;
@@ -228,40 +229,38 @@ test('Sword Impulse / SEED changes pursuit and pressure, armour is conditional',
    assert.equal(damage(true),Math.round(damage(false)*.88));
 });
 
-test('Impulse / reach, two real contacts, manual K continuation and guard response',()=>{
+test('Impulse / real short blade and thrust contacts, range limits, K continuation and early guard',()=>{
    const slot=units.findIndex(u=>u.sword);
    for(const knife of [false,true]){
-      const range=knife?10:40,input=knife?{assist:true,fire:true}:{ex:true};
-      for(const mode of ['edge','miss','hold','K','block','parry','escape']){
+      const range=knife?20:60,input=knife?{assist:true,fire:true}:{ex:true};
+      for(const mode of ['edge','miss','hold','K','block','parry','sidestep','escape']){
          const {a,b,step}=spar(slot);
          b.p.z=range+(mode==='miss'?2:0);
          const contacts=[],events=[];
-         for(let i=0;i<155;i++){
+         for(let i=0;i<225;i++){
             const attack=i===0||mode==='hold'&&knife&&i<90?input:mode==='K'&&i===44?{meleeTap:true}:{};
-            const defense=mode==='block'?{block:true}:mode==='parry'?{block:i>=19}:
-               mode==='escape'&&contacts.length===1?{x:1,dash:true}:{};
+            const defense=mode==='block'?{block:true}:mode==='parry'?{block:i>=(knife?19:35)}:
+               mode==='sidestep'?{x:1,dash:i===10}:mode==='escape'&&contacts.length===1?{x:1,dash:true}:{};
             for(const e of step(attack,defense)){
                events.push(e.type);
                if(e.type==='damage'&&e.a===a)contacts.push({i,stage:e.stage,amount:e.amount,launch:b.launch,
                   heat:b.heat,energy:b.energy,guard:e.guard,special:e.knife||e.assault})
             }
          }
-         if(mode==='miss'||mode==='parry'){
+         if(mode==='miss'||mode==='parry'||mode==='sidestep'){
             assert.equal(contacts.length,0);
             assert.equal(events.includes('parry'),mode==='parry')
-         }else if(mode==='block'||mode==='escape'){
+         }else if(mode==='block'){
             assert.equal(contacts.length,1,mode);
-            if(mode==='block'){
-               assert.ok(contacts[0].guard);
-               if(knife)assert.ok(contacts[0].energy<=b.st.boost-42)
-            }
+            assert.ok(contacts[0].guard);
+            if(knife)assert.ok(contacts[0].energy<=b.st.boost-42)
          }else{
-            assert.deepEqual(contacts.map(c=>c.stage),mode==='K'?[0,1,0]:[0,1],mode);
-            assert.ok(contacts[1].i-contacts[0].i>20);
-            assert.ok(contacts[0].special&&contacts[1].special);
+            const stages=knife?[0,1,2,3]:[0,1];
+            assert.deepEqual(contacts.map(c=>c.stage),mode==='K'?[...stages,0]:stages,mode);
+            assert.ok(contacts.slice(0,stages.length).every((c,i)=>c.special&&!c.guard&&(!i||c.i-contacts[i-1].i>20)));
             if(knife)assert.ok(contacts[1].heat>=b.st.stability*.5+contacts[0].heat);
             else assert.ok(contacts[1].launch>0);
-            if(mode==='K')assert.ok(!contacts[2].special);
+            if(mode==='K')assert.ok(!contacts.at(-1).special);
             assert.equal(a.mag,a.st.mag)
          }
       }
@@ -308,7 +307,7 @@ test('Impulse / period + J and plain J survive a one-tick tap during a K freeze'
             if(strikes.length===1){assert.ok(a.hitStop>0);go=true}
          }
       }
-      assert.deepEqual(strikes,knife?['slash','knife','knife']:['slash','bolt']);
+      assert.deepEqual(strikes,knife?['slash','knife','knife','knife','knife']:['slash','bolt']);
       assert.equal(a.mag,knife?6:5)
    }
 });
@@ -343,4 +342,53 @@ test('Impulse / overhead finisher commits late in either form, escape still beat
       }
       assert.equal(hits,escaped?2:3)
    }
+});
+test('Impulse / 60 m diagonal launcher keeps the target through the knife and either finisher',()=>{
+   for(const awake of [false,true])for(const reverse of [false,true]){
+      for(const route of ['IINNNNKKKKK','IINNNNOOO','IIOOO'])for(const defend of [{fire:true,z:-1},{fire:true,dash:true,x:1,z:-1},{block:true}]){
+         const {a,b,step}=spar(impulse,1,reverse);
+         a.p.setScalar(0);a.yaw=.34;b.p.set(0,19.8,Math.sqrt(60**2-19.8**2));b.yaw=Math.PI;
+         a.gauge=a.resolve=100;
+         let cmd={ex:true,awaken:awake},hits='';
+         for(let i=0;i<560&&!b.down;i++){
+            const events=step(cmd,hits?defend:{});
+            cmd=cmd.melee?hold:{};
+            for(const e of events)if(e.type==='damage'&&e.a===a){
+               assert.ok(!e.guard);
+               hits+=e.assault?'I':e.knife?'N':e.over?'O':'K';
+               const next=route[hits.length];
+               if(next==='N'&&!e.knife)cmd={assist:true,fire:true};
+               if(next==='O'&&!e.over)cmd={ult:true};
+               if(next==='K')cmd=hold
+            }
+            if(hits&&!b.down)assert.ok(b.stun||b.hitStop,'escape gap after '+hits)
+         }
+         assert.equal(hits,route);assert.ok(b.down);assert.equal(b.impulseHold,0);
+         assert.equal(b.shots,0);assert.equal(a.hp,a.max)
+      }
+   }
+});
+test('Impulse / lost contact stops the knife and dropping the combo releases the defender',()=>{
+   for(const separate of [false,true]){
+      const {a,b,step}=spar(impulse,0);b.p.z=20;
+      let hits=0;
+      for(let i=0;i<285;i++){
+         for(const e of step(i?{}:{fire:true,assist:true},hits?{fire:true}:{}))if(e.type==='damage'&&e.a===a){
+            hits++;
+            if(separate)b.p.z+=24
+         }
+         if(b.shots)break
+      }
+      assert.equal(hits,separate?1:4);
+      assert.ok(b.shots>0);assert.equal(b.impulseHold,0)
+   }
+});
+test('Impulse / a pre-existing SEED armour window still resists the knife',()=>{
+   const {a,b,step}=spar(impulse,impulse);
+   b.awake=5;
+   for(let i=0;i<80;i++){
+      step(i?{}:{fire:true,assist:true});
+      assert.ok(!b.impulseHold&&!b.stun)
+   }
+   assert.ok(b.hp<b.max)
 });

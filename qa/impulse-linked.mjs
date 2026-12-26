@@ -42,7 +42,7 @@ try{
       // separation frames on software WebGL as well as real hardware.
       const draw=g.renderBattle.bind(g);
       g.renderBattle=dt=>{if([82,248,470,538].includes(d.tick))draw(dt)};
-      return [8,9,5].map(i=>{
+      return [8,9,5,10].map(i=>{
          d.select(i);
          const a=g.sim.player,b=d.opponent,count=d.takes[i].frames;
          let hits=0,locked=0,high=0,split=false,low=Infinity;
@@ -69,12 +69,13 @@ try{
             }
             split||=b.dead&&g.fx.impacts3D.halves.length>0;
          }
+         if(i===10&&(!d.hint.textContent.endsWith('11 HIT')||a.highCombo!==11))throw Error('Broken knife chain');
          return {hits,locked,forms:[...forms],high,low,split,remaining:g.fx.impacts3D.halves.length}
       })
    });
    console.log('Blade / demo',JSON.stringify(results));
    const [k,chain,base]=results;
-   assert.deepEqual(results.map(r=>r.hits),[5,9,3]);
+   assert.deepEqual(results.map(r=>r.hits),[5,9,3,11]);
    assert.equal(k.forms.length,5);
    for(const r of [chain,base])assert.ok(r.high>14&&r.low<2.5&&r.remaining===0);
    assert.ok(chain.split&&!base.split);

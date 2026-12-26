@@ -10,13 +10,13 @@ import {prepareStrike,strikeContact,stationRadius} from './strike.js';
 import {sweepCover,resolvePair} from './collision.js';
 import {initMotion,beginStep,lastPosition,massProperties,steer,drive,vertical,torqueAt,loadLanding,resolveMotion} from './dynamics.js';
 import {restore,broken as failed,cycleSight,focusPoint,impactWear,tracking,aimError,propulsion,SHIELD,LEGS,MOUNT} from './wear.js';
-import {impulseCuts,slashTiming,contactPhase,impactPause,repeatMelee,meleeFacing,bladeReach,hitLink,bladeFlinch} from './melee.js';
+import {impulseCuts,impulseHold,slashTiming,contactPhase,impactPause,repeatMelee,meleeFacing,bladeReach,hitLink,bladeFlinch} from './melee.js';
 import {modules,assistHit} from './modules.js';
 import {equip,resetRack,tickRack,afterHit,reflect,recycle,shellActive} from './auxiliary.js';
 import {photon,wheel,stepWheel,startGravity,beginFinisher,rushStep,gravityStep,wellStep,gravityStun} from './gravity.js';
 import {newDesk,feedback,proposals,stamp,updateStamp} from './office.js';
 import {Fleet} from './fleet.js';
-import {T,V,PI,TAU,sides,UP,rng,units,MARK42,XFRAME,lerp,clamp,damp,wrap,sat,angleLerp} from './common.js';
+import {impulseReach,T,V,PI,TAU,sides,UP,rng,units,MARK42,XFRAME,lerp,clamp,damp,wrap,sat,angleLerp} from './common.js';
 import {assembleLegion,advanceSuit} from './legion.js';
 import {resetArray,updateArray,psiBlock,resonate,fieldHit,absorb,commandArray,auxiliaries} from './axiom.js';
 import {raiseLauncher,stepLauncher} from './shoulderLauncher.js';
@@ -62,7 +62,7 @@ export function weaponResults(actors){
      .sort((a,b)=>b.damage-a.damage)
 }
 export const techCost=16;
-export const canTech=a=>a.launch>0&&a.energy>=techCost&&!a.hot&&!a.dash&&!a.act;
+export const canTech=a=>!a.impulseHold&&a.launch>0&&a.energy>=techCost&&!a.hot&&!a.dash&&!a.act;
 const frozenTaps=['awaken','part','order','home','salvo','lock','dash','rail','fireTap','meleeTap','sub','ult','ex','reload','block','aux1','aux2','aux3'];
 // Only the participants stop. Keep one-shot commands and the direction at press.
 function bufferContact(a,c){
@@ -115,7 +115,7 @@ export const centerOf=(a,dy=4.1)=>a.p.clone().add(V(0,dy,0));
 export const forward=yaw=>V(Math.sin(yaw),0,Math.cos(yaw));
 export const right=yaw=>V(-Math.cos(yaw),0,Math.sin(yaw));
 const dist=(a,b)=>a.p.distanceTo(b.p), hori=(a,b)=>Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z);
-const timers=['linkRest','bindTime','pursueTime','crossTime','crossCD','crossCam','stopGrace','tech','launch','techDelay','strainGrace','pressureWait','exposed','cd','reload','sub','ex','dash','dashCD','aim','inv','stun','fall','flashTime','landing','lockDelay','guardLock','shimmer','brace','meleeBuf','inputGrace','armorBreak','recovery','respawnWait','hitCD','comboWait','hot','regenWait','rocketTime','recoilTime','pursuitLock','fired','guardBuffer','counter','fireBuf','strainHold','broken','reaction','brake','overdrive','evadeWindow','riposte','escapeWindow','escapeCD','retreat'];
+const timers=['impulseHold','linkRest','bindTime','pursueTime','crossTime','crossCD','crossCam','stopGrace','tech','launch','techDelay','strainGrace','pressureWait','exposed','cd','reload','sub','ex','dash','dashCD','aim','inv','stun','fall','flashTime','landing','lockDelay','guardLock','shimmer','brace','meleeBuf','inputGrace','armorBreak','recovery','respawnWait','hitCD','comboWait','hot','regenWait','rocketTime','recoilTime','pursuitLock','fired','guardBuffer','counter','fireBuf','strainHold','broken','reaction','brake','overdrive','evadeWindow','riposte','escapeWindow','escapeCD','retreat'];
 const axes=['x','y','z'];
 export function boxHit(a,b,c,r=0){
  let tmin=0,tmax=1;
@@ -515,7 +515,7 @@ export class Battle{
       this.slash(a,b,d,c,0,'pursuit');
       this.emit('pursue',{a,b,pos:centerOf(a)})
    }
-   const emergency=canPilot(a)&&a.escapeWindow>0&&!a.escapeCD&&!a.act&&!a.dash;
+   const emergency=canPilot(a)&&!a.impulseHold&&a.escapeWindow>0&&!a.escapeCD&&!a.act&&!a.dash;
    if(c.dash&&!a.techDelay){
       if(canPilot(a)&&canTech(a)&&Math.hypot(a.dashX,a.dashZ)>.28)this.airTech(a);
       else if(emergency)this.startRetreat(a,a.meleeSource,a.dashX,true)
@@ -542,9 +542,12 @@ export class Battle{
    // Keep startup, ammo, boost and the actual projectile path authoritative.
    const gun=(c.fire||a.fireBuf)&&aligned&&!a.reload&&a.mag&&!c.assist&&!(a.nodes&&a.charge);
    const switchGun=link&&link.slot!=='J'&&gun&&!a.cd;
-   const switchKnife=st.sword&&c.assist&&c.fire&&!a.gatling&&d<=10;
-   const switchSkill=hasTarget&&aligned&&(switchKnife||((st.sf||st.sword)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
-      (c.ex&&!a.ex&&!a.hot&&a.energy>=st.cost&&(a.id!==2||d<=48)));
+   const switchKnife=st.sword&&c.assist&&c.fire&&!a.gatling&&d<=impulseReach.knife;
+   // A glancing first K can overshoot the rifle cone during braking.
+   // Allow the wrist to turn into this same marked target, never a new lock.
+   const knifeAim=aligned||switchKnife&&b?.impulseHold&&b.meleeSource===a&&facing(a,b)<.82;
+   const switchSkill=hasTarget&&(switchKnife&&knifeAim||aligned&&(((st.sf||st.sword)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
+      (c.ex&&!a.ex&&!a.hot&&a.energy>=st.cost&&(a.id!==2||d<=48))));
    const superReady=c.ult&&(!st.sword||d<=42&&!b?.down)&&a.gauge>=99.99&&!a.overdrive&&hasTarget&&(aligned||a.id===2||a.id===MARK42||a.nodes);
    const finishCancel=superReady&&!st.sword&&a.act?.heavy&&a.act.target===b&&b.down;
    const change=canPilot(a)&&(link||finishCancel)&&!locked&&!c.block&&!c.dash&&
@@ -553,7 +556,7 @@ export class Battle{
       if(a.act.kind==='cannon')a.brace=0;
       a.act=null
    }
-   if(change&&striking(a)&&a.act.target===b&&a.act.connected&&!a.act.blocked&&!a.act.over&&
+   if(change&&striking(a)&&!(a.act.assault&&!a.act.step)&&a.act.target===b&&a.act.connected&&!a.act.blocked&&!a.act.over&&
       a.act.t/a.act.len>(st.sword?contactPhase(a.act)+.036:.44)&&(!a.act.heavy||superReady)){
       if(st.sword){
          if(switchGun&&!switchSkill&&!superReady)c={...c,fire:true};
@@ -631,9 +634,10 @@ export class Battle{
          if(a.awake)Object.assign(a.act,poleSpin,{step:0,heavy:false,catch:d<=12&&!b.retreat});
          a.attackNum++;this.emit('ex',{a,pos:centerOf(a),name:st.moves[5],rail:true})
        }else if(st.sword&&c.assist&&c.fire){
-         if(aligned&&!a.gatling){
+         if(knifeAim&&!a.gatling){
             a.request='';a.gatling=1.45;a.aim=a.chain=a.comboWait=a.meleeBuf=0;
-            a.act={...impulseCuts.knife[0],heading:a.yaw,t:0,catch:d<=10,target:b};
+            a.act={...impulseCuts.knife[0],heading:bearing(a,b),t:0,catch:d<=impulseReach.knife&&!b.retreat&&!b.down,target:b};
+            if(a.act.catch&&d>10)this.emit('rush',{a,pos:centerOf(a)});
             a.inv=Math.max(.102,a.inv);a.attackNum++
          }
        }else if(st.sf&&c.rail&&!a.rail&&aligned){
@@ -740,14 +744,15 @@ export class Battle{
           const toward=tar.p.clone().sub(a.p),distance=toward.length();
           const fast=a.act.kind==='thrust';
           const error=wrap(bearing(a,tar)-a.act.heading);
-          const vcap=fast?156:(a.act.velocity||95);
+          const vcap=a.act.assault?176:fast?156:(a.act.velocity||95);
           // Brake at the weapon's cutting distance. Closing all the way
           // to the hull puts the hand, instead of the edge, inside it.
-          const stop=a.act.knife?5.75:a.act.assault?7.38:a.act.form?6.25:4.6;
-          if(u<(a.act.knife?.60:.50)&&distance>stop+.28&&a.act.catch&&!tar.retreat&&!tar.down&&Math.abs(error)<(a.act.step?.96:.85)){
+          const stop=a.act.knife?4.95:a.act.assault?7.38:a.act.form?6.25:4.6;
+          if(u<(a.act.knife?contactPhase(a.act):.50)&&distance>stop+.28&&a.act.catch&&!tar.retreat&&!tar.down&&Math.abs(error)<(a.act.step?.96:.85)){
              // Commit to the approach line. A sidestep can beat the swing.
              const horizontal=Math.hypot(toward.x,toward.z);
-             const limit=fast||tar.dash?.14:a.act.step?.32:.22;
+             const commit=a.act.assault&&!a.act.step&&u<.24&&!tar.dash;
+             const limit=commit?.29:fast||tar.dash?.14:a.act.step?.32:.22;
              const steer=a.act.heading+clamp(error,-limit,limit);
              toward.set(Math.sin(steer)*horizontal,toward.y,Math.cos(steer)*horizontal).normalize();const v=Math.min(vcap,Math.max(0,(distance-stop)*26));
              goal.copy(toward).multiplyScalar(v);
@@ -762,7 +767,12 @@ export class Battle{
              if(!a.act.catch&&!a.act.connected)goal.copy(dir).multiplyScalar(st.speed*(u<.5?.52:.78))
           }
        }
-       if(a.act.pursuit&&u<.56&&active(tar)&&!tar.tech&&!tar.retreat&&!tar.down){
+       // Follow an already launched opponent down during the long windup.
+       // Never move the victim, or magnetize a whiff to a fresh target.
+       if(st.sword&&a.act.catch&&active(tar)&&tar.impulseHold&&tar.meleeSource===a&&
+          !tar.tech&&!tar.retreat&&!tar.down&&tar.v.y<0&&u<contactPhase(a.act)&&a.p.y>tar.p.y){
+          a.v.y=damp(a.v.y,clamp(tar.v.y+(tar.p.y-a.p.y)*12,-48,0),52,dt)
+       }else if(a.act.pursuit&&u<.56&&active(tar)&&!tar.tech&&!tar.retreat&&!tar.down){
           a.v.y=damp(a.v.y,clamp(tar.v.y+(tar.p.y-a.p.y)*15,-19,48),49,dt)
        }
        if(!a.act.catch||!active(tar)){
@@ -996,7 +1006,7 @@ export class Battle{
    const delay=pursuit?Math.max(wind,.175-timing.len*timing.contact):wind;
    if(cost&&chase){a.energy-=cost;a.regenWait=.37}
    a.act={kind:'slash',heading:a.yaw,step,queued,heavy:step===a.st.melee.length-1,t:-delay,
-      ...timing,linkedCut:!!(a.st.sword&&a.act?.connected&&!a.act.blocked&&a.act.target===b),catch:chase,target:b,connected:false,pursuit:pursuit||!!(bonus&&chase&&b.launch),style,velocity,side:Math.sign(c.x)||1};
+      ...timing,catch:chase,target:b,connected:false,pursuit:pursuit||!!(bonus&&chase&&b.launch),style,velocity,side:Math.sign(c.x)||1};
    if(style==='counter'){a.counter=a.riposte=0;if(!rebound&&chase)a.inv=Math.max(a.inv,.239)}
 
    a.meleeBuf=0;a.aim=0;a.comboWait=0;a.attackNum++;a.recovery=0;
@@ -1051,7 +1061,9 @@ export class Battle{
        a.aim=.46;a.recoilTime=.17;return
     }
     if(a.st.sword){
-       a.act={...impulseCuts.thrust[0],...(a.awake?poleThrust[0]:null),heading:a.yaw,t:-clamp((d-31)/151,0,.084),catch:d<=40,target:b};
+       a.act={...impulseCuts.thrust[0],...(a.awake?poleThrust[0]:null),heading:bearing(a,b),
+          t:-clamp((d-32)/176,0,.17),catch:d<=impulseReach.thrust&&!b.retreat&&!b.down,target:b};
+       if(a.act.catch&&d>11)this.emit('rush',{a,pos:centerOf(a)});
        a.inv=Math.max(.16,a.inv);a.aim=a.chain=a.meleeBuf=a.comboWait=0;a.attackNum++;return
     }
     if(a.st.sf)return freedom.abdomen(a,b);
@@ -1154,7 +1166,8 @@ export class Battle{
              const hit=this.damage(a,q,power,thrust?'thrust':'slash',contact,last,null,false,true);
              if(hit&&!guarded&&!q.port&&!q.down&&(!q.strainGrace||canLaunch)&&!q.brace&&!redArmor(q)&&active(q)){
                 if(h.style==='lift'){
-                   q.v.y=27;q.airborne=true;q.escapeWindow=q.launch=.4;q.techDelay=.18;
+                   q.v.y=27;q.airborne=true;q.launch=.4;q.techDelay=.18;
+                   if(!q.impulseHold)q.escapeWindow=.4;
                    a.v.y=9.48;a.airborne=true;q.stun=Math.max(.24,q.stun);
                    if(q===b)a.pursueTime=.4
                 }else if(h.style==='dive'){
@@ -1176,8 +1189,8 @@ export class Battle{
                    if(paired&&q===target&&!q.port&&!q.down&&!q.retreat&&!redArmor(q)&&!q.brace&&q.dash<=0){
                       // Keep a clean opener within the return stroke. Do not
                       // reel in a retreating target or override an armoured action.
-                      if(!h.step)q.kick.multiplyScalar(.24);
-                      else if(h.knife)q.kick.multiplyScalar(.55)
+                      if(h.knife)q.kick.multiplyScalar(h.step===3?.52:.34);
+                      else if(!h.step)q.kick.multiplyScalar(.24)
                    }
                 }
              }
@@ -1190,10 +1203,10 @@ export class Battle{
        }
        // A clean hit on the locked enemy opens the automatic return.
        // A parry, side hit, loss of range or a dodge cannot grant damage.
-       if(paired&&!h.step&&u>=start+.135&&h.connected&&!h.blocked&&target===a.comboEnemy&&
-          active(target)&&!target.down&&!target.retreat&&!target.tech&&this.line(a,target)){
-          const next=h.knife?impulseCuts.knife[1]:impulseCuts.thrust[1];
-          a.act={...next,...(h.form?poleThrust[1]:null),t:0,heading:h.heading,target,catch:dist(a,target)<(h.knife?8:12),queued:h.queued};
+       const next=paired&&(h.knife?impulseCuts.knife:impulseCuts.thrust)[h.step+1];
+       if(next&&u>=start+(h.knife?.20:.135)&&h.connected&&!h.blocked&&target===a.comboEnemy&&
+          active(target)&&!target.down&&!target.retreat&&!target.tech&&this.line(a,target)&&dist(a,target)<(h.knife?10:12)){
+          a.act={...next,...(h.form?poleThrust[1]:null),t:0,heading:bearing(a,target),target,catch:true,queued:h.queued};
           a.attackNum++;a.comboWait=0;return
        }
        const whiffLink=a.isPlayer&&!paired&&!thrust&&!h.spin&&!h.heavy&&!h.blocked&&!h.connected&&target===b&&(active(b)||!b);
@@ -1204,10 +1217,10 @@ export class Battle{
        const wantNext=h.queued||held||a.meleeBuf;
        // When K is buffered, fold the knife on the way out of the
        // return stroke. Only accelerate the recovery after real contact.
-       if(h.knife&&h.step&&h.connected&&!h.blocked&&wantNext&&u>=.38&&u<.57&&!h.sheathe)h.sheathe=u;
+       if(h.knife&&!next&&h.connected&&!h.blocked&&wantNext&&u>=.38&&u<.57&&!h.sheathe)h.sheathe=u;
        const restart=h.heavy&&(held||h.queued);
        const linkAt=h.spin&&!h.heavy?.565:h.sheathe?Math.min(.95,h.sheathe+.19):paired?.57:thrust?.60:h.heavy?.90:h.connected?hitLink:.86;
-       const linked=h.spin&&!h.heavy?h.connected:paired?h.step===1&&h.connected:thrust?h.connected:restart||a.chain&&a.comboEnemy===b;
+       const linked=h.spin&&!h.heavy?h.connected:paired?!next&&h.connected:thrust?h.connected:restart||a.chain&&a.comboEnemy===b;
        const onTarget=target===b&&(!b||active(b)&&facing(a,b)<meleeFacing(a,restart?0:a.chain));
        const retarget=held&&!active(target)&&target!==b&&(!b||facing(a,b)<meleeFacing(a,0));
        if(!h.over&&!h.blocked&&wantNext&&u>=linkAt&&(linked&&onTarget||retarget)&&
@@ -1485,15 +1498,16 @@ export class Battle{
     // Consecutive impacts can deal damage without renewing control loss indefinitely.
     // A clean last cut cashes out the string even if a prior cut broke poise.
     // Guard, dash, armor, active knockdown and invulnerability still win.
-    // The fourth stroke completes the return cut of the same string.
-    // A different attacker, a missed link or an escape keeps full protection.
-    const returnCut=melee&&a.st.sword&&a.act?.step===3&&a.act.linkedCut&&a.act.target===b&&b.meleeSource===a;
+    // Only the pilot who actually landed the previous cut can continue
+    // through strain grace. Crossfire, glancing hits and new openers cannot.
+    const impulse=melee&&a.st.sword&&a.act?.target===b&&!b.port&&!b.breed;
+    const continuing=impulse&&b.impulseHold>0&&b.stun>0&&b.meleeSource===a;
     // The missile prelude can break poise just before the core or the
     // collapse. Neither stage may be suppressed by that recovery grace.
     const bird=a.st?.pt30&&!b.port&&!b.breed;
     const core=bird&&kind==='singularity';
     const overCut=bird&&melee&&a.act?.over&&a.act.target===b;
-    const stagger=solid&&!armored&&(!b.strainGrace||core||overCut||returnCut||limit||melee&&finish&&!b.breed)&&!assistHit(kind);
+    const stagger=solid&&!armored&&(!b.strainGrace||core||overCut||continuing||limit||melee&&finish&&!b.breed)&&!assistHit(kind);
     if(stagger&&!b.armorBreak){
        const factor=melee ? .67 : light ? .82 : blast ? 1.18 : 1.14;
        const pry=melee&&a.act?.knife&&a.act.step===1?b.st.stability*.5:0;
@@ -1509,7 +1523,8 @@ export class Battle{
     const stage=a.act?.step||0;
     const bladePower=finish?1.63:broken?1.4:heavy?1.27:(a.id===1?1.2:a.id===2?.94:1.06)+stage*.085;
     const power=guard?.18:armored||b.brace?.15:melee?bladePower:finish?1.45:broken?1.22:heavy?1.08:light?.16:clamp(amount/180,.19,.6);
-    const flinch=melee&&!finish?(overCut?.34:a.act?.knife?.245:bladeFlinch(a)):0;
+    const hold=impulse&&stagger&&!finish?impulseHold(a):0;
+    const flinch=melee&&!finish?(overCut?.34:hold||bladeFlinch(a)):0;
     const duration=(guard||b.brace) ? .14 : finish ? .44 : core ? .46 : broken ? .40 :
        melee ? Math.max(flinch+.025,a.id===2?.263:.338) : heavy ? .32 : light ? .09 : .16;
     if(!armored&&(!b.reaction||power>=b.impact.power||b.reaction<b.impact.duration*.6)){
@@ -1537,7 +1552,7 @@ export class Battle{
           if(b.request!=='dash')b.request=''
        }
        if(melee){
-          b.meleeSource=a;b.escapeWindow=.38;
+          b.meleeSource=a;b.impulseHold=hold;b.escapeWindow=hold?0:.38;
           if(b.request==='dash')b.inputGrace=.32
        }
        const oldStun=b.stun;
@@ -1559,7 +1574,7 @@ export class Battle{
              b.broken=b.st.breakTime;b.armorBreak=1.37;b.heat=0
           }
           const stun=broken ? b.st.breakTime : melee&&a.act?.assault&&!stage ? .24 : blast ? .34 : openingTime||flinch;
-          b.stun=Math.max(b.stun,stun,gravityTime);
+          b.stun=Math.max(b.stun,stun,gravityTime,hold);
           const kick=melee?(broken?21:heavy?19:(a.id===1?17:a.id===2?11:14)+stage*1.8):18;
           // Keep the twin pistol opener inside the 32 m rush envelope.
           const recoil=blast?30:bird&&kind==='overShot'?2:openingTime||gravityTime?5:kick;
@@ -1572,7 +1587,7 @@ export class Battle{
        }else if(!b.hitCD){
           b.kick.addScaledVector(push,force*4.5*power);b.hitCD=.095
        }
-       if(melee)b.escapeWindow=Math.max(b.escapeWindow,b.stun)
+       if(melee&&!hold)b.escapeWindow=Math.max(b.escapeWindow,b.stun)
     }
     return true
  }

@@ -1,4 +1,4 @@
-import {poleCuts} from './impulseForm.js';
+import {poleCuts,cleave,poleOver} from './impulseForm.js';
 import {SI} from './common.js';
 import {canPilot} from './awakening.js';
 // At 120 Hz each row gives the swing length, first active tick and hit pause.
@@ -21,7 +21,7 @@ export function slashTiming(id,step,counter){
    return {len:length/120,contact:((counter?11:hit)-.5)/length,pause:pause/120}
 }
 export const hitLink=.78;
-// Reserve the last ~55 ms before an on-time next hit for a defensive input.
+// Outside confirmed Impulse chains, reserve the last ~55 ms before an on-time next hit for a defensive input.
 // A late contact has a shorter flinch. Delaying a follow-up opens a real gap.
 // Guard, burst escape, armor, anti-stunlock and range still decide each hit.
 export function bladeFlinch(a){
@@ -54,7 +54,24 @@ export const impulseCuts={
       {kind:'thrust',assault:true,step:1,len:.52,contact:.32,pause:.085,power:198,style:'lift'}
    ],
    knife:[
-      {kind:'slash',knife:true,step:0,len:.43,contact:.63,pause:.041,power:86,style:'draw'},
-      {kind:'slash',knife:true,step:1,len:.50,contact:.31,pause:.068,power:134,style:'hook'}
+      {kind:'slash',knife:true,step:0,len:.43,contact:.63,pause:.045,power:82,style:'draw',clip:'knife'},
+      {kind:'slash',knife:true,step:1,len:.34,contact:.40,pause:.052,power:89,style:'hook',clip:'hook'},
+      {kind:'slash',knife:true,step:2,len:.36,contact:.42,pause:.057,power:103,style:'rake',clip:'rake'},
+      {kind:'slash',knife:true,step:3,len:.52,contact:.36,pause:.082,power:148,style:'pierce',clip:'pierce'}
    ]
 };
+
+// Only an actual, unguarded Impulse contact buys the next beat. Hitstop
+// freezes both actors, so these windows are in unfrozen simulation time.
+export function impulseHold(a){
+   const h=a.act;
+   if(h.over){
+      const next=h.step===1?cleave:h.form?poleOver[1]:{len:.382,contact:.416};
+      return .77*h.len-h.t+next.len*next.contact+.075
+   }
+   if(h.assault)return h.step?.52:.32;
+   if(h.knife)return h.step===impulseCuts.knife.length-1?.44:.29;
+   // Cover the buffered next K (including the slow SEED breaker) or
+   // the draw of a sidearm, without extending a late or missed follow-up.
+   return Math.max(.36,bladeFlinch(a)+.135)
+}

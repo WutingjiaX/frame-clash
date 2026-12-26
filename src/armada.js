@@ -1,5 +1,5 @@
 import {earn,amplify} from './awakening.js';
-import {clamp} from './common.js';
+import {impulseReach,clamp} from './common.js';
 import {attackPower} from './career.js';
 import {chart,clearFlight,approachDeck} from './boarding.js';
 import {resetPosition} from './dynamics.js';
@@ -152,7 +152,7 @@ export class Armada extends Battle{
     else if(a.st.sword&&d<=a.st.reach||d<14)o.melee=c.melee=true;
     else if(!a.act&&this.t>=o.skill){
        if(a.gauge>=100&&!a.st.sword&&d<95&&!a.overdrive&&(a.id!==2||d<32))c.ult=true;
-       else if(a.st.sword&&!a.ex&&d<=40)c.ex=true;
+       else if(a.st.sword&&!a.ex&&d<=impulseReach.thrust)c.ex=true;
        else if(!a.sub&&d<97&&(!a.nodes||a.bank>=37&&a.nodes.every(n=>n.state==='dock')))c.sub=true;
        else if(a.st.sf&&!a.rail&&d<146)c.rail=true;
        else if(!a.ex&&(a.st.sf||[1,3,5,6].includes(a.id))&&d<106&&a.energy>=a.st.cost&&!a.hot)c.ex=true;

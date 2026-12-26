@@ -49,42 +49,50 @@ function sight(r,a,h,hand,out,weight){
    v.copy(h.aimVector).applyQuaternion(r.root.getWorldQuaternion(q).invert()).sub(hand).normalize();
    out.lerp(v,weight).normalize()
 }
+// Wrist waypoints and blade directions. End one sweep at the start
+// of the next so the same physical knife stays open through all four.
+const cuts=[
+   [-3.44,3.89,.96,-1,.58,.58],
+   [1.16,6.05,1.93,1.15,.8,.65],
+   [-3.28,5.85,1.48,-1.27,-.34,.73],
+   [.94,3.64,1.74,.96,-.86,.72],
+   [-.25,4.69,3.96,.05,-.15,1]
+];
 function knife(r,a,h,u){
-   const {port,hinge,handle}=r.dagger,b=r.blades[0],second=h.step===1;
-   if(h.sheathe&&u>h.sheathe){
-      const stop=h.sheathe+.19;
-      u=lerp(h.sheathe,1,smoothstep(u,h.sheathe,stop))
-   }
-   const pick=second?1:smoothstep(u,.12,.28);
-   const home=second?smoothstep(u,.70,.91):smoothstep(u,.79,1);
-   const twist=second?smoothstep(u,.10,.52):smoothstep(u,.465,.795);
-   // Peel out to the right, slash across the chest, reverse the wrist
-   // and hook back. The blade folds only after it clears the opponent.
+   const {port,hinge,handle}=r.dagger,b=r.blades[0],n=h.step;
+   const first=n===0,last=n===cuts.length-2;
+   if(h.sheathe&&u>h.sheathe)u=lerp(h.sheathe,1,smoothstep(u,h.sheathe,h.sheathe+.19));
+   const pick=first?smoothstep(u,.12,.31):1;
+   const home=last||!h.connected||h.blocked?smoothstep(u,Math.max(.68,h.contact+.18),.93):0;
    const drawn=pick*(1-home);
-   if(second){
-      goal.set(lerp(.59,-2.68,twist),5.85-1.46*twist,1.46+1.53*Math.sin(PI*twist));
-      w.set(lerp(1.1,-1.45,twist),.51-.92*twist,.81);
+   const swing=smoothstep(u,h.contact-(last?.26:.20),h.contact+.18);
+   const arc=Math.sin(PI*swing),start=cuts[n],end=cuts[n+1];
+   if(last){
+      // Wind the forearm past the hip, then drive the point straight in.
+      const cock=smoothstep(u,0,.13),drive=smoothstep(u,.12,h.contact);
+      goal.set(lerp(lerp(start[0],-2.16,cock),end[0],drive),lerp(start[1],end[1],drive),
+         lerp(lerp(start[2],.56,cock),end[2],drive));
+      w.set(lerp(start[3],end[3],cock),lerp(start[4],end[4],cock),1)
    }else{
-      goal.set(lerp(-2.93,.59,twist),4.55+1.3*twist,1.49+1.49*Math.sin(PI*twist));
-      w.set(lerp(-.82,1.1,twist),.76-.25*twist,1.08)
+      goal.set(lerp(start[0],end[0],swing),lerp(start[1],end[1],swing)-(n===1?.65:0)*arc,
+         lerp(start[2],end[2],swing)+2.26*arc);
+      w.set(lerp(start[3],end[3],swing),lerp(start[4],end[4],swing),lerp(start[5],end[5],swing)+arc)
    }
-   const focus=1-smoothstep(Math.abs(u-h.contact),.023,.17);
-   // Angle down from the raised fist toward the reactor on contact.
-   w.y=lerp(w.y,-.29,focus);w.normalize();
+   const focus=1-smoothstep(Math.abs(u-h.contact),.025,.164);
+   w.y=lerp(w.y,-.28,focus);w.normalize();
    sight(r,a,h,goal,w,focus);
-   orientation.setFromUnitVectors(UP,w).multiply(roll.setFromAxisAngle(UP,-PI*.39));
+   orientation.setFromUnitVectors(UP,w).multiply(roll.setFromAxisAngle(UP,-PI*.39+(n===1?.81:-.32)*arc));
    local(r,port,v);goal.lerp(v,1-drawn);
    q.copy(r.root.getWorldQuaternion(align)).invert().multiply(port.getWorldQuaternion(align));
    orientation.slerp(q,1-drawn);
-   const held=second?u<.91:u>=.12&&u<1;
+   const held=(!first||u>=.12)&&home<1;
    const parent=held?b.node:port;
    if(handle.parent!==parent)parent.add(handle);
    handle.position.setScalar(0);handle.quaternion.identity();
-   const reach=second?1-smoothstep(u,.91,1):smoothstep(u,0,.12);
+   const reach=(first?smoothstep(u,0,.12):1)*(1-smoothstep(u,.93,1));
    hold(r,0,goal,orientation,reach);
-   const open=(second?1:smoothstep(u,.146,.343))*(1-smoothstep(u,second?.66:.77,second?.86:.96));
+   const open=(first?smoothstep(u,.146,.343):1)*(1-home);
    hinge.rotation.z=2.91*(1-open);
-   // The ribbon and collision bake use the moving blade, not the fist.
    b.base.position.copy(hinge.position);b.base.quaternion.copy(hinge.quaternion);
    b.tip.position.copy(r.dagger.point.position);
    b.node.visible=held

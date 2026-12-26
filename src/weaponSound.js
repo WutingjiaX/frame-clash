@@ -255,7 +255,7 @@ export class WeaponSound{
              body('press',.52,.86,.025,.29);break
           }
           const pairName=e.over?['horizon','blade']:e.thrust?(e.step?['arc','blade']:['jet','whip']):
-             a.act?.spin?['splice','arc']:e.knife||a.act?.knife?(e.step?['tear','whip']:['shutter','shear']):deploy.swing[SI];
+             a.act?.spin?['splice','arc']:e.knife||a.act?.knife?[['shutter','shear'],['tear','whip'],['arc','blade'],['jet','edge']][e.step]:deploy.swing[SI];
           if(e.knife&&!e.step)hit('lockup',.78,1.38,0,.138);
           if(e.thrust&&e.step)body('burn',.67,.89,.024,.29);
           pair(pairName,e.finish?1.17:.99,e.finish?.94:1.51-e.step*.067,e.finish?.71:.38,.024,fast*.49);
@@ -299,9 +299,10 @@ export class WeaponSound{
           hit('shards',.78,.79,.2,.95);break
        }
        if(blade&&e.knife){
-          body('plate',e.stage?.93:.69,e.stage?.78:1.27,0,.264);
-          hit(e.stage?'breach':'clash',.83,e.stage?1.15:1.67,.015,.31);
-          hit(e.stage?'shards':'tear',.61,e.stage?1.16:1.58,.055,.35,e.stage?.42:-.41);
+          const n=e.stage;
+          body(n===3?'ram':'plate',[.69,.93,.83,1.14][n],[1.27,.78,1.12,.74][n],0,n===3?.52:.264);
+          hit(['clash','breach','shear','breach'][n],.83,[1.67,1.15,1.34,.85][n],.015,.31);
+          hit(['tear','shards','clash','shards'][n],.61,[1.58,1.16,1.28,.91][n],.055,.35,n%2?.42:-.41);
           break
        }
        if(blade){

@@ -1,4 +1,4 @@
-import {clamp,SI,SF} from './common.js';
+import {impulseReach,clamp,SI,SF} from './common.js';
 import {canAim,canTech,facing,right} from './battle.js';
 import {chaseBonus,follow} from './links.js';
 import {EDGE} from './layout.js';
@@ -15,7 +15,7 @@ const roles=[
    {range:36,rush:.26,sub:93,ex:106}, // collect samples before facts
    {range:42,rush:.39,sub:88,ex:108}  // disc into paired rifles
 ];
-roles[SI]={range:13,rush:.84,sub:97,ex:40};
+roles[SI]={range:13,rush:.84,sub:97,ex:impulseReach.thrust};
 roles[SF]={range:48,rush:.31,sub:161,ex:136}; // mobile crossfire
 export function newBrain(rand){
    return {think:0,cmd:{},assign:0,sinceDash:0,guardTo:0,direction:rand()>.5?1:-1,strategy:0,
@@ -145,6 +145,8 @@ function attack(s,a,b,d,clear,role,o,c,level){
       if(!h.connected||h.over||h.blocked)return;
       if(h.heavy)return;
       if(a.st.sword&&aim&&mark&&level){
+         if(h.knife&&h.step<3||h.assault&&!h.step)return;
+         if(h.assault&&!a.gatling&&d<=impulseReach.knife&&!full&&skill){c.fire=c.assist=true;return}
          if(full&&d<=40&&(h.spin||h.step>=1)){special('ult');return}
          if(a.awake&&h.step>=1&&!h.spin&&d<10&&!a.rail&&skill){special('rail');return}
       }
@@ -157,7 +159,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
    if(a.act&&!(mark&&['gravity','cannon','unibeam','calidus','xiphias'].includes(a.act.kind)))return;
    if(a.st.sword&&aim){
       if(full&&d<=41){special('ult');return}
-      if(d<=10&&!a.gatling&&(a.riposte||b.guard&&b.guardTime>.19)){c.fire=c.assist=true;return}
+      if(d<=impulseReach.knife&&!a.gatling&&(a.riposte||b.guard&&b.guardTime>.19)){c.fire=c.assist=true;return}
       if(d<10&&!a.rail&&skill){special('rail');return}
       if(melee){c.melee=true;return}
       if(ex&&skill){special('ex');return}

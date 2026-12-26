@@ -14,7 +14,7 @@ tools[SI]=new R.Ball(.42);
 export const bakedSlots=[0,1,2,3,4,5,6,SF,SI];
 const history=new WeakMap();
 function clip(a,h){
-   const key=h.form?poleKey(h):h.knife?h.step?'hook':'knife':h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style&&h.style!=='normal'?h.style:h.step;
+   const key=h.form?poleKey(h):h.knife?h.clip:h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style&&h.style!=='normal'?h.style:h.step;
    // A preview rig may inherit the stock three-hit sword before it has its own bake.
    const library=paths[bakedSlots.indexOf(a.id)]??paths[0];
    if(key==='flank'&&h.side<0)return library.flankLeft||library.flank;

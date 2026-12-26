@@ -69,11 +69,12 @@ units.push({
 });
 
 export const SI=units.length;
+export const impulseReach={thrust:60,knife:20};
 units.push({
  name:'剑装脉冲高达',en:'SWORD IMPULSE',code:'I',sword:true,role:'重装近战',hp:4800,stability:330,breakTime:.43,strainDecay:98,
  desc:'回旋镖封路，突刺接双剑五连斩。觉醒时双刀对接，可接回旋横扫再纵劈。冲刺和追斩突进时受到的远程伤害降低 12%。',
  speed:29,dash:107,drive:38,dashTime:.188,cancel:.088,dashCD:.40,turn:4.19,accel:20,boost:120,
  range:139,rate:.392,mag:6,reload:2.27,shot:87,vel:187,melee:[104,112,121,144,252],reach:26,cost:11,subCD:5.7,exCD:5.2,railCD:4.1,glow:0xff244c,ui:'#ff7184',
  moves:['MA-BAR72 高能光束步枪','MMI-710 石中剑激光对舰刀','RQM60 闪光刃光束回旋镖','高速对舰刀突刺','对舰刀全力突贯','对舰刀连结形态'],
- tips:['六发点射，掩护接近。格挡时展开 MMI-RG59V 机动防盾。','长按五连斩。觉醒后双刀对接，前后刃交替，追斩增至 35 米。','双镖左右交叉飞出，折返时再切一次。可同时突进。','40 米内突刺，双刀交叉上挑。觉醒后长柄直贯再挑空，可接追斩。','42 米内突进连斩，合刀举过头顶纵劈。末击击破时将对手一分为二。','普通横扫击倒。觉醒横扫保留追击机会，可接近战或大招。'],stats:[6,10,10,9]
+ tips:['六发点射，掩护接近。格挡时展开 MMI-RG59V 机动防盾。','长按五连斩。觉醒后双刀对接，前后刃交替，追斩增至 35 米。','双镖左右交叉飞出，折返时再切一次。可同时突进。',impulseReach.thrust+' 米内朝锁定目标直冲并上挑。可接 . + J 短刀四连、K 追斩或 O 终结。','42 米内突进连斩，合刀举过头顶纵劈。末击击破时将对手一分为二。','普通横扫击倒。觉醒横扫保留追击机会，可接近战或大招。'],stats:[6,10,10,9]
 });

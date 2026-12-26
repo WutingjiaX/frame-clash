@@ -13,7 +13,7 @@ import {modules} from './modules.js';
 import {statusText} from './auxiliary.js';
 import {landAt,fireAt,mountAt,releaseAt} from './support.js';
 import {updatePad} from './touch.js';
-import {V,T,clamp,sat,rand,damp,lerp,smoothstep,PI,TAU,units,arenas} from './common.js';
+import {impulseReach,V,T,clamp,sat,rand,damp,lerp,smoothstep,PI,TAU,units,arenas} from './common.js';
 import {canAim,facing,canTech,techCost,nearbyThreat,escapeCooldown,modes,centerOf,forward,right,dummies} from './battle.js';
 import {auxiliaryMoves,barrier} from './showcase.js';
 import {fmtTime} from './icons.js';
@@ -354,7 +354,7 @@ export class HUD{
        if(ready&&distance>42){rows[4][2]='42 m';rows[4][4]=false}
        if(a.act?.over)rows[4][2]=a.act.form==='cleave'?(a.act.t<a.act.contact*a.act.len?'蓄力':'纵劈'):'连斩';
        if(a.act?.assault)rows[3][2]=a.act.step?'上挑':a.act.form?'直贯':'突刺';
-       else if(!a.ex&&distance>40)rows[3][2]='40 m';
+       else if(!a.ex&&distance>impulseReach.thrust)rows[3][2]=impulseReach.thrust+' m';
        if(cmd.assist)rows[0][4]=false
     }
     if(u.sf||u.sword){
@@ -373,7 +373,7 @@ export class HUD{
        const cd=head?a.headGun:arm?a.gatling:beam?a.guardBeam:a.silo;
        const disabled=!head&&!arm&&broken(a,SHIELD);
        if(u.sword&&arm){
-          const status=a.act?.knife?(a.act.step?'回钩':'拔刀'):cd?cd.toFixed(1)+'s':distance>10?'10 m':'就绪';
+          const status=a.act?.knife?(a.act.blocked?'被挡':['拔刀','回钩','斜切','贯刺'][a.act.step]):cd?cd.toFixed(1)+'s':distance>impulseReach.knife?impulseReach.knife+' m':'就绪';
           rows.push([k,m.name,status,1-cd/1.45,!!a.act?.knife,'aux']);continue
        }
        const low=head?(u.sf||u.sword?a.hot||a.energy<2:a.energy<=2):arm?a.energy<3:beam&&a.energy<15;

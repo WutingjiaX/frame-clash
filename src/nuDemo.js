@@ -47,7 +47,7 @@ export class WeaponDemo{
    this.hint=this.tools.querySelector('strong');this.hint.textContent=take.hint;
    this.control('reset');
    app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
-   const sim=app.sim=new Battle({mode:3,slot:this.slot,enemy:this.slot===1||['blade','knife','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
+   const sim=app.sim=new Battle({mode:3,slot:this.slot,enemy:this.slot===1||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
    sim.cd=0;
    if(this.slot===3&&i===0)sim.player.p.x=sim.player.target.p.x=15;
    sim.player.target.p.z=sim.player.p.z+take.range;
@@ -120,13 +120,20 @@ export class WeaponDemo{
         az=-.61-1.85*w+a.yaw;d=22+5*w;tilt=-.064+.197*w;mix=.15*w;
         break
       }
+      case 'pursuit':{
+        // Keep both pilots in frame through the full approach, then
+        // track the midpoint vertically until the juggle comes down.
+        const close=smoothstep(t,.42,1.07),end=smoothstep(t,4,4.74);
+        mix=.49;h=4.26;az=-2.32+.34*close+.75*smoothstep(t,.58,3.98);
+        d=81-58*close+13*end;tilt=.46-.37*close+.18*end;break
+      }
       case 'knife':{
         const w=smoothstep(t,.24,1.68);
-        az=-1.01-.87*w;d=14.3+2.8*w;h=4.91;mix=.29;tilt=.105+.17*w;break
+        az=-1.01-.87*w;d=25-9*smoothstep(t,.43,.81)+1.6*w;h=4.91;mix=.43;tilt=.105+.17*w;break
       }
       case 'scissor':{
         const w=smoothstep(t,.47,.9);
-        az=-2.22+1.19*smoothstep(t,.32,1.89);d=38-16*w+4*smoothstep(t,1.02,1.55);
+        az=-2.22+1.19*smoothstep(t,.32,1.89);d=56-34*w+4*smoothstep(t,1.02,1.55);
         h=4.54+.8*w;mix=.38;tilt=.23-.31*w;break
       }
       case 'pole':
@@ -173,7 +180,7 @@ export class WeaponDemo{
     }
     // Limit the pan at the end of a launcher hit. A long knockback
     // must not pull the firing pilot out of the shot.
-    const reach=lens==='rain'?21:lens==='swarm'||lens==='burst'||lens==='flank'?15:11;
+    const reach=lens==='pursuit'?Infinity:lens==='rain'?21:lens==='swarm'||lens==='burst'||lens==='flank'?15:11;
     focus.lerp(this.opponent.p,Math.min(mix,reach/Math.max(1,a.p.distanceTo(this.opponent.p))));
     focus.y+=h+1.45*(1-o.zoom);
     az+=o.yaw;tilt+=o.pitch;
@@ -203,13 +210,17 @@ export class WeaponDemo{
     const dtSim=sim.t-prior,elapsed=(this.tick-before)*step;
     if(this.fresh||elapsed>0){
        app.fx.update(sim,app.camera,lerp(dtSim,elapsed,.44),undefined,dtSim);
+       if(take.camera==='pursuit'&&(this.fresh||this.count!==sim.combo)){
+          this.count=sim.combo;this.hint.textContent=take.hint+'　·　'+this.count+' HIT'
+       }
        this.fresh=false;
        if(take.camera==='growth'&&a.desk.level&&this.hint.textContent===take.hint)this.hint.textContent=take.name+'　全队耐久 +120';
        this.buttons[this.index].style.setProperty('--played',this.tick/take.frames)
     }
-    const target=centerOf(a,4);
+    const target=centerOf(a,4),other=take.camera==='pursuit'&&centerOf(this.opponent,4);
     for(const c of sim.cover){
-       app.land.objects[c.id].visible=c.alive&&boxHit(app.camera.position,target,c,3.45)>=1
+       app.land.objects[c.id].visible=c.alive&&boxHit(app.camera.position,target,c,3.45)>=1&&
+          (!other||boxHit(app.camera.position,other,c,3.45)>=1)
     }
     app.land.update(app.camera,a.p,this.tick*step);
     app.renderBattle(elapsed)

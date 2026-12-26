@@ -347,6 +347,20 @@ export class Frame{
    this.head.rotation.x+=.72*shot.rock-.21*surge*launch+.14*stop-.15*trail;
    this.head.rotation.y-=.88*shot.turn+.43*handed*trail;
    this.head.rotation.z-=.29*shot.turn;
+   if(attacking&&raw.knife){
+      // Step into the cut with the hips, turn the shoulder through it,
+      // then load the other leg. The stab finishes with the deepest lunge.
+      const push=1-smoothstep(Math.abs(phase),.025,.28);
+      const pivot=(raw.step%2?-1:1)*(smoothstep(phase,-.23,.21)-.5);
+      const stab=raw.step===3;
+      hip.position.z+=push*(stab?1.26:.79);
+      hip.position.y-=push*(stab?.63:.42);
+      hip.position.x+=.61*pivot*push;
+      body.rotation.y=lerp(body.rotation.y,(stab?.68:.44)+pivot*1.41,push);
+      body.rotation.x+=push*(stab?.36:.19);
+      body.rotation.z+=pivot*push*.74;
+      this.head.rotation.y-=push*.47
+   }
    carry.mix(hip);carry.mix(body);carry.mix(this.head);
    this.motion?.seatHelmet();
    const planted=!showcase&&!this.custom&&!a.airborne&&!a.down&&!a.dash&&a.p&&a.v&&a.kick?

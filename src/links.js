@@ -30,8 +30,14 @@ export function registerHit(a,b,kind,t,canLink){
    if(!s||t>=s.until)s=b.string={count:0,bursts:{},mixed:false};
    const key=a.key+'-'+slot;
    // Interleaving a rifle shot cannot turn one multi-hit volley into two.
-   const burst=slot==='K'?0:slot==='J'?.13:slot==='E'?.48:slot==='knife'?.55:.4;
+   const burst=slot==='K'||slot==='knife'?0:slot==='J'?.13:slot==='E'?.48:.4;
    const recent=s.bursts[key];
+   // A connected M71 sequence consumes one weapon slot, even across
+   // the armour break pause. Never let a fresh draw inherit this credit.
+   if(slot==='knife'&&a.act.step>0&&recent&&s.source===a.key&&s.slot===slot){
+      s.last=t;s.until=t+linkDuration;
+      return {scale:recent.scale}
+   }
    if(recent&&t-recent.t<burst)return {scale:recent.scale};
    const same=s.source===a.key;
    const volley=same&&slot==='J'&&s.slot==='J'&&t-s.last<=.56;

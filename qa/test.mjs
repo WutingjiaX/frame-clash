@@ -811,7 +811,7 @@ for(const [slot,st] of units.entries()){
      assert.equal(s.hitCount,count)
    }
  });
- test(st.name+' can link after missing, without ignoring distance or escape',()=>{
+ test(st.name+' respects distance, guard and character-specific escape timing',()=>{
    for(const scenario of ['far','miss','escape','guard']){
      const s=create(0,slot,{enemy:0,online:true}),a=s.player,b=a.target;
      a.p.z=-20;b.p.z=a.p.z+(scenario==='far'?48:st.reach);
@@ -826,7 +826,8 @@ for(const [slot,st] of units.entries()){
        for(const e of s.drain())if(e.type==='damage'){first??=s.t;hits++}
      }
      assert.equal(a.attackNum,scenario==='guard'?1:st.melee.length,scenario);
-     assert.equal(hits,scenario==='far'?0:scenario==='miss'?st.melee.length-1:1,scenario)
+     const expected={far:0,miss:st.melee.length-1,escape:st.sword?st.melee.length:1,guard:1};
+     assert.equal(hits,expected[scenario],scenario)
    }
  });
 }
