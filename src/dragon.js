@@ -53,10 +53,11 @@ export function shine(sim,a,b,damage){
 }
 function sweep(sim,a,radius,arc,dmg,kind,hold){
    const f=V(Math.sin(a.yaw),0,Math.cos(a.yaw));
-   for(const b of sim.opponents(a)){
-      const dir=b.p.clone().sub(a.p);
-      if(dir.length()>radius||dir.normalize().dot(f)<arc||!sim.line(a,b))continue;
-      if(sim.damage(a,b,dmg,kind,chest(b),false,dir)){
+   const origin=chest(a);
+   for(const {target:b,point} of sim.areaTargets(a,origin,radius,chest)){
+      const dir=point.clone().sub(origin);
+      if(dir.length()>radius||dir.normalize().dot(f)<arc||!sim.raid&&!sim.line(a,b))continue;
+      if(sim.damage(a,b,dmg,kind,point,false,dir)){
          stop(b,hold);
          if(kind==='royalLift'&&live(b)&&!b.down&&!b.guard&&!b.brace&&!b.port&&!b.breed&&!redArmor(b)){
             b.v.y=21;b.launch=.32;b.airborne=true

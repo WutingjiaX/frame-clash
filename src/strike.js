@@ -111,3 +111,26 @@ export function strikeContact(a,q,path){
    if(contact||!now.back)return contact;
    return sweepEdge(a.id,old.back,now.back,from,q.p,!!q.port,q.meleeRadius)
 }
+
+// Test the whole blade against the posed armour, not just a sphere around
+// the selected weapon. Subdivide by tip travel so fast sweeps cannot skip
+// narrow fingers or cannon barrels between simulation ticks.
+export function raidStrike(sim,a,{old,now}){
+   const radius=tools[a.id].radius,origin=a.p.clone().addScaledVector(UP,4.1);
+   const travel=(p,q)=>Math.max(p.base.distanceTo(q.base),p.tip.distanceTo(q.tip));
+   const distance=Math.max(travel(old,now),now.back?travel(old.back,now.back):0);
+   const steps=Math.max(1,Math.ceil(distance/radius)),base=V(),tip=V();
+   const trace=(p,q,t)=>{
+      base.lerpVectors(p.base,q.base,t);tip.lerpVectors(p.tip,q.tip,t);
+      const hit=sim.hull.trace(sim,base,tip,radius);
+      if(hit&&!sim.coverHit(origin,hit.point).cover)return hit
+   };
+   for(let i=1;i<=steps;i++){
+      const t=i/steps,first=trace(old,now,t);
+      if(first)return first;
+      if(now.back){
+         const second=trace(old.back,now.back,t);
+         if(second)return second
+      }
+   }
+}

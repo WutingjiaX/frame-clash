@@ -46,7 +46,11 @@ export function feedPoint(sim,a,i){
 }
 function nearest(sim,a,p,r,excluded){
  let pick=null;
- for(const q of sim.raid?sim.opponents(a):sim.actors){
+ if(sim.raid){
+   const hit=sim.hull.closest(sim,p,r);
+   return hit&&!excluded.has(hit.target)?hit.target:null
+ }
+ for(const q of sim.actors){
    if(!alive(q)||q.team===a.team||excluded.has(q))continue;
    const d=centerOf(q).distanceTo(p);
    if(d<=r&&clear(sim,p,centerOf(q))){pick=q;r=d}
@@ -104,8 +108,8 @@ function salvo(sim,a,m){
 }
 function pulse(sim,a,m,r,amount,force=0){
  const p=m.point;
- for(const b of sim.opponents(a)){
-   const to=centerOf(b),dir=to.clone().sub(p),d=dir.length();
+ for(const {target:b,point:to} of sim.areaTargets(a,p,r)){
+   const dir=to.clone().sub(p),d=dir.length();
    if(d>r||!clear(sim,p,to))continue;
    const resist=protectedFromForce(b);
    if(sim.damage(a,b,amount,'aux'+m.id,to,false,dir)&&force&&!resist&&!protectedFromForce(b)){

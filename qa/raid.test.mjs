@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Raid,exposedTo} from '../src/raid.js';
 import {centerOf,seats} from '../src/battle.js';
-import {T,V} from '../src/common.js';
+import {T,V,SI} from '../src/common.js';
 import {RaidArt} from '../src/raidArt.js';
 import {raidMap,drawingScale} from '../src/raidData.js';
 import {Rooms} from '../server/matches.mjs';
@@ -221,4 +221,81 @@ test('a walking emitter follows its arm but its telegraph does not chase a dodgi
  assert.ok(q.aim.equals(aim)&&exposedTo(q,aim)&&!exposedTo(q,centerOf(s.player)));
  run(s,36);assert.ok(q.done);
  const fired=q.from.clone();run(s,10);assert.ok(q.from.equals(fired))
+});
+
+test('raid fire hits the actual frontmost armour and passes through empty gaps',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss},4),a=s.player;
+    s.cover=[];a.target=s.parts[1];
+    const x=boss?6.24:5.6;
+    const fire=(x,y)=>s.cast(a,V(x,y,-24),V(x,y,16),100,'bolt',.2,.1);
+    const hp=s.boss.hp;
+    for(const [u,y] of [[0,boss?26.7:29.5],[boss?4.2:2.8,boss?12:13.8],[x,1.2],[-x,1.2]]){
+       assert.equal(fire(u,y).target,s.boss)
+    }
+    assert.equal(hp-s.boss.hp,260);
+    assert.ok(s.parts.slice(1).every(p=>p.hp===p.max));
+    assert.ok(!fire(0,1.2).target);
+    const p=V(x,1.2,-20),end=V(x,1.2,25);
+    s.cover=[{left:1,right:9,near:-7,far:-5,h:4,alive:true}];
+    assert.equal(s.collide(p,end,0,.35).cover,s.cover[0]);
+    assert.equal(s.collide(p,end,0,.35,true).target,s.boss);
+    assert.equal(s.collide(p,end,1,.35,true).target,null)
+ }
+});
+
+test('raid hit surfaces follow the animated joints and vanish on part destruction',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss},4),art=new RaidArt(new T.Scene(),s);
+    s.cover=[];s.cd=0;s.next=Infinity;run(s,168);
+    const probe=(joint,owner)=>{
+       const mesh=joint.children.find(o=>o.isMesh),position=mesh.geometry.attributes.position;
+       // Shoot across a rendered triangle at the joint, independent of the lock points.
+       const tri=new T.Triangle();
+       for(let k=0;k<position.count;k+=3){
+          tri.setFromAttributeAndIndices(position,k,k+1,k+2);
+          if(tri.getArea()>4)break
+       }
+       const p=tri.getMidpoint(V()).applyMatrix4(mesh.matrixWorld);
+       const n=tri.getNormal(V()).transformDirection(mesh.matrixWorld);
+       const from=p.clone().addScaledVector(n,.015),to=p.clone().addScaledVector(n,-.015);
+       const shot=()=>s.collide(from,to,0);
+       assert.equal(shot().target?.section,owner,joint.name);
+       return shot
+    };
+    for(const burst of [false,true]){
+       s.burstAt=burst?s.t-1.4:null;s.armAt=s.t-.65;s.place();
+       art.update(s);art.body.updateMatrixWorld(true);
+       probe(art.rig.mask,0);
+       for(const {hip,knee,ankle} of art.rig.legs)for(const node of [hip,knee,ankle])probe(node,0);
+       for(const [i,node] of art.rig.elbows.entries())probe(node,i+1);
+       probe(art.parts[4],4);
+       const shot=probe(art.parts[3],3);
+       if(burst){
+          if(boss){probe(art.rig.guns,3);probe(art.rig.hoist,3)}
+          s.damage(s.player,s.parts[3],1e6,'bolt',centerOf(s.parts[3]));
+          assert.notEqual(shot().target?.section,3)
+       }
+    }
+    art.destroy()
+ }
+});
+
+test('melee and splash can reach the legs far below the selected chest, once per attack',()=>{
+ for(const boss of [0,1]){
+    const s=new Raid({boss,slot:SI},4),a=s.player;
+    s.cover=[];s.cd=0;s.stagger=10;s.next=Infinity;
+    const x=boss?6.24:5.6;
+    s.blast(a,V(x,1,4.9),200,3,'shell');
+    assert.equal(s.drain().filter(e=>e.type==='navalHit').length,1);
+    a.p.set(x,0,1);a.yaw=0;
+    const hits=[];
+    for(let i=0;i<100;i++){
+       s.step(1/120,{melee:i===0,meleeTap:i===0});
+       hits.push(...s.drain().filter(e=>e.type==='navalHit'))
+    }
+    assert.equal(hits.length,1);
+    assert.equal(hits[0].kind,'slash');
+    assert.ok(hits[0].pos.y<centerOf(s.boss).y-8)
+ }
 });

@@ -75,7 +75,7 @@ export function sweepCover(a,prev,cover){
    }
 }
 
-function inverse(a){return a.hitStop||a.deck>=0&&a.latch<1?0:1/massProperties(a).mass}
+function inverse(a){return a.hitStop||a.act?.support||a.deck>=0&&a.latch<1?0:1/massProperties(a).mass}
 function exchange(a,b,n,ia,ib,key){
    const closing=b[key].dot(n)-a[key].dot(n);
    if(closing<=0)return;

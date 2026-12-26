@@ -151,10 +151,10 @@ export function gravityStep(sim,a,h){
 }
 export function wellStep(sim,z,dt){
  const {a,p,r}=z;
- for(const b of sim.opponents(a)){
-    const delta=p.clone().sub(sight(b)),distance=delta.length();
-    if(distance>r||sim.coverHit(p,sight(b),.05).cover)continue;
-    if(z.left<=0)sim.damage(a,b,1190*(1-.46*distance/r),'singularity',sight(b),true);
+ for(const {target:b,point} of sim.areaTargets(a,p,r,sight)){
+    const delta=p.clone().sub(point),distance=delta.length();
+    if(distance>r||sim.coverHit(p,point,.05).cover)continue;
+    if(z.left<=0)sim.damage(a,b,1190*(1-.46*distance/r),'singularity',point,true);
     else if(!b.inv&&!b.dash&&!b.brace&&!redArmor(b)&&!b.guard&&distance>1.8)b.kick.addScaledVector(delta.normalize(),dt*122*(1-distance/r))
  }
  if(z.left<=0)sim.emit('blast',{a,pos:p.clone(),kind:'collapse',radius:r})

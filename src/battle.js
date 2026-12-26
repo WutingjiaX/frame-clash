@@ -7,7 +7,7 @@ import {registerHit,clearLinks,opening,rifleFlinch,canRecover,chaseBonus,follow}
 import {redArmor,redArmorScale,canPilot,earn,resetAwakening,stepAwakening,amplify,deflectShell} from './awakening.js';
 import {syncPose} from './flightTape.js';
 import {rated,boostScale,attackPower} from './career.js';
-import {prepareStrike,strikeContact,stationRadius} from './strike.js';
+import {prepareStrike,strikeContact,raidStrike,stationRadius} from './strike.js';
 import {sweepCover,resolvePair} from './collision.js';
 import {initMotion,beginStep,lastPosition,massProperties,steer,drive,vertical,torqueAt,loadLanding,resolveMotion} from './dynamics.js';
 import {restore,broken as failed,cycleSight,focusPoint,impactWear,tracking,aimError,propulsion,SHIELD,LEGS,MOUNT} from './wear.js';
@@ -266,6 +266,9 @@ export class Battle{
  schedule(delay,fn){this.scheduled.push({when:this.t+delay,fn})}
  living(team){return this.actors.filter(a=>a.team===team&&active(a))}
  opponents(a){return this.actors.filter(q=>q.team!==a.team&&active(q))}
+ areaTargets(a,pos,radius,center=centerOf){
+    return this.opponents(a).map(target=>({target,point:center(target)}))
+ }
  findTarget(a,cycle=false){
     let choices=this.opponents(a);
     if(!choices.length){a.target=null;return}
@@ -652,9 +655,7 @@ export class Battle{
             a.act={kind:'assemble',t:0,len:.52,target:b};assembleLegion(this,a,b)
          }else{
             a.act={kind:'ult',t:0,len:a.id===1?.84:a.nodes?supportLen:1.64,support:!!a.nodes,target:b,tick:0,lock:centerOf(b)};
-            if(a.nodes){
-               a.act.startY=a.p.y;a.v.setScalar(0);a.kick.setScalar(0);a.charge=0;
-            }
+            if(a.nodes)a.charge=0;
             a.inv=Math.max(a.nodes?fireAt:.32,a.inv);a.brace=a.act.len;a.aim=a.act.len
          }
          this.emit('ult',{a,pos:centerOf(a),name:st.moves[4]})
@@ -843,10 +844,10 @@ export class Battle{
       goal.copy(forward(a.act.heading)).multiplyScalar(u<.123?111:157)
          .addScaledVector(right(a.act.heading),u<.138?101:u<.26?0:-47);ease=69
    }
-   if(supporting(a)){
-      goal.setScalar(0);
-      // Dive to the current platform in time to catch the drop, including from ceiling height.
-      a.v.y=!this.fleet&&a.act.t<=landAt+dt?-a.act.startY/landAt:0;
+   if(act?.support){
+      // Hold the launch position through the last release tick, even when
+      // updateAction has just cleared a.act. The cannon itself absorbs recoil.
+      goal.setScalar(0);a.v.setScalar(0);a.kick.setScalar(0)
    }
    if(failed(a,LEGS)&&!a.airborne&&!a.dash&&!strike)goal.multiplyScalar(.84);
    drive(a,goal,dt,ease,locked,strike,!!this.fleet||guided);
@@ -1015,10 +1016,10 @@ export class Battle{
  blast(a,pos,dmg,radius,kind,contact=null){
     this.fleet?.sweep(this,a,pos,pos,radius);
     this.emit('blast',{a,pos:pos.clone(),radius,kind});
-    let targets=this.opponents(a);
-    if(contact?.port)targets=[...targets.filter(q=>!q.port),contact];
-    for(const q of targets){
-       const center=centerOf(q),d=pos.distanceTo(center);
+    let targets=this.areaTargets(a,pos,radius);
+    if(contact?.port)targets=[...targets.filter(q=>!q.target.port),{target:contact,point:pos}];
+    for(const {target:q,point:center} of targets){
+       const d=pos.distanceTo(center);
        if(q!==contact&&(d>=radius||this.coverHit(pos,center).cover))continue;
        const direct=q===contact||d<1;
        const incoming=direct?q.p.clone().sub(a.p):center.sub(pos);
@@ -1207,8 +1208,12 @@ export class Battle{
              this.damageCover(cover,power,pos,a)
           }
        }
-       if(path&&(h.spin||u>start)){
-          for(const q of targets){
+       if(path&&(h.spin||u>start)&&!(this.raid&&h.connected)){
+          // A raid boss is a single enemy. Its first touched surface owns
+          // the swing even if the player is tracking a different hardpoint.
+          const surface=this.raid?raidStrike(this,a,path):null;
+          const candidates=this.raid?(surface?[surface.target]:[]):targets;
+          for(const q of candidates){
              if(!active(q)||q.team===a.team||h.sweptKeys?.includes(q.key))continue;
              // Broad phase only. Keep both tips and the outer hull in range;
              // the actual swept blade must touch before damage is dealt.
@@ -1218,8 +1223,8 @@ export class Battle{
                if(q.evadeWindow&&(inside(q)&&strikeContact(a,q,path)||q.dodgeOrigin&&inside(q.dodgeOrigin)&&strikeContact(a,q.dodgeOrigin,path)))this.evade(q,a);
                continue
              }
-             if(!inside(q))continue;
-             const contact=strikeContact(a,q,path);
+             if(!surface&&!inside(q))continue;
+             const contact=surface?.point??strikeContact(a,q,path);
              if(!contact)continue;
              if(!redArmor(a)&&!redArmor(q)&&striking(q)&&facing(q,a)<.9&&Math.abs(q.act.t/q.act.len-contactPhase(q.act))<.081){
                 for(const fighter of [a,q]){
@@ -1255,11 +1260,11 @@ export class Battle{
              if(hit){
                 if(h.spin){
                    (h.sweptKeys??=[]).push(q.key);
-                   if(q!==target)continue
+                   if(q!==target&&!this.raid)continue
                 }
                 h.connected=true;h.blocked=guarded;
                 if(!last&&!guarded){
-                   a.chain=thrust||paired||h.spin?0:h.step+1;a.comboWait=.72;a.comboEnemy=q;
+                   a.chain=thrust||paired||h.spin?0:h.step+1;a.comboWait=.72;a.comboEnemy=this.raid&&active(target)?target:q;
                    if((h.form||h.over&&a.st.sword)&&q===target&&!q.port&&!q.down&&!q.retreat&&!redArmor(q)&&!q.brace)q.kick.multiplyScalar(h.over?.2:.55);
                    if(paired&&q===target&&!q.port&&!q.down&&!q.retreat&&!redArmor(q)&&!q.brace&&q.dash<=0){
                       // Keep a clean opener within the return stroke. Do not
@@ -1339,7 +1344,10 @@ export class Battle{
            }
            if(defender){end.lerpVectors(from,end,screen);if(defender.awake)psiBlock(this,defender,a,end,dir,'rail');else absorb(this,defender,end,518)}
            else if(wall.cover){end.lerpVectors(from,end,wall.t);this.damageCover(wall.cover,640,end,a)}
-           for(const q of this.opponents(a)){
+           if(this.raid){
+              const hit=this.hull.trace(this,from,end,1.1);
+              if(hit)this.damage(a,hit.target,518,'rail',hit.point,false,dir)
+           }else for(const q of this.opponents(a)){
               if(q===defender)continue;
               const contact=actorHit(from,end,q,1.1)<=1;
               if(q.evadeWindow&&(contact||actorHit(from,end,q.dodgeOrigin,1.1)<=1))this.evade(q,a);
@@ -1409,7 +1417,7 @@ export class Battle{
     this.emit('beam',{a,from,to:point,kind:'ult',width:final?3.84:2.42,duration:final?.26:.105,contact:!!b});
     if(final){
        this.emit('nova',{a,pos:point,from,dir,contact:!!b});
-       torqueAt(a,from,dir,-975);a.kick.addScaledVector(forward(a.yaw),-22)
+       torqueAt(a,from,dir,-975)
     }
     a.recoilTime=.146;a.gunSide=-1;h.tick++
  }

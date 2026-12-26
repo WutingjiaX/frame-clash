@@ -3,6 +3,7 @@ import {Battle,centerOf,weaponName,canAim,stopActor} from './battle.js';
 import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
 import {attackPower} from './career.js';
+import {RaidHull} from './raidHull.js';
 import {initWalk,moveRaid} from './raidMotion.js';
 import {formation} from './formation.js';
 import {RAID,raidMap,raidSpec,discPivot,discPose,chargeTime,drawingScale,armPitch,deployment,shoulderBend,elbowBend} from './raidData.js';
@@ -24,7 +25,7 @@ export class Raid extends Battle {
     super({...config,boss:config.boss===1?1:0,mode:RAID,map:raidMap},seed)
  }
  setupActors(c){
-    this.raid=true;this.spec=raidSpec(c);
+    this.raid=true;this.spec=raidSpec(c);this.hull=new RaidHull(this);
     this.pilotIndex=this.seed&1;this.burstAt=null;this.armAt=-5;this.burstReady=0;
     const squad=formation(c);
     this.reserves=[squad.length,0];this.initialReserves=[...this.reserves];
@@ -71,6 +72,7 @@ export class Raid extends Battle {
     return armPitch(i,this.t,this.armAt,this.deployed,this.stagger)+swing*.106*idle
  }
  place(dt){
+    this.hull.dirty=true;
     this.parts.forEach((b,i)=>{
        const p=this.socket(this.spec.sockets[i],i);p.y-=4.1;
        if(dt)b.v.subVectors(p,b.p).divideScalar(dt);
@@ -78,6 +80,11 @@ export class Raid extends Battle {
     })
  }
  opponents(a){return a.team?this.living(0):[alive(a.target)?a.target:this.boss].filter(alive)}
+ areaTargets(a,pos,radius,center){
+    if(a.team)return super.areaTargets(a,pos,radius,center);
+    const closest=this.hull.closest(this,pos,radius);
+    return closest?[closest]:[]
+ }
  findTarget(a,cycle=false){
     const order=a.isPlayer?[0,1,2,3,4]:[3,1,2,4,0];
     const next=cycle?order.indexOf(a.target?.section)+1:0;
@@ -86,7 +93,7 @@ export class Raid extends Battle {
  separate(){
     super.separate();
     // Keep the pilot outside intact armour, including while lunging at it.
-    for(const a of this.actors)if(alive(a)){
+    for(const a of this.actors)if(alive(a)&&!a.act?.support){
        for(const b of this.parts)if(alive(b)){
           const d=a.p.clone().sub(b.p),radius=b.r+1.45;
           if(d.lengthSq()>=radius*radius)continue;
@@ -96,18 +103,14 @@ export class Raid extends Battle {
        }
     }
  }
+ muzzle(a,side){
+    const muzzle=super.muzzle(a,side),chest=centerOf(a,5.1);
+    // In a point-blank shot, a long rifle can already poke through a leg.
+    return !a.team&&this.hull.trace(this,chest,muzzle,.1)?chest:muzzle
+ }
  collide(from,to,team,r=0,pass=false){
     const hit=super.collide(from,to,team,r,pass);
-    if(team)return hit;
-    const dir=to.clone().sub(from),len=dir.lengthSq();
-    for(const b of this.parts)if(alive(b)){
-       const delta=centerOf(b).sub(from),rr=(b.r+r)**2;
-       const dot=delta.dot(dir),disc=dot*dot-len*(delta.lengthSq()-rr);
-       if(disc<0||!len)continue;
-       const t=Math.max(0,(dot-Math.sqrt(disc))/len);
-       if(dot+Math.sqrt(disc)>=0&&t<=1&&t<hit.t)Object.assign(hit,{t,target:b,cover:null,point:from.clone().lerp(to,t)})
-    }
-    return hit
+    return team?hit:this.hull.trace(this,from,to,r,hit.t)??hit
  }
  damage(a,b,value,kind,pos,...flags){
     if(!b?.port)return super.damage(a,b,value,kind,pos,...flags);

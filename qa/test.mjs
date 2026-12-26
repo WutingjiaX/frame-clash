@@ -581,6 +581,27 @@ test('D materializes once, interrupts a close attacker and remains immune until 
  assert.ok(a.act.tick>0);assert.ok(s.damage(b,a,20,'bolt',centerOf(a)));
  advance(s,1.4);assert.equal(a.act,null);assert.equal(a.brace,0);assert.equal(a.inv,0)
 });
+test('airborne support stays at ignition coordinates through printing, recoil and release',()=>{
+ for(const map of [0,3]){
+    const s=create(3,3,{map}),a=s.player;
+    s.cover=[];a.p.set(3,32,-21);a.airborne=true;a.v.set(12,19,5);a.kick.set(6,-7,4);
+    const origin=a.p.clone(),events=[];
+    for(let i=0;i<440;i++){
+       s.step(1/120,{ult:i===0,x:1,z:1,down:true});
+       events.push(...s.drain());
+       assert.ok(a.p.equals(origin)&&a.airborne,'moved at tick '+i);
+       if(i>0&&!a.act)break;
+       assert.ok(a.act?.support)
+    }
+    assert.equal(a.act,null);
+    assert.equal(events.filter(e=>e.a===a&&e.type==='landing').length,0);
+    assert.equal(events.filter(e=>e.a===a&&e.type==='damage'&&e.kind==='ult').length,11);
+    assert.ok(Math.abs(events.find(e=>e.type==='supplyImpact').pos.y-origin.y)<.2);
+    assert.ok(events.some(e=>e.type==='nova'));
+    advance(s,.1,{down:true});
+    assert.ok(a.p.y<origin.y)
+ }
+});
 test('D pins moving lock through field, parry, dash and knockdown across the arena',()=>{
  const s=create(3,3,{enemy:3}),a=s.player,b=a.target;
  a.p.z=-101;b.p.z=99;a.p.y=CEILING;a.airborne=true;
@@ -592,7 +613,7 @@ test('D pins moving lock through field, parry, dash and knockdown across the are
    }
    return {ult:!i}
  });
- assert.equal(a.p.y,0);assert.ok(a.received===0&&b.hp<b.max);
+ assert.equal(a.p.y,CEILING);assert.ok(a.received===0&&b.hp<b.max);
  const hit=e.filter(x=>x.type==='damage'&&x.kind==='ult');
  assert.equal(hit.length,11);assert.ok(hit.every(x=>!x.guard&&x.amount>0));
  assert.ok(new Set(hit.map(x=>x.pos.x)).size>6);

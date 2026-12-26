@@ -1,46 +1,12 @@
 import {T,V,UP,group,PI,clamp} from './common.js';
-import {drawingScale,discPose,discPivot,chargeTime,shoulderBend,elbowBend} from './raidData.js';
-import {psycho} from './raidModels/psycho.js';
-import {destroyGundam} from './raidModels/destroyGundam.js';
-
-// Solve in the hip parent's frame. Preserve the
-// reference knee's sideways cant, bringing the knee forward on the lift.
-function legSolver({hip,knee,ankle}){
- const thigh=knee.position.clone(),shin=ankle.position.clone();
- const a=thigh.length(),b=shin.length(),axis=thigh.clone().add(shin);
- axis.normalize();
- const rest=thigh.clone().addScaledVector(axis,-thigh.dot(axis));
- const upperAxis=thigh.normalize(),lowerAxis=shin.clone().normalize();
- const upper=V(),lower=V(),target=V(),pole=V(),rot=new T.Quaternion();
- const height=hip.parent.userData.at[1]-ankle.userData.at[1];
- return (foot,heading,scale,dip)=>{
-    target.copy(foot.p);target.y+=height*scale;
-    hip.parent.worldToLocal(target).sub(hip.position);
-    // Ease into the ankle piston's extension before the knee locks.
-    const load=foot.p.y+dip;
-    const band=clamp(load*20,0,7),length=target.length(),excess=length-a-b;
-    const extension=excess>=band?excess:excess<=-band?0:(excess+band)**2/(4*band);
-    const reach=b+extension,d=Math.max(length,Math.abs(reach-a)+.01);
-    axis.copy(target).divideScalar(length||1);
-    const along=(a*a+d*d-reach*reach)/(2*d);
-    pole.copy(rest);pole.z+=load*42;
-    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-    upper.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
-    lower.subVectors(target,upper);
-    hip.quaternion.setFromUnitVectors(upperAxis,upper.normalize());
-    rot.setFromUnitVectors(lowerAxis,lower.normalize());
-    knee.quaternion.copy(hip.quaternion).invert().multiply(rot);
-    ankle.quaternion.copy(rot).invert();ankle.rotateY(foot.yaw-heading);
-    ankle.position.copy(shin).multiplyScalar(reach/b)
- }
-}
+import {chargeTime} from './raidData.js';
+import {raidRig} from './raidRig.js';
 
 export class RaidArt {
  constructor(scene,sim){
-    this.root=group(scene);this.body=group(this.root);this.body.scale.setScalar(sim.spec.scale*drawingScale);
-    this.rig=(sim.cfg.boss?destroyGundam:psycho)(this.body);
+    this.root=group(scene);this.body=group(this.root);
+    this.rig=raidRig(this.body,sim);
     this.parts=this.rig.parts;
-    this.solveLeg=this.rig.legs.map(legSolver);
     // Soft contact under the two soles even on the low shadow preset.
     const patch=new T.RingGeometry(.01,1,32,6).rotateX(-PI/2);
     const positions=patch.attributes.position,rgba=[];
@@ -83,36 +49,15 @@ export class RaidArt {
     this.draw(this.halos,mid,dir,width*2.3,len,c)
  }
  update(sim){
-    const {t,origin,heading,pattern,parts,stagger}=sim;
-    this.body.position.copy(origin);this.body.rotation.y=heading;
-    this.body.visible=!sim.boss.dead;
-    const u=sim.deployed,disc=this.parts[3],siege=!!sim.cfg.boss;
-    this.parts.forEach((p,i)=>{
-       p.visible=!parts[i].dead;
-       if(i===1||i===2){
-          const pitch=sim.pitch(i);
-          p.rotation.x=shoulderBend*pitch;
-          this.rig.elbows[i-1].rotation.x=elbowBend*pitch
-       }
-    });
+    const {t,pattern}=sim,siege=!!sim.cfg.boss;
+    this.rig.pose(sim);
     this.rig.legs.forEach(({ankle},i)=>{
        const foot=sim.feet[i];
-       if(t>0)this.solveLeg[i](foot,heading,this.body.scale.y,-origin.y);
        const shadow=this.feet[i];
        shadow.visible=this.body.visible;shadow.rotation.y=foot.yaw;
        shadow.material.opacity=1-foot.p.y*.3;
        shadow.position.copy(ankle.localToWorld(this.tmp.position.set(0,0,55)));shadow.position.y=.06
     });
-    this.rig.mask.rotation.x=(t<stagger?.23:.055)+.07*u;
-    this.rig.mask.rotation.y=.086*Math.sin(t*1.3)*(1-u);
-    if(siege){
-       const [angle,lift,travel]=discPose(u);
-       disc.rotation.x=angle;
-       disc.position.y=sim.spec.floor-discPivot[1]+lift;
-       disc.position.z=discPivot[2]+travel;
-       this.rig.hoist.visible=disc.visible&&lift>2;
-       this.rig.hoist.scale.y=Math.max(.01,lift*.01)
-    }
     for(const batch of this.batches)batch.count=0;
     const centerOfRack=sim.socket(sim.spec.sockets[3],3);
     for(const q of pattern){
