@@ -50,6 +50,20 @@ test('a low crate masking the fallen Sword Impulse clears for the chase camera u
    assert.equal(hidden(),false)
 });
 
+test('the player chase view keeps both prone Sword Impulse boots above the HP display',()=>{
+   const {sim,a,b}=duel(SI,3);
+   a.p.set(0,0,16);a.yaw=Math.PI;a.target=b;b.p.set(0,0,0);
+   a.down={space:false,duration:total,groundAt:total-flight,side:1,move:''};a.fall=.68;
+   const camera=new T.PerspectiveCamera(44,1.6,.16,1550);
+   new Chase(camera,{zoom:1,shake:false}).update(sim,null,1/60);
+   // Ankle offsets sampled from the rendered frame after the slide.
+   for(const offset of [[1.31,1.46,4.71],[-2.12,1.55,4.29]]){
+      const p=new T.Vector3(...offset).add(a.p).project(camera);
+      assert.ok(Math.abs(p.x)<.9&&Math.abs(p.y)<.7)
+   }
+   assert.ok(Math.abs(centerOf(b,4).project(camera).y)<.8)
+});
+
 const near=(n,t)=>assert.ok(Math.abs(n-120*t)<=2,n+' ticks for '+t+' s');
 
 for(const online of [false,true])for(const map of [0,1,2,3]){

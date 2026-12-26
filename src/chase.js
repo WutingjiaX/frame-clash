@@ -178,7 +178,10 @@ export class Chase{
    const prone=groundedPose(a);
    const a0=Math.atan2(ad.y-4.04-2.2*prone,az),a1=Math.atan2(ad.y+(hoist>0?3.81+hoist*8.8:a.st.pt30?6.83:a.rack?5.92:3.81),az),b0=Math.atan2(bd.y-4.05,bz),b1=Math.atan2(bd.y+3.91,bz);
    const minAng=Math.min(a0,b0),maxAng=Math.max(a1,b1);
-   const baseFov=43.56+fast*4.5+(this.config.shake?this.zKick*3.7+this.boost*3.9:0)+Math.max(0,1.37-cam.aspect)*17.6;
+   // Sword Impulse lands with its long legs toward the lower HUD. Widen
+   // the lens and bias aim toward the pilot only during that pose.
+   const swordFall=a.st.sword?prone:0;
+   const baseFov=43.56+8*swordFall+fast*4.5+(this.config.shake?this.zKick*3.7+this.boost*3.9:0)+Math.max(0,1.37-cam.aspect)*17.6;
    const minFov=Math.min(74,(maxAng-minAng)*180/PI*1.147);
    const spread=Math.abs(wrap(Math.atan2(ad.x,ad.z)-Math.atan2(bd.x,bd.z)));
    const horizontalFov=2*Math.atan(Math.tan(Math.min(.95,spread*.615))/cam.aspect)*180/PI;
@@ -187,11 +190,11 @@ export class Chase{
    const halfFov=cam.fov*PI/360;
    const minPitch=maxAng-halfFov*.797,maxPitch=minAng+halfFov*.856;
    const bPitch=Math.atan2(bd.y,bz);
-   const wantedPitch=lerp(bPitch-.106,(maxAng+minAng)*.5-.032,.64*U)-.105*narrow;
+   const wantedPitch=lerp(bPitch-.106,(maxAng+minAng)*.5-.032,.64*U)-.105*narrow-.065*swordFall;
    let phi=minPitch<maxPitch?clamp(wantedPitch,minPitch,maxPitch):(minPitch+maxPitch)*.5;
    this.vertical=reset?phi:this.vertical+clamp(phi-this.vertical,-dt*4.56,dt*4.56);
    phi=this.vertical;
-   let turn=angleLerp(Math.atan2(ad.x,ad.z),Math.atan2(bd.x,bd.z),lerp(.894-U*.352,.54,narrow)*(1-.73*reveal*wide-.21*flank*wide));
+   let turn=angleLerp(Math.atan2(ad.x,ad.z),Math.atan2(bd.x,bd.z),(lerp(.894-U*.352,.54,narrow)-.12*swordFall)*(1-.73*reveal*wide-.21*flank*wide));
    const arcLimit=Math.atan(Math.tan(halfFov)*cam.aspect)*.782;
    const delta=wrap(turn-Math.atan2(ad.x,ad.z));
    turn=Math.atan2(ad.x,ad.z)+clamp(delta,-arcLimit,arcLimit);
