@@ -704,7 +704,11 @@ body:has(.pt-studio) #view{background:radial-gradient(ellipse at 51% 40%,#64798d
  .cpu-room .hub-seat{min-height:3em;padding-block:.32em}
 }
 
-.nu-demo.impulse-demo nav.many-takes button{height:max(4.35em,7.4vh);font-size:clamp(10px,.935vw,18px)}
+.nu-demo.impulse-demo nav.many-takes button{height:auto;min-height:max(4.35em,7.4vh);font-size:clamp(10px,.935vw,18px)}
+@media(min-width:1060px){
+ .nu-demo.impulse-demo nav.many-takes{grid-template-columns:repeat(var(--takes),minmax(min-content,1fr))}
+ .nu-demo.impulse-demo nav button span{white-space:nowrap}
+}
 .nu-demo.impulse-demo nav button span{line-height:1.12}
 
 .raid-list{display:grid;grid-template-columns:1fr 1fr;gap:.65em}
