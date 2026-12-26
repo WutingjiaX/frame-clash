@@ -333,29 +333,8 @@
     font-size: clamp(23px, 7.8vw, 48px);
     margin: 0.13em 0;
   }
-  .handheld .weapon {
-    height: clamp(50px, 9vh, 100px);
-    gap: 2px;
-    border-radius: 7px;
-    background-color: #08142499;
-  }
-  .handheld .weapon.active {
-    background-color: #263528b8;
-  }
-  .handheld .weapon .tag {
-    top: 4px;
-    left: 6px;
-    font-size: 0.76em;
-  }
-  .handheld .weapon .sel-name {
-    font-size: clamp(11px, 3.3vw, 16px);
-  }
   .handheld .sortie h2 {
     font-size: clamp(19px, 7.25vw, 44px);
-  }
-  .handheld .weapon .silhouette {
-    height: 40%;
-    width: 61%;
   }
   .handheld .move-list {
     gap: 0 5vw;
@@ -490,24 +469,7 @@
 .move-list .move:nth-child(5):not(:last-child) {
   color: var(--kit);
 }
-.slots:has(.weapon:nth-child(6)) {
-  gap: 0.3em;
-}
-.lobby .slots:has(.weapon:nth-child(11)) .weapon {
-  padding-inline: 0;
-}
-.lobby .slots:has(.weapon:nth-child(11)) .weapon .sel-name {
-  font-size: clamp(9px, 0.76vw, 16px);
-  letter-spacing: -0.04em;
-}
-.slots:has(.weapon:nth-child(6)) .weapon .sel-name {
-  font-size: min(0.94em, 2.58vw);
-  letter-spacing: 0;
-}
 @media (max-width: 600px) {
-  .handheld .slots .weapon {
-    min-width: 0;
-  }
   .handheld .move-list .move {
     gap: 0.3em;
   }
@@ -519,14 +481,5 @@
   }
   .handheld .office-list + .models .model-btn {
     background: #07192699;
-  }
-}
-.slots .weapon:nth-child(7) .sel-name {
-  font-size: min(0.9em, 2.22vw);
-  letter-spacing: -0.025em;
-}
-@media (max-width: 1000px) {
-  .slots:has(.weapon:nth-child(7)) .weapon .sel-name {
-    font-size: min(0.83em, 2.12vw);
   }
 }

@@ -12,14 +12,16 @@ export function lobby(ui) {
     model = ui.app.models[c.slot],
     title = esc(ui.name(c.slot));
   const cards = units
-    .map((m, i) =>
-      button(
+    .map((m, i) => {
+      const name = ui.name(i);
+      return button(
         'slot:' + i,
-        `<div class="tag">${m.code}<i></i></div>${icon(i, 'silhouette')}<div class="sel-name">${esc(ui.app.models[i] ? ui.name(i) : m.pt30 ? '凶鸟' : m.sword ? '剑脉' : m.sf ? '强自' : i === 3 ? '海牛' : i === 4 ? '流星' : ui.name(i))}</div>`,
-        'weapon ' + (i === c.slot ? 'active' : ''),
-        '装备槽 ' + m.code + ' · ' + ui.name(i)
-      )
-    )
+        icon(i, 'silhouette') + '<span class="sel-name">' + esc(name) + '</span>',
+        'weapon' + (i === c.slot ? ' active' : '') + (ui.app.models[i] ? ' imported' : ''),
+        '装备槽 ' + m.code + ' · ' + name,
+        i === c.slot
+      );
+    })
     .join('');
   const moves = loadoutMoves(u)
     .map(
@@ -42,12 +44,12 @@ export function lobby(ui) {
       ${ui.app.loadout.entry(c.slot)}
       <main class="loadout" style="--kit:${u.ui}">
        <section class="sortie">
-         <div class="loadout-label"><i></i> 武装配置 <span>LOADOUT &nbsp; / &nbsp; 0${c.slot + 1}</span></div>
+         <div class="loadout-label"><i></i> 武装配置 <span>LOADOUT &nbsp; / &nbsp; ${String(c.slot + 1).padStart(2, '0')} · ${units.length}</span></div>
          <h2 class="${title.replace(/\s/g, '').length > 6 ? 'smaller' : ''}" title="${title}">${title}</h2>
          <div class="role"><strong>${u.role}</strong><em>${u.en}</em><span>HP <b>${u.hp}</b></span></div>
          <p class="move-desc">${ui.promptKeys(u.desc)}</p>
        </section>
-       <section class="slots">${cards}</section>
+       <section class="slots" aria-label="选择机体">${cards}</section>
        <section class="move-list${auxiliaryMoves(u).length ? ' extended-list' : ''}${u.sf || u.sword ? ' sf-list' : u.office || u.pt30 ? ' office-list' : ''}">${moves}</section>
        <div class="models">${button('model', icon('cube') + '机体装配台' + icon('arrow'), 'model-btn', '预览机体、导入与调整本地模型')}
         ${!ui.app.input.touch ? button('nuDemo:start', icon('play') + '实机演示', 'model-btn nu-launch') : `<span>${model ? esc(model.rigType) : u.office ? '自带工位' : '原装机体'}</span>`}

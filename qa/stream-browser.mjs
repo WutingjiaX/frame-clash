@@ -186,6 +186,22 @@ try {
   await flight({ mode: 3, map: 0, slot: 3 });
   await flight({ mode: 3, map: 3, slot: 8 });
   assert.deepEqual(errors, []);
+  // A dropped first ESM import must not poison this tab. Block only the
+  // first request, then require a real simulation on the same document.
+  const physicsURLs = [];
+  await page.route(/\/assets\/rapier-.*\.js/, (route) => {
+    physicsURLs.push(route.request().url());
+    return physicsURLs.length === 1 ? route.abort('connectionreset') : route.continue();
+  });
+  await boot();
+  assert.equal(await page.evaluate(async () => !!(await game.testDrive(0, 0)) && !!game.sim), true);
+  assert.equal(physicsURLs.length, 2, physicsURLs.join(','));
+  assert.equal(physicsURLs[1], physicsURLs[0] + '?retry=1');
+  assert.deepEqual(
+    errors.filter((e) => !/net::ERR_CONNECTION_RESET/.test(e)),
+    []
+  );
+  console.log('PASS physics import recovered after a reset');
   console.log(
     'PASS HTTP assets, worker and fallback, 8 pilots at once, raids, fleet and ' + operations.length + ' missions'
   );

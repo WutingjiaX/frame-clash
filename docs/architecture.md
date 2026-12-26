@@ -8,7 +8,7 @@
 | 新增模式、编队、观战选项 | [模式数据](../src/content/modes.js) → [座位和候补](../src/formation.js) → [模拟构造](../src/simulation/create.js) | 构造测试及 [联机用例](../qa/online.test.mjs) |
 | 新增武器、取消窗、判定 | [输入意图](../src/simulation/intent.js) → [起手](../src/simulation/weapons.js) → [动作](../src/simulation/actions.js) → [弹道](../src/simulation/projectiles.js) → [伤害](../src/simulation/damage.js) | `node --test qa/melee.test.mjs qa/links.test.mjs qa/clash.test.mjs` |
 | 手臂、躯干、武装与轨迹 | [动作采样](../src/rig/drive.js) → [各部位姿态](../src/rig/) → [挂点](../src/rig/attachments.js) | `npm run debug` 后执行 `node qa/contact.mjs` 和 `node qa/bake-strikes.mjs --check` |
-| 机库、指南、设置与结算 | [事件入口](../src/screens.js) → [界面分区](../src/ui/) → [样式顺序](../src/style.css) | `npm run test:stream`、`node qa/release.mjs` |
+| 机库、指南、设置与结算 | [事件入口](../src/screens.js) → [界面分区](../src/ui/) → [样式顺序](../src/style.css) | `npm run test:roster`、`npm run test:stream`、`node qa/release.mjs` |
 | 相机、粒子、音频与战斗 HUD | [帧循环](../src/runtime/tick.js) → [特效](../src/fx/) / [HUD](../src/hud/) / [音频](../src/audio.js) | `npm run test:cutins` |
 | 加载、预取、资源格式 | [场景清单](../src/resources/catalog.js) → [加载边界](../src/resources/pipeline.js) → [解码](../src/resources/decode.js) | `npm run test:stream` |
 | 画质、材质和帧率 | [渲染管线](../src/render/pipeline.js) → [后处理](../src/render/post.js) / [帧预算](../src/render/budget.js) | `node qa/lookdev.mjs --web`、`npm run profile:web -- <网页地址>` |
@@ -57,7 +57,7 @@ flowchart TD
 
 [网页构建](../build/site.mjs) 根据静态依赖输出模块预加载提示。首屏引导和完整设置共用[机体选择逻辑](../src/runtime/selection.js)，按存档与链接预取当前机体。下载地址只取构建清单中的文件，链接参数不能指定任意资源。原装出击只准备四个通用部件，配装、工坊和联机分别按需加载完整挂载库。两种发行方式都从 [CSS 入口](../src/style.css) 内联同一组样式规则，调整顺序要注意选择器覆盖关系。
 
-物理引擎在首次进入战斗前准备，导入器仅在读取本地模型时加载。入口可用 ETag 重验证，文件名含内容哈希的资产可长期缓存。[资源服务](../server/web.mjs) 只公开清单内的资源，按请求选择预压缩副本。部署时保留 `.gzip` 旁文件，整套切换，存档数据库独立存放。
+物理引擎在首次进入战斗前准备。网页构建为其提供独立的哈希地址，下载断线时以新的模块地址自动重试一次，避免沿用当前标签页内被拒绝的导入结果。导入器仅在读取本地模型时加载。入口可用 ETag 重验证，文件名含内容哈希的资产可长期缓存。[资源服务](../server/web.mjs) 只公开清单内的资源，按请求选择预压缩副本。部署时保留 `.gzip` 旁文件，整套切换，存档数据库独立存放。
 
 模型与武器采样在一个 Worker 内解码，按底层缓冲区去重后转交主线程。浏览器不支持 Worker 或解码失败时可回退至主线程。普通 GLB 与预编译模型共享节点、动画和挂点契约。[编译器](../build/geometry.mjs) 先执行[分件校形](../src/resources/fit.js)，再做材质感知的网格简化，按距离生成三档索引。高密度模型另保留原始资产供检查器加载。常规模型近景保留全部三角形。用于绘制的位置和法线按细网格舍入，挂点、动画关键帧和模拟轨迹保持原精度。
 

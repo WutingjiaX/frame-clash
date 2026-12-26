@@ -9,8 +9,25 @@ export function physicsReady(fn) {
   if (R) fn(R);
   else shapes.push(fn);
 }
+// A failed ESM import can stay rejected for that URL for the life of a
+// document. Only retry the download, never repeat world initialization.
+let attempt = 0;
+async function importEngine() {
+  if (typeof __PHYSICS_URL__ === 'undefined') return import('@dimforge/rapier3d-compat');
+  const url = __PHYSICS_URL__;
+  const fetchModule = () => {
+    const id = attempt++;
+    return import(id ? url + '?retry=' + id : url);
+  };
+  try {
+    return await fetchModule();
+  } catch (error) {
+    if (!navigator.onLine || !(error instanceof TypeError)) throw error;
+    return fetchModule();
+  }
+}
 export function physics() {
-  return (task ??= import('@dimforge/rapier3d-compat')
+  return (task ??= importEngine()
     .then(async ({ default: api }) => {
       await api.init();
       R = api;

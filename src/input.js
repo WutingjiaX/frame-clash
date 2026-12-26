@@ -107,6 +107,7 @@ export class Controls{
         if(code==='Enter'||code==='NumpadEnter'){e.preventDefault();app.command(app.screen==='home'?'start':app.sim?.mission&&!app.sim.watching?'advance':'restart')}
         if(app.screen==='home'){
            if(code==='KeyB')app.command('outfit');
+           if(code==='ArrowUp'||code==='ArrowDown')app.ui.selectRow(code==='ArrowUp'?-1:1);
            if(code==='ArrowLeft'||code==='KeyA')app.command('slot',(app.cfg.slot+units.length-1)%units.length);
            if(code==='ArrowRight'||code==='KeyD')app.command('slot',(app.cfg.slot+1)%units.length);
            if(/^Digit[1-9]$/.test(code)&&+code.at(-1)<=units.length)app.command('slot',+code.at(-1)-1)

@@ -1,0 +1,88 @@
+/* Size by the available sidebar, not viewport width or the number of pilots.
+   Short rows share their spare width. Keep the names as the primary label. */
+.slots {
+  container-type: inline-size;
+  display: flex;
+  flex-flow: row wrap;
+  gap: clamp(4px, 0.65vh, 8px) 1.3%;
+  flex: none;
+}
+.slots .weapon {
+  flex: 1 0 23.9%;
+  min-width: min-content;
+  height: clamp(26px, 4.42vh, 52px);
+  padding-inline: 1.4cqi;
+  gap: 1.3cqi;
+  font-size: clamp(11.5px, 3.22cqi, 19px);
+  line-height: 1.2;
+  color: #d6e3f0;
+  background: linear-gradient(110deg, #192c41e8, #14273cc2);
+  border: 1px solid #91b6e143;
+  border-radius: 3px;
+}
+.slots .silhouette {
+  width: 5.7cqi;
+  height: 1.2em;
+  color: #98b6d2;
+  transform: rotate(-10deg);
+}
+.slots .weapon:hover,
+.slots .weapon:focus-visible {
+  border-color: var(--aqua);
+  background: #143950;
+  color: white;
+}
+.slots .weapon.active {
+  border-color: var(--lime);
+  color: var(--lime);
+  background: linear-gradient(108deg, #34461d, #1b2e23);
+  box-shadow: 3px 0 var(--lime) inset;
+}
+.slots .active .silhouette,
+.slots .weapon:hover .silhouette {
+  color: inherit;
+}
+.slots .weapon.active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: solid transparent;
+  border-width: 0.3em;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+}
+.slots .imported {
+  min-width: 0;
+}
+.slots .imported .sel-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-width: 358px) {
+  .slots .weapon {
+    padding-inline: 1cqi;
+    gap: 1cqi;
+  }
+  .slots .silhouette {
+    width: 5cqi;
+  }
+}
+@container (max-width: 320px) {
+  .slots .silhouette {
+    display: none;
+  }
+}
+@media (max-height: 580px) {
+  .slots {
+    row-gap: 3px;
+  }
+  .slots .weapon {
+    height: max(20px, 4.4vh);
+  }
+}
+@media (orientation: portrait) {
+  .handheld .slots .weapon {
+    height: clamp(28px, 4.4vh, 50px);
+  }
+}

@@ -62,6 +62,19 @@ export class UI {
   refreshMoveKeys() {
     return refreshMoveKeys(this);
   }
+  selectRow(direction) {
+    // Rows flex independently. Aim for the nearest centre in the target row.
+    const buttons = [...this.main.querySelectorAll('.slots .weapon')];
+    const active = buttons[this.cfg.slot];
+    if (!active) return;
+    const rows = [...new Set(buttons.map((b) => b.offsetTop))];
+    if (rows.length < 2) return;
+    const y = rows[(rows.indexOf(active.offsetTop) + direction + rows.length) % rows.length];
+    const center = (b) => b.offsetLeft + b.offsetWidth / 2;
+    const distance = (b) => Math.abs(center(b) - center(active));
+    const target = buttons.filter((b) => b.offsetTop === y).sort((a, b) => distance(a) - distance(b))[0];
+    this.app.command('slot', buttons.indexOf(target));
+  }
   lobby() {
     return lobby(this);
   }

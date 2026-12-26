@@ -6,6 +6,7 @@
 @import './ui/styles/results.css';
 @import './ui/styles/adaptive.css';
 @import './ui/styles/touch.css';
+@import './ui/styles/roster.css';
 @import './ui/styles/spectator.css';
 @import './ui/styles/sortie-buttons.css';
 @import './ui/styles/weapon-demo.css';

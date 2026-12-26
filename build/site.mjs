@@ -58,6 +58,10 @@ export async function buildSite({ out, template, common, css, files }) {
   };
   const worker = await build({ ...graph, entryPoints: ['src/resources/decode.worker.js'] });
   const workerURL = '/assets/' + basename(worker.outputFiles[0].path);
+  // Give the loader the exact same-origin URL so it can retry a failed
+  // module request under a fresh identity without reloading the hangar.
+  const engine = await build({ ...common, entryPoints: ['@dimforge/rapier3d-compat'] });
+  const engineURL = resource('rapier', 'js', engine.outputFiles[0].contents);
   const app = await build({
     ...graph,
     plugins: [...common.plugins, probes],
@@ -65,6 +69,7 @@ export async function buildSite({ out, template, common, css, files }) {
     define: {
       ...common.define,
       __STREAM__: 'true',
+      __PHYSICS_URL__: JSON.stringify(engineURL),
       __FIELD_RIGS__: JSON.stringify(meshes),
       __ASSET_WORKER__: JSON.stringify(workerURL)
     }
