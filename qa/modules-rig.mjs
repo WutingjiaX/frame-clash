@@ -13,7 +13,7 @@ for(const i of alphabet)for(const j of alphabet)for(const k of alphabet){
   const code=i+j+k;if(!kitIssue(code)&&code!=='000')legal.push(code)
 }
 console.log(legal.length,'legal non-stock loadouts');
-const codes=['AJH','BDK','CEN','FG0','ILM','O00'].flatMap(s=>[s,s.slice(1)+s[0],s.slice(2)+s.slice(0,2)]);
+const codes=['AJH','BDK','CEN','FG0','ILM','O00','QTU','MRX','VYZ','PSW'].flatMap(s=>[s,s.slice(1)+s[0],s.slice(2)+s.slice(0,2)]);
 assert.equal(codes.every(code=>!kitIssue(code)),true);
 for(const m of inventory)for(const i of [0,1,2])assert.ok(codes.some(c=>c[i]===m.id));
 try{
@@ -102,9 +102,9 @@ try{
             for(const slot of [0,1,2]){
                const m=a.rack.cells[slot];if(!m)continue;
                for(const p of pods.items)if(p)p.prev=null;
-               const ranged='ABCDF'.includes(m.id);
+               const ranged='ABCDFUXZ'.includes(m.id);
                if(ranged){
-                  m.aim=b.p.clone();m.aim.y+=4.2;m.left=.004;m.phase='wind'
+                  m.aim=b.p.clone();m.aim.y+=4.2;m.left=.004;m.phase='UXZ'.includes(m.id)?'assist':'wind'
                }else m.flare=.201;
                pods.update(1.5,.57,a,sim);inspect(pods,code,slot+1,'ready');
                m.phase='';m.aim=null;m.flare=0
@@ -151,7 +151,7 @@ try{
  }
  writeFileSync(all?'shots/modules-rig-all.json':'shots/modules-rig.json',JSON.stringify(records,null,2)+'\n');
  for(const r of records){
-    assert.equal(r.pairs,45);assert.ok(r.types.includes(['ult','ult','overdrive','ult','assemble','sign','collapse'][r.id]));assert.equal(r.notFinite,0);
+    assert.equal(r.pairs,inventory.length*3);assert.ok(r.types.includes(['ult','ult','overdrive','ult','assemble','sign','collapse','ult','slash'][r.id]));assert.equal(r.notFinite,0);
     assert.equal(r.hidden,0);assert.equal(r.masked,0);assert.ok(r.shoots>0);assert.ok(r.types.includes('slash'));
     assert.equal(r.collisions,0);assert.equal(r.disjoint,0);assert.equal(r.unmounted,0);assert.equal(r.brokenLink,0)
  }

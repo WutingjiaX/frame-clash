@@ -57,7 +57,18 @@ try{
       })
    },moves);
    for(const [i,table] of tables.entries())for(const [key,nums] of Object.entries(table)){
-      assert.equal(nums.length,96);assert.ok(nums.every(n=>Number.isFinite(n)&&Math.abs(n)<17000));
+      assert.equal(nums.length,96);
+      // Only the tip of the joined overhead cut clears 17 m. Check
+      // its full rigid span at each sample, even at the top of the arc.
+      const sword=units[bakedSlots[i]].sword;
+      const overhead=sword&&key==='cleave';
+      const span=key==='knife'||key==='hook'?1592:8072;
+      for(let j=0;j<nums.length;j+=6){
+         const [x,y,z,u,v,w]=nums.slice(j,j+6);
+         assert.ok([x,y,z,u,w].every(n=>Math.abs(n)<17000));
+         assert.ok(v> -17000&&v<(overhead?17500:17000));
+         if(sword)assert.ok(Math.abs(Math.hypot(u-x,v-y,w-z)-span)<3,key+' edge length')
+      }
       if(process.argv.includes('--dump'))console.log(i,key,nums.slice(30,36).join(' '))
    }
    const data='[\n'+tables.map(t=>JSON.stringify(t)).join(',\n')+'\n]\n';

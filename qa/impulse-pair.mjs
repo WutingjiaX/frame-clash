@@ -40,11 +40,14 @@ try{
    return [4,7].map(index=>{
      d.select(index);
      const a=g.sim.player,take=d.takes[index],events=new Set(),{T}=mxTest;
-     let frames=0,opened=0,closed=0,hits=0,peak=0;
+     let frames=0,opened=0,closed=0,hits=0,peak=0,slide=0;
+     let rig;
      while(d.tick<take.frames){
         const prev=a.dealt;d.frame(1/60);
         if(a.dealt>prev)hits++;
-        const rig=g.fx.rigs.get(a.key).rig,h=a.act,blade=rig.blades[0];
+        rig=g.fx.rigs.get(a.key).rig;
+        const h=a.act,blade=rig.blades[0];
+        slide=Math.max(slide,rig.studio.links.shieldSlide.position.y);
         const {handle,hinge,port,point}=rig.dagger;
         if(h?.assault||h?.knife)events.add(h.step);
         if(h?.knife&&handle.parent===blade.node){
@@ -58,7 +61,26 @@ try{
         }
         if(!h&&handle.parent!==port)throw Error('Unlatched');
      }
-     return {frames,opened,closed,hits,peak,events:[...events]}
+     const {shield,shieldSlide,knifeEdge,knifeR}=rig.studio.links;
+     const bounds=node=>new T.Box3().setFromObject(node,true);
+     const size=node=>bounds(node).getSize(new T.Vector3());
+     const localCopy=node=>{
+        const copy=node.clone(true);copy.position.setScalar(0);copy.quaternion.identity();
+        return copy
+     };
+     const carrier=localCopy(shield);
+     carrier.getObjectByName('shieldSlide').position.y=0;
+     const {x,y,z}=size(carrier);
+     if(!(y>4.2&&y<4.35&&z>1.6&&z<1.78&&x<1.15))throw Error('Shield proportions');
+     const edge=size(localCopy(knifeEdge));
+     if(knifeEdge.parent!==knifeR||edge.x>.35||edge.y<1.51||edge.y>1.64)throw Error('Knife silhouette');
+     if(index===4&&slide<.46||index===7&&slide>.01)throw Error('Shield slide');
+     a.act=null;a.guard=true;
+     for(let n=0;n<30;n++)rig.pose(a,0,1/60);
+     const facing=new T.Vector3(1,0,0).applyQuaternion(shield.getWorldQuaternion(new T.Quaternion()))
+       .applyQuaternion(rig.root.getWorldQuaternion(new T.Quaternion()).invert());
+     if(shieldSlide.position.y>.001||facing.z<.985)throw Error('Guard face');
+     return {frames,opened,closed,hits,peak,events:[...events],slide,shield:y,edge:edge.y}
    })
  });
  console.log(JSON.stringify(result));

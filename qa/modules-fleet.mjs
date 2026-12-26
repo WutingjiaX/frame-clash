@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const {page:p,browser,path}=await start(1280,720);
 const errors=[],results=[];
 p.on('pageerror',e=>errors.push(e.message));
-const kits=['EAF','CFN','AJM','BIK','IHK','GF0','LDE','MNO','ICN','FAH','ECM','BDH','DJI','GEM','AKC'];
+const kits=['EAF','CFN','AJM','BIK','IHK','GF0','LDE','MNO','ICN','FAH','ECM','BDH','DJI','GEM','AKC','QTU','MRX','VYZ','PSW'];
 assert.ok(kits.every(x=>!kitIssue(x)));
 const count=process.argv.includes('--extended')?64:8;
 try{
@@ -90,7 +90,7 @@ try{
          if(part.line.visible&&anchor.copy(up).applyMatrix4(part.damper.matrix).distanceTo(part.line.position)>.02)sample('collar');
          extent.copy(calc).applyMatrix4(root.matrixWorld);
          if(extent.min.y<-.01||sim.cover.some(c=>c.alive&&extent.min.y<c.h&&extent.min.x<c.right&&extent.max.x>c.left&&extent.min.z<c.far&&extent.max.z>c.near))sample('covered');
-         const fire=events.find(e=>e.a===a&&e.slot===part.i&&e.stage==='fire'&&'ACD'.includes(e.id)&&e.to);
+         const fire=events.find(e=>e.a===a&&e.slot===part.i&&e.stage==='fire'&&'ACDUXZ'.includes(e.id)&&e.to);
          const measured=routes.filter(r=>r.part===part);
          if(fire){record.onFire++;if(!measured.length)sample('missing')}
          for(const {path} of measured){

@@ -26,6 +26,22 @@ export function hold(r,i,target,rotation,weight){
    wrist.quaternion.slerp(fore.invert().multiply(rotation),weight);
    blade.quaternion.slerp(rest,weight)
 }
+// The carrier is bolted to the forearm. Turn the whole arm toward the
+// attacker so that the face of the shield covers the centre of the chest.
+const brace=new T.Quaternion().setFromEuler(new T.Euler(0,-PI/2,-.48,'ZYX'));
+const reachOut=new T.Quaternion().setFromUnitVectors(down,V(-.32,-.34,1.27).normalize());
+export function raiseShield(r){
+   const {arm,elbow}=r.arms[1];
+   const inv=arm.parent.getWorldQuaternion(q).invert().multiply(r.root.getWorldQuaternion(align));
+   arm.quaternion.slerp(inv.multiply(reachOut),r.guard);
+   elbow.quaternion.slerp(fore.copy(reachOut).invert().multiply(brace),r.guard)
+}
+// The steel point extends beyond the beam emitter. This locator also
+// drives the collision bake for both the separate and coupled swords.
+export function markSword(b){
+   b.base.position.set(0,.47,.02);b.base.quaternion.identity();
+   b.tip.position.set(-.169,8.54-.47,-.02)
+}
 function sight(r,a,h,hand,out,weight){
    if(!weight||!h.aimVector)return;
    // aimVector is in world axes relative to this pilot. Player and camera
@@ -70,7 +86,7 @@ function knife(r,a,h,u){
    hinge.rotation.z=2.91*(1-open);
    // The ribbon and collision bake use the moving blade, not the fist.
    b.base.position.copy(hinge.position);b.base.quaternion.copy(hinge.quaternion);
-   b.tip.position.set(.026,2.501,0);
+   b.tip.position.copy(r.dagger.point.position);
    b.node.visible=held
 }
 function assault(r,a,h,u){
@@ -103,11 +119,9 @@ function assault(r,a,h,u){
    }
 }
 export function impulseArms(r,a,h){
-   const {port,hinge,handle}=r.dagger,b=r.blades[0];
+   const {port,hinge,handle}=r.dagger;
    if(h?.knife){knife(r,a,h,swingProgress(h));return}
    if(handle.parent!==port)port.add(handle);
    hinge.rotation.z=2.91;
-   b.base.position.set(0,.47,.02);b.base.quaternion.identity();
-   b.tip.position.set(0,6.56,0);
    if(h?.assault&&!h.form)assault(r,a,h,swingProgress(h))
 }

@@ -12,8 +12,8 @@ try{
    const canvas=document.createElement('canvas');
    const r=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
    r.setClearColor(0,0);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.24;
-   const w=256,h=180;
-   r.setSize(w*5,h*3);r.setScissorTest(true);
+   const w=256,h=180,rows=Math.ceil(ids.length/5);
+   r.setSize(w*5,h*rows);r.setScissorTest(true);
    const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,.7,-.7,.1,60);
    const light=(col,str,x,y,z)=>{
      const s=new T.DirectionalLight(col,str);s.position.set(x,y,z);scene.add(s)
@@ -31,7 +31,7 @@ try{
      const dim=box.getSize(v),scale=Math.max(dim.x,dim.y*w/h)*.537;
      const c=box.getCenter(v);
      cam.left=c.x-scale;cam.right=c.x+scale;cam.bottom=c.y-scale*h/w;cam.top=c.y+scale*h/w;cam.updateProjectionMatrix();
-     const x=(i%5)*w,y=(2-Math.floor(i/5))*h;
+     const x=(i%5)*w,y=(rows-1-Math.floor(i/5))*h;
      r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);r.render(scene,cam);p.destroy()
    }
    const url=canvas.toDataURL('image/webp',.96);r.dispose();return url.split(',')[1]

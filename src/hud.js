@@ -291,9 +291,9 @@ export class HUD{
      const m=a.rack.cells[i];if(!m)continue;
      const d=modules[m.id],live=!!m.phase,cd=m.cd>0&&!live;
      const x=48+row*4,y=base-35*(++row);
-     const range=d.range>0&&b&&!b.dead&&b.p.distanceTo(a.p)>d.range;
-     const color=cd?silver:d.css,key=d.auto?'自':pad?this.app.input.xbox.label('aux'+(i+1)):String(i+7);
-     const status=a.rack.queued===i?'已预输入':live?statusText[m.phase]+' '+m.left.toFixed(1):cd?m.cd.toFixed(1)+'s':d.auto?'自动':range?d.range+' m':a.rack.lock>.26?'切换中':'就绪';
+     const range=!d.auto&&d.range>0&&b&&!b.dead&&b.p.distanceTo(a.p)>d.range;
+     const color=cd?silver:d.css,key=d.passive?'被':d.auto?'自':pad?this.app.input.xbox.label('aux'+(i+1)):String(i+7);
+     const status=a.rack.queued===i?'已预输入':live?statusText[m.phase]+' '+m.left.toFixed(1):cd?m.cd.toFixed(1)+'s':d.passive?'常驻':d.auto?'自动':range?d.range+' m':a.rack.lock>.26?'切换中':'就绪';
      this.bar(x,y,227,31,dark,6);
      this.bar(x+5,y+4,26,22,cd?'#536479ab':color,4);
      this.text(key,x+20,y+16,15,cd?white:'#07101f','center',d.auto||pad?font:digit,750);

@@ -1,5 +1,5 @@
 import {T,units,V,clamp} from './common.js';
-import {capacity,stock,cleanKit,kitIssue,shareCode,parseCode,modules,inventory,builds,recommendations,used,kitLabel} from './modules.js';
+import {capacity,stock,cleanKit,kitIssue,shareCode,parseCode,modules,inventory,builds,handsFree,automaticKit,recommendations,used,kitLabel} from './modules.js';
 import {escapeHTML as esc,icon} from './icons.js';
 import {Pod} from './moduleRig.js';
 import thumbs from '../assets/foundry/modules.webp';
@@ -8,9 +8,13 @@ const slotKey=id=>'local-arena-v1-mx1-'+id;
 const labels=['A','B','C'],rails=['左舷','右舷','背部'];
 const $=id=>document.getElementById('mx-'+id);
 const btn=(key,html,cls='',label='')=>`<button type="button" data-act="mx:${key}" class="${cls}" ${label?'title="'+esc(label)+'" aria-label="'+esc(label)+'"':''}>${html}</button>`;
+const free=inventory.filter(d=>d.auto).sort((a,b)=>Number(a.passive)-Number(b.passive));
+const manual=inventory.filter(d=>!d.auto);
+const label=d=>d.passive?'被动':d.auto?'自动':'主动';
+const badge=(d,i)=>d?.auto?label(d)[0]:i+7;
 const pic=id=>{
  const i=id.charCodeAt(0)-65;
- return `<i class="mx-img" style="background-position:${(i%5)*25}% ${Math.floor(i/5)*50}%"></i>`
+ return `<i class="mx-img" style="background-position:${(i%5)*25}% ${Math.floor(i/5)*100/(Math.ceil(inventory.length/5)-1)}%"></i>`
 };
 function saved(id){
  let obj;
@@ -25,6 +29,8 @@ const swap=(code,index,id)=>{
 // Show real socket numbers even after a swap or import.
 function combo(code){
  const key=id=>code.indexOf(id)+7,has=ids=>[...ids].every(id=>code.includes(id));
+ const build=handsFree.find(([,ids])=>has(ids));
+ if(build)return '免按键　'+build[2];
  if(has('EA'))return `中距　${key('E')} 布雷 → ${key('A')} 拉进雷区${has('F')?' → 爆炸后 '+key('F')+' 聚敌':''}`;
  if(has('FG'))return `三机靶场　${key('F')} 聚敌 → ${key('G')} 三重轰击`;
  if(has('AJ'))return `中距　${key('J')} 留标 → ${key('A')} 飞锚 → K 近战 → ${key('J')} 回跃`;
@@ -38,6 +44,7 @@ function combo(code){
  if(has('DE'))return `中距　${key('E')} 布雷封路 → ${key('D')} 连锁电弧`;
  if(has('HD'))return `近距　${key('H')} 震退追击者 → ${key('D')} 电弧反击`;
  if(has('AM'))return `中距　${key('A')} 拉近 → K 挥刀自动追加电击`;
+ if(code!==stock&&[...code].every(k=>k==='0'||modules[k].auto))return '免按键　被动常驻，自动武装在满足条件时触发';
  return ''
 }
 export class Loadout{
@@ -89,7 +96,7 @@ export class Loadout{
    const code=this.code(i),n=used(code);
    return `<button type="button" class="mx-entry${n?' fitted':''}" data-act="outfit" title="${esc(kitLabel(code))} · 按 B 配装">
     <span class="mx-badge">${icon('add')}</span><strong>自定义武装</strong>
-    ${n?`<span class="mx-mini">${[...code].map((id,j)=>modules[id]?`<span><small>${modules[id].auto?'自':j+7}</small>${pic(id)}</span>`:'<span>–</span>').join('')}</span>`:''}
+    ${n?`<span class="mx-mini">${[...code].map((id,j)=>modules[id]?`<span><small>${badge(modules[id],j)}</small>${pic(id)}</span>`:'<span>–</span>').join('')}</span>`:''}
     <b>${n}<small> / ${capacity}</small></b><kbd>B</kbd></button>`
  }
  get draft(){return this.drafts[this.index]}
@@ -107,7 +114,7 @@ export class Loadout{
      this.drafts=[...this.data[this.id].codes];this.draft=this.code(this.id);
      if(shared&&!kitIssue(parseCode(shared)))this.draft=parseCode(shared);
      this.current=Math.max(0,this.draft.indexOf('0'));
-     this.focus=this.draft.replaceAll('0','')[0]||recommendations[this.id][1][0];
+     this.focus=this.draft.replaceAll('0','')[0]||automaticKit(this.id)[1][0];
      this.origin=app.cfg.slot;
      this.working=new Map()
    }
@@ -129,7 +136,7 @@ export class Loadout{
    this.index=prev?.index??this.data[id].index;this.drafts=prev?.drafts||[...this.data[id].codes];
    if(!prev)this.draft=this.code(id);
    this.current=prev?.current??Math.max(0,this.draft.indexOf('0'));
-   this.focus=prev?.focus||this.draft.replaceAll('0','')[0]||recommendations[id][1][0];
+   this.focus=prev?.focus||this.draft.replaceAll('0','')[0]||automaticKit(id)[1][0];
    this.presets=[recommendations[id],...builds];
    this.app.modelView();this.app.appear=0;this.render()
  }
@@ -164,7 +171,9 @@ export class Loadout{
  trialRun(){
    const {app}=this;
    this.trial=true;this.endInspection();
-   app.start();app.sim.cd=0;app.hud.message('数字键 7 / 8 / 9 试射　·　Esc 返回工坊',3)
+   const keys=[...this.draft].flatMap((id,i)=>modules[id]&&!modules[id].auto?[i+7]:[]);
+   app.start();app.sim.cd=0;
+   app.hud.message((keys.length?'数字键 '+keys.join(' / ')+' 试射':this.draft===stock?'原装训练':'追加武装无需按键')+'　·　Esc 返回工坊',3)
  }
  returnToBench(){
    this.trial=false;this.app.home();this.open(this.online,true)
@@ -177,6 +186,10 @@ export class Loadout{
    if(app.ui.modal!=='outfit')return;
    const code=this.draft;
    switch(key){
+     case 'filter':{
+       const options=arg==='free'?free:manual;
+       this.focus=options.find(d=>code.includes(d.id))?.id||options[0].id;break
+     }
      case 'slot':
        this.current=+arg;this.focus=code[+arg]==='0'?this.focus:code[+arg];break;
      case 'equip':{
@@ -236,21 +249,23 @@ export class Loadout{
    const action=from===this.current?'点击卸下':from>=0?'与槽位 '+(this.current+1)+' 对调':excess>0?'还需 '+excess+' 点':'点击装入 '+(this.current+1)+' 号槽';
    el.style.setProperty('--tone',d.css);
    el.innerHTML=`<div class="mx-en"><i></i> MX-${id}　/　${d.role}<span class="${excess>0?'over':''}">${action}</span></div>
-    <div class="mx-spec-title"><h3>${d.name}</h3><b>${d.cost} 点</b><em>${d.auto?'自动触发':'主动'}　${d.range?d.range+' m　':''}冷却 ${d.cd} s</em></div><p>${d.tip}</p>`;
+    <div class="mx-spec-title"><h3>${d.name}</h3><b>${d.cost} 点</b><em>${d.passive?'常驻被动':`${d.auto?'自动触发':'主动'}　${d.range?d.range+' m　':''}冷却 ${d.cd} s`}</em></div><p>${d.tip}</p>`;
    for(const cell of this.app.ui.main.querySelectorAll('[data-item]'))cell.classList.toggle('peek',cell.dataset.item===id)
  }
  render(){
    const {app,id,current}=this,code=this.draft,pts=used(code),n=code.replaceAll('0','').length;
    const slots=[...code].map((key,i)=>{
-     const d=modules[key],item=d?`${pic(key)}<span>${d.name}<small>${d.auto?'自动':rails[i]} · ${d.cost} 点</small></span>`:`<span class="vacant">${icon('add')}${rails[i]}空槽</span>`;
+     const d=modules[key],item=d?`${pic(key)}<span>${d.name}<small>${d.auto?label(d):rails[i]} · ${d.cost} 点</small></span>`:`<span class="vacant">${icon('add')}${rails[i]}空槽</span>`;
      return `<div class="mx-sock ${i===current?'here':''}" style="--tone:${d?.css||'#9cbbcd'}">
-      ${btn('slot:'+i,`<kbd>${i+7}</kbd>${item}`,'socket','选择 '+(i+1)+' 号槽') }
+      ${btn('slot:'+i,`<kbd>${badge(d,i)}</kbd>${item}`,'socket','选择 '+(i+1)+' 号槽') }
       ${d?btn('remove:'+i,icon('close'),'eject','卸下'+d.name):''}</div>`
    }).join('');
-   const cards=inventory.map(d=>{
+   const handsOff=modules[this.focus].auto;
+   const pick=handsOff?this.presets.indexOf(automaticKit(id)):0;
+   const cards=(handsOff?free:manual).map(d=>{
      const k=code.indexOf(d.id),excess=used(swap(code,current,d.id))-capacity;
-     return `<button type="button" data-act="mx:equip:${d.id}" data-item="${d.id}" aria-label="${d.name}，${d.cost} 点" aria-pressed="${k>=0}" class="mx-card${k>=0?' in':''}${excess>0?' expensive':''}" style="--tone:${d.css}">
-        ${pic(d.id)}<span>${d.name}<small>${d.auto?'自动 · ':''}${d.role}</small></span><b>${d.cost}</b>${k>=0?'<em>'+ (k+1)+'</em>':''}</button>`
+     return `<button type="button" data-act="mx:equip:${d.id}" data-item="${d.id}" aria-label="${d.name}，${label(d)}，${d.cost} 点" aria-pressed="${k>=0}" class="mx-card${k>=0?' in':''}${excess>0?' expensive':''}" style="--tone:${d.css}">
+        ${pic(d.id)}<span>${d.name}<small>${d.auto?label(d)+' · ':''}${d.role}</small></span><b>${d.cost}</b>${k>=0?'<em>'+ (k+1)+'</em>':''}</button>`
    }).join('');
    const frame=`<select id="mx-frame" aria-label="选择机体">${units.map((u,j)=>`<option value="${j}" ${j===id?'selected':''}>${esc(app.ui.name(j))}</option>`).join('')}</select>`;
    app.ui.main.innerHTML=`<div class="mx-shade"></div><section class="mx-bench">
@@ -260,14 +275,18 @@ export class Loadout{
        <span>剩余 <b>${capacity-pts}</b></span>
      </div>
      <div class="mx-sockets">${slots}</div>
-     <div class="mx-row"><strong>武装库 <small>${inventory.length}</small></strong><span>装入 ${current+1} 号槽</span>
-       ${btn('preset:0','一键推荐','mx-auto','推荐 · '+this.presets[0][0])}
-       <select id="mx-preset" aria-label="战术套装"><option value="">战术套装</option>${this.presets.map(([name,c],i)=>`<option value="${i}">${name}　${used(c)} 点</option>`).join('')}</select>
+     <div class="mx-row">
+       <div class="mx-filter" role="group" aria-label="按操作方式筛选">
+         <button data-act="mx:filter:free" aria-pressed="${handsOff}">免按键 <b>${free.length}</b></button>
+         <button data-act="mx:filter:manual" aria-pressed="${!handsOff}">主动 <b>${manual.length}</b></button>
+       </div>
+       ${btn('preset:'+pick,'一键推荐','mx-auto','推荐 · '+this.presets[pick][0])}
+       <select id="mx-preset" aria-label="战术套装"><option value="">战术套装</option>${this.presets.map(([name,c],i)=>`<option value="${i}">${handsFree.includes(this.presets[i])?'免按键 · ':''}${name}　${used(c)} 点</option>`).join('')}</select>
        ${btn('clear','清空','','卸下全部武装')}</div>
      <div class="mx-grid">${cards}</div>
      <div class="mx-code"><span>配装码</span><input type="text" id="mx-code" value="${shareCode(code)}" aria-label="配装码" maxlength="16" spellcheck="false" autocomplete="off">
      ${btn('copy','复制')}${btn('import','载入')}<small>${this.dirty?'草稿未保存':code===this.code(id)?'已装备':'未启用'} · ${n} / 3</small></div>
-     <div id="mx-notice" role="status">${this.carried[id]?'已带入本次方案，保存后写入这台设备。':combo(code)||'点选槽位再选武装。原有招式保留，自动装置无需按键。'}</div>
+     <div id="mx-notice" role="status">${this.carried[id]?'已带入本次方案，保存后写入这台设备。':combo(code)||'点选槽位再选武装。被动常驻，自动武装按条件触发。'}</div>
    </section><div class="mx-tools">
      ${btn('inspect',icon('cube')+(this.inspect?'查看整机':'查看武器'),this.inspect?'on':'')}
      ${btn('rear',icon('rotate')+'转身')+btn('reset','复位')+btn('cancel','返回 <kbd>Esc</kbd>','','放弃草稿并返回')}

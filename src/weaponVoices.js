@@ -6,7 +6,9 @@ export const modulesFX={
  A:['breach','ratchet'],B:['jet','scatter'],C:['gauss','rip'],D:['splice','arc'],
  E:['lockup','punch'],F:['sink','core'],G:['discharge','rail'],H:['shieldPop','blast'],
  I:['fin','shimmer'],J:['trace','whip'],K:['shards','wash'],L:['servo','pips'],
- M:['tear','photon'],N:['turbine','charge'],O:['plate','debris']
+ M:['tear','photon'],N:['turbine','charge'],O:['plate','debris'],
+ U:['photon','shutter'],V:['shards','jet'],W:['charge','wash'],
+ X:['arc','lockup'],Y:['pips','shimmer'],Z:['round','breach']
 };
 export const beams={
  longRifle:['ion','shimmer'],dragoon:['photon','pips'],xiphias:['gauss','plate'],calidus:['burn','press'],

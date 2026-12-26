@@ -21,7 +21,8 @@ function go(sim,sec,cmd={},enemy={}){
 }
 const wall=(z=14,hp=0)=>({x:0,z,w:14,d:3,h:17,left:-7,right:7,near:z-1.5,far:z+1.5,alive:true,hp,breakable:hp>0});
 test('MX budget, sharing, invalid inputs and all factory presets',()=>{
- assert.equal(inventory.length,15);assert.equal(inventory.filter(m=>m.auto).length,3);
+ assert.equal(inventory.length,26);assert.equal(inventory.filter(m=>m.auto).length,14);
+ assert.equal(inventory.filter(m=>m.passive).length,5);
  assert.equal(recommendations.length,units.length);
  for(const [,kit] of [...recommendations,...builds]){
   assert.equal(kitIssue(kit),'',kit);assert.ok(used(kit)<=capacity);
@@ -193,7 +194,7 @@ test('wave-local rack state and control transfer do not fit enemies',()=>{
  const inv=new Invasion({mode:4,slot:3,ally:0,kits:['CFN']},31);
  inv.player.dead=true;inv.player.hp=0;inv.checkResult(dt);assert.equal(inv.player.rack.code,'CFN')
 });
-test('every pilot can use all fifteen pieces and the CPU can operate different builds',()=>{
+test('every pilot can use every module and the CPU can operate different builds',()=>{
  for(const id of units.keys())for(const {id:mod,auto} of inventory){
    const {sim,a,m}=duel(mod+'00',stock,28,id);go(sim,.01,fire);assert.equal(m.cd>0,!auto,mod);go(sim,2.6);
    assert.ok(a.p.toArray().every(Number.isFinite));equip(a,'000');assert.equal(a.rack,undefined)
@@ -240,4 +241,102 @@ test('a quick roll across slots works even when both buttons arrive in a single 
  assert.ok(a.weaponDamage[modules.E.name]&&a.weaponDamage[modules.A.name]);
  const q=duel('CF0');go(q.sim,1,{aux1:true,aux2:true});
  assert.equal(q.a.rack.cells[1].cd,0)
+});
+
+test('P/Q accelerate recovery and complete one reload across all chassis',()=>{
+ for(const id of units.keys()){
+  const {a,sim}=duel('PQ0',stock,28,id);
+  a.sprint=0;a.reload=1;a.mag=0;
+  go(sim,.6,{aux1:true,aux2:true});
+  assert.ok(Math.abs(a.sprint-.26)<.0001&&Math.abs(a.reload-.19)<.0001);
+  go(sim,.16);assert.equal(a.mag,a.st.mag);assert.equal(a.reload,0);
+  assert.equal(a.rack.lock,0);assert.equal(a.rack.cells[0].cd,0)
+ }
+});
+test('R/S/T only scale the intended weapons, including the 40 m boundary',()=>{
+ const damage=(first,second,kind,range,guard=false)=>{
+   const {a,b,sim}=duel(first,second,range);
+   if(guard){b.guard=true;b.guardTime=.4}
+   sim.damage(a,b,500,kind,centerOf(b));return b.received
+ };
+ for(const [first,second,kind,range,factor,guard] of [
+   ['R00',stock,'slash',8,1.10],['R00',stock,'thrust',8,1.10],
+   ['R00',stock,'slash',8,1,true],['R00',stock,'bolt',8,1],
+   [stock,'S00','bolt',30,.90],[stock,'S00','thrust',8,1],
+   ['T00',stock,'bolt',39.9,1],['T00',stock,'bolt',40,1.14],
+   ['T00',stock,'auxC',60,1],['T00','S00','ult',45,1]
+ ])assert.ok(Math.abs(damage(first,second,kind,range,guard)-factor*damage(stock,stock,kind,range,guard))<=1,kind+range)
+});
+test('U follows the actual victim once per volley without changing lock or combo',()=>{
+ const {a,b,sim,m}=duel('QTU','U00',45);
+ const other=sim.spawn(0,1,12,24,true);a.target=other;
+ for(let i=0;i<3;i++)sim.damage(a,b,70,'bolt',centerOf(b));
+ const count=b.string?.count;
+ go(sim,.45);assert.ok(a.weaponDamage[modules.U.name]>0);
+ assert.equal(a.target,other);assert.equal(other.received,0);
+ assert.equal(b.string?.count,count);assert.equal(b.dealt,0);
+ assert.equal(a.rack.lock,0);assert.equal(m.cd,0);
+ assert.equal(sim.drain().filter(e=>e.type==='aux'&&e.id==='U').length,1);
+ const q=duel('U00');
+ for(const kind of ['auxC','ult'])q.sim.damage(q.a,q.b,90,kind,centerOf(q.b));
+ assert.equal(q.m.phase,'');
+ q.sim.damage(q.a,q.b,90,'charged',centerOf(q.b));
+ assert.equal(q.m.phase,'assist');q.sim.cover=[wall()];go(q.sim,.4);
+ assert.equal(q.m.cd,0);assert.ok(!q.a.weaponDamage[modules.U.name])
+});
+test('V intercepts hostile projectiles only and does not fire on distant traffic',()=>{
+ const {a,b,sim,m}=duel('V00');
+ const add=(owner,z)=>sim.shots.push({a:owner,b:owner===a?b:a,type:'bolt',age:0,p:V(0,4,z),v:V(),dmg:40,life:4,radius:.1});
+ add(a,9);add(b,16);go(sim,.04);assert.equal(m.cd,0);
+ add(b,10);go(sim,.04);assert.equal(m.phase,'chaff');assert.equal(sim.shots.length,2);
+ add(b,8);go(sim,.05);assert.equal(sim.shots.length,2);assert.equal(sim.shots[0].a,a);
+ go(sim,1.24);add(b,9);go(sim,.03);assert.equal(sim.shots.length,3);
+ assert.equal(m.phase,'');assert.ok(m.cd>0)
+});
+test('W is automatic and can coexist with a manual cast on another socket',()=>{
+ const {a,sim,m}=duel('WD0');a.hot=.8;a.energy=a.st.boost*.25;a.regenWait=1;a.sprint=.1;
+ const start=a.energy;go(sim,.05,{aux2:true});
+ assert.equal(a.energy,start+30);assert.equal(a.hot,0);assert.ok(a.sprint>=.4);
+ assert.ok(m.cd>0&&a.rack.cells[1].cd>0);
+ a.energy=10;go(sim,.1);assert.equal(a.energy,10)
+});
+test('X retaliates against melee once, without a stun loop, even with both sides equipped',()=>{
+ const {a,b,sim}=duel('MRX','MRX',7);
+ sim.damage(b,a,90,'slash',centerOf(a));go(sim,.45);
+ assert.ok(a.weaponDamage[modules.X.name]>0);assert.ok(b.weaponDamage[modules.M.name]>0);
+ assert.equal(b.stun,0);assert.equal(b.heat,0);assert.equal(b.weaponDamage[modules.X.name],undefined);
+ const q=duel('X00',stock,8);q.a.guard=true;q.a.guardTime=.5;
+ q.sim.damage(q.b,q.a,110,'slash',centerOf(q.a));q.a.guard=false;
+ q.sim.damage(q.b,q.a,110,'bolt',centerOf(q.a));assert.equal(q.m.phase,'')
+});
+test('Y waits four undamaged seconds, resets on hit, then respects cooldown',()=>{
+ const {a,b,sim,m}=duel('Y00');
+ a.hp=Math.floor(.55*a.max);go(sim,3.7);sim.damage(b,a,65,'bolt',centerOf(a));
+ const hp=a.hp;go(sim,3.9);assert.equal(a.hp,hp);
+ go(sim,.35);assert.equal(a.hp,hp+220);assert.ok(m.cd>0);
+ go(sim,5);assert.equal(a.hp,hp+220)
+});
+test('Z covers the blind spot without aiming through walls or shooting allies',()=>{
+ const {a,b,sim,m}=duel('Z00',stock,32);
+ sim.spawn(0,0,6,0,true);
+ const c=sim.spawn(1,1,0,-12,true);
+ sim.cover=[wall(-6)];go(sim,.4);assert.equal(m.cd,0);
+ sim.cover=[];go(sim,.45);assert.ok(c.received>0&&m.cd>0);
+ assert.equal(a.target,b);assert.equal(b.received,0);assert.equal(c.stun,0)
+});
+test('room synchronizes automatic fire and its cooldown without any aux input',()=>{
+ const rooms=new Rooms(),kit='VYZ';
+ const {code}=rooms.change('a','create',{capacity:2,map:1,unit:3,kit}).room;
+ rooms.change('b','join',{unit:3,code,kit:'QTU'});
+ for(const name of ['a','b'])rooms.change(name,'ready',{code,ready:true});
+ rooms.change('a','start',{code});const {sim}=rooms.rooms.get(code);sim.cd=0;sim.cover=[];
+ sim.actors[0].p.set(0,0,0);sim.actors[1].p.set(0,0,10);
+ for(let i=0;i<35;i++)rooms.step();
+ const data=JSON.parse(JSON.stringify(rooms.sync('b',{code,after:0})));
+ const client=new Battle({online:true,slot:3,enemy:3,map:1});
+ applyFrame(client,data,2,true);
+ assert.equal(client.actors[0].rack.code,kit);
+ assert.ok(client.actors[0].rack.cells[2].cd>0);
+ assert.equal(client.actors[1].rack.code,'QTU');assert.ok(client.actors[1].received>0);
+ assert.ok(data.events.some(e=>e.type==='aux'&&e.id==='Z'))
 });

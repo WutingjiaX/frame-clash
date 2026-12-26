@@ -82,7 +82,7 @@ function flash(fx,e,port,pods,sim,m){
       sparkLine(fx,from,edge,c);fx.glow(edge,.85,c,.85)
    }
    fx.ring(from,1.77,c,.17,radial);fx.shine(port,c,102,18)
- }else if(id==='D'){
+ }else if(id==='D'||id==='X'){
    const path=e.pos?[from,to]:pods.path(m.i,from,to,sim.cover[e.wall],e.sight);
    for(let j=1;j<path.length;j++)sparkLine(fx,path[j-1],path[j],c,!e.pos);
    if(path.length===1)fx.hit(to,c,.64)
@@ -160,6 +160,7 @@ function field(fx,sim,a,m,t,port,pods){
  const u=m.left;
  if(m.flare)fx.glow(port,3.4*sat(m.flare*6),c,1.14);
  switch(m.phase){
+ case 'assist':fx.glow(port,1.8,c,1);break;
  case 'wind':{
    const heat=sat(1-u/d.wind);
    fx.glow(port,.98+heat*3.41,c,1.2);
@@ -287,7 +288,7 @@ export function drawModules(fx,rec,sim,a,t,dt){
  const events=fx.mxEvents.filter(e=>e.a===a);
  for(const e of events){
    const p=pods.items[e.slot];
-   if(p&&e.to&&!e.pos&&['fire','drop'].includes(e.stage)&&'ACDF'.includes(e.id)){
+   if(p&&e.to&&!e.pos&&['fire','drop'].includes(e.stage)&&'ACDFUXZ'.includes(e.id)){
      p.focus.copy(e.sight||e.to);p.heat=.142
    }
  }

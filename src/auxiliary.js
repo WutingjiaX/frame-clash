@@ -144,7 +144,7 @@ function jumpIssue(sim,a,m){
 }
 function use(sim,a,m){
  const d=modules[m.id],b=a.target;
- if(d.auto)return hint(sim,a,d.name+' · 自动触发');
+ if(d.auto)return hint(sim,a,d.name+(d.passive?' · 常驻生效':' · 自动触发'));
  if(cinematic(a)||a.fall||a.launch||a.stun&&m.id!=='H')return hint(sim,a,'当前动作中无法展开');
  if(a.rack.lock>0){
    // Accept short rolls between different keys, including a caller whose
@@ -213,13 +213,74 @@ function repair(sim,a,m){
    b.hp=Math.min(b.max,b.hp+60);signal(sim,a,m,'heal',centerOf(b))
  }
 }
+// These cameras have their own targets. Never replace the pilot's lock or
+// occupy the shared manual cast lock. Check the firing line again at release.
+function inSight(sim,a,b,m){
+ return alive(b)&&b.team!==a.team&&!b.down&&!b.inv&&!b.field&&!charging(b)&&b.fall<=.06&&
+    b.p.distanceToSquared(a.p)<=modules[m.id].range**2&&clear(sim,feedPoint(sim,a,m.i),centerOf(b))
+}
+function track(sim,a,m,b){
+ if(!m||m.cd||m.phase||!alive(a)||a.down||!inSight(sim,a,b,m))return;
+ phase(m,'assist',m.id==='X'?.065:.14);
+ m.target=b;m.aim=centerOf(b)
+}
+function automatic(sim,a,m,dt){
+ if(m.id==='Y')m.n=Math.min(4,m.n+dt);
+ if(m.cd||a.down||!alive(a))return;
+ switch(m.id){
+ case 'V':{
+   if(!sim.shots.length)return;
+   const p=centerOf(a);
+   if(sim.shots.some(s=>s.a.team!==a.team&&s.p.distanceToSquared(p)<=144&&clear(sim,p,s.p))){
+     phase(m,'chaff',1.2);ready(sim,a,m);intercept(sim,a,m,12)
+   }
+   break
+ }
+ case 'W':
+   if(a.energy<=a.st.boost*.25){
+     a.energy=Math.min(a.st.boost,a.energy+30);a.sprint=Math.min(1,a.sprint+.3);a.hot=0;
+     ready(sim,a,m)
+   }
+   break;
+ case 'Y':
+   if(a.hp<=.6*a.max&&m.n>=4){
+     m.n=0;m.cd=cycleTime(a,modules.Y.cd);a.hp=Math.min(a.max,a.hp+220);
+     signal(sim,a,m,'heal',centerOf(a))
+   }
+   break;
+ case 'Z':{
+   // Scan at 10 Hz, including behind the pilot, without allocating a target list.
+   if((m.n-=dt)>0)return;
+   m.n=.1;
+   let pick=null,r=modules.Z.range**2;
+   for(const b of sim.actors){
+     const dist=a.p.distanceToSquared(b.p);
+     if(dist<=r&&inSight(sim,a,b,m)){pick=b;r=dist}
+   }
+   if(pick)track(sim,a,m,pick)
+ }
+ }
+}
 function advance(sim,a,m,dt){
  m.cd=Math.max(0,m.cd-dt*(sim.training&&a.isPlayer?3:1));
  m.flare=Math.max(0,m.flare-dt);
- if(!m.phase)return;
+ if(!m.phase){
+   if('VWYZ'.includes(m.id))automatic(sim,a,m,dt);
+   return
+ }
  m.left=Math.max(0,m.left-dt);
  const b=m.target;
  switch(m.phase){
+ case 'assist':{
+   if(a.down||!inSight(sim,a,b,m))return phase(m);
+   m.aim.copy(centerOf(b));
+   if(m.left)return;
+   const to=m.aim,from=feedPoint(sim,a,m.i);
+   phase(m);m.cd=cycleTime(a,modules[m.id].cd);
+   signal(sim,a,m,'fire',to);
+   sim.damage(a,b,m.id==='X'?195:m.id==='Z'?175:160,'aux'+m.id,to,false,to.clone().sub(from));
+   return
+ }
  case 'wind':
    if(alive(b)&&!(m.id==='C'&&m.left<=.36)&&facing(a,b)<1.52)m.aim=centerOf(b);
    if(!m.left)fire(sim,a,m);
@@ -294,7 +355,7 @@ export function tickRack(sim,a,cmd,dt){
  for(const m of r.cells)if(m&&cmd['aux'+(m.i+1)])use(sim,a,m)
 }
 
-const direct=new Set(['bolt','charged','pellet','vulcan','gatling','shieldBeam','drone','node','rail','unibeam','facts','pink','gold','blue','wheel','missile','auxA','auxB','auxC','auxD']);
+const direct=new Set(['bolt','charged','pellet','vulcan','gatling','shieldBeam','drone','node','rail','unibeam','facts','pink','gold','blue','wheel','missile','auxA','auxB','auxC','auxD','auxU','auxZ']);
 export function reflect(sim,b,a,kind,value){
  const m=mount(b,'I');
  if(m?.phase!=='mirror'||!direct.has(kind)||a===b||a.team===b.team)return false;
@@ -312,8 +373,11 @@ export function recycle(sim,a){
  a.energy=Math.min(a.st.boost,a.energy+18);a.sprint=Math.min(1,a.sprint+.35);
  a.dashCD=Math.max(0,a.dashCD-.17)
 }
-export function afterHit(sim,a,b,amount,melee,guard,contact){
+export function afterHit(sim,a,b,amount,melee,guard,contact,ordinary,stockShot){
+ if(a.rack&&stockShot&&!guard)track(sim,a,mount(a,'U'),b);
  if(b.rack){
+   if(ordinary&&melee&&!guard)track(sim,b,mount(b,'X'),a);
+   const medic=mount(b,'Y');if(medic)medic.n=0;
    const l=mount(b,'L');
    if(l&&(l.phase==='repair'||l.phase==='wind')){
      phase(l);hint(sim,b,'共生修复 · 受到伤害，中断')
@@ -336,4 +400,4 @@ export function afterHit(sim,a,b,amount,melee,guard,contact){
  }
 }
 export function shellActive(b){return mount(b,'O')?.phase==='shell'}
-export const statusText={tow:'牵引',swarm:'齐射',mine:'设防',well:'聚敌',sky:'轰击',mirror:'反射',mark:'再按回跃',chaff:'拦截',repair:'修复',shell:'减伤',wind:'展开'};
+export const statusText={assist:'瞄准',tow:'牵引',swarm:'齐射',mine:'设防',well:'聚敌',sky:'轰击',mirror:'反射',mark:'再按回跃',chaff:'拦截',repair:'修复',shell:'减伤',wind:'展开'};

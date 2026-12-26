@@ -412,7 +412,7 @@ export class Mounted{
       const [x,y,z,low,back]=this.profile;
       const hover=t*2.36+i*1.94;
       const inspecting=i===preview,show=inspecting?(.5-.5*Math.cos(t*2.8)):0;
-      const burn=m?.flare>0,live=m?.phase==='wind'||m?.phase==='swarm'||m?.phase==='tow';
+      const burn=m?.flare>0,live=m?.phase==='assist'||m?.phase==='wind'||m?.phase==='swarm'||m?.phase==='tow';
       if(m?.aim&&!p.heat)p.focus.copy(m.aim);
       if(m?.phase==='tow'&&m.target)p.focus.copy(m.target.p).y+=4;
       if(p.heat>0)p.heat=Math.max(0,p.heat-dt);
@@ -429,7 +429,7 @@ export class Mounted{
          if(!obstacle(a,sim,ext.copy(p.relative).translate(option).applyMatrix4(root.matrixWorld)))p.last.copy(option)
       }
       p.previous.copy(p.last);
-      const aim=fire&&'ABCDF'.includes(p.id)&&(p.heat>0||m?.aim||m?.phase==='tow');
+      const aim=fire&&'ABCDFUXZ'.includes(p.id)&&(p.heat>0||m?.aim||m?.phase==='tow');
       const pos=p.link.position;
       const driveTarget=aim?(burn||p.heat>0||m.phase!=='wind'?1:sat(charge*1.8)):inspecting?show*.74:0;
       p.drive=damp(p.drive,driveTarget,aim?42:9,dt);
@@ -478,7 +478,10 @@ export class Mounted{
         const needLane=burn||charge>.58||m?.phase==='swarm'||p.heat>0;
         if(needLane&&obstructed(body,pos,localTarget)){
            const d=V().subVectors(localTarget,pos).normalize(),lane=pos.clone();
-           let nearest=4.9;
+           // A straight penetrator cannot bend around the far shoulder.
+           // Use the remaining mounting travel only when a short offset fails.
+           const straight=p.id==='C';
+           let nearest=straight?6.41**2:4.9;
            for(const offset of contactPoints){
               if(offset.lengthSq()>=nearest)break;
               option.addVectors(lane,offset);
@@ -486,7 +489,7 @@ export class Mounted{
               nearest=offset.lengthSq();pos.copy(option)
            }
            for(const axis of [UP,front,V(s||1,0,0),V(-(s||1),0,0),d]){
-              for(let j=1;j<=7;j++){
+              for(let j=1;j<=(straight?20:7);j++){
                  option.copy(lane).addScaledVector(axis,.32*j);
                  if(option.distanceToSquared(lane)>=nearest)break;
                  probe.copy(p.relative).translate(option);

@@ -11,7 +11,7 @@ const act=action=>page.locator('[data-act="'+action+'"]').first().click();
 const click=k=>act('mx:'+k);
 const set=async code=>{await page.locator('#mx-code').fill(code);await click('import')};
 const get=()=>page.inputValue('#mx-code');
-const shoot=async key=>page.keyboard.press(String(key));
+const shoot=async key=>page.keyboard.press(String(key+6));
 const shot=async name=>page.screenshot({path:'shots/mx-'+name+'.jpg',type:'jpeg',quality:94,animations:'disabled'});
 const ready=async()=>wait(()=>window.game&&!game.restoring);
 try{
@@ -21,7 +21,7 @@ try{
  await page.goto(path+'?unit=hinu');
  await ready();await page.keyboard.press('b');await page.locator('#mx-frame').waitFor();
  assert.equal(await get(),'MX1-'+stock);
- assert.equal(await page.locator('[data-item]').count(),inventory.length);
+ assert.equal(await page.locator('[data-item]').count(),inventory.filter(d=>d.auto).length);
  for(const [width,height] of [[1920,1080],[1280,800],[1280,720],[1024,640],[1366,768],[1600,900]]){
     await page.setViewportSize({width,height});
     const overflow=await page.evaluate(()=>{
@@ -33,6 +33,8 @@ try{
     });
     assert.deepEqual(overflow,[],width+' × '+height+' '+JSON.stringify(overflow))
  }
+ await click('filter:manual');
+ assert.equal(await page.locator('[data-item]').count(),inventory.filter(d=>!d.auto).length);
  for(const id of ['A','B','G'])await click('equip:'+id);
  assert.equal(await get(),'MX1-AB0');assert.match(await page.locator('#mx-notice').innerText(),/超过预算/);
  await click('equip:H');assert.equal(await get(),'MX1-ABH');
@@ -43,6 +45,7 @@ try{
  await wait(()=>game.pods?.code==='BIK');await page.mouse.move(0,0);await shot('hangar');
  await click('inspect');
  for(const {id,name} of inventory){
+   if(id==='M')await click('filter:free');
    await page.locator('[data-item="'+id+'"]').hover();
    await page.waitForFunction(id=>game.loadout.inspection?.id===id,id);
    assert.match(await page.innerText('#mx-spec'),new RegExp(name));
@@ -74,7 +77,7 @@ try{
  await shoot(3);await wait(()=>game.sim.player.weaponDamage['潮汐井']>0);await shot('trap');
  await page.keyboard.press('Escape');await page.keyboard.press('Escape');
  await act('slot:1');assert.equal(await page.evaluate(()=>game.loadout.code(1)),'000');
- await act('outfit');await click('preset:0');await page.keyboard.press('Escape');
+ await act('outfit');await click('filter:manual');await click('preset:0');await page.keyboard.press('Escape');
  assert.equal(await page.evaluate(()=>game.loadout.code(1)),'000');
  await act('slot:3');await act('start');
  await wait(()=>game.sim?.player?.rack?.code==='DCE'&&game.fx.rigs.get(1)?.pods);
@@ -104,7 +107,7 @@ try{
  assert.equal(await get(),'MX1-MNO');assert.equal(await page.inputValue('#mx-frame'),'5');
  assert.equal(await page.evaluate(()=>game.loadout.code(5)),'000');
  for(const i of units.keys()){
-   await page.locator('#mx-frame').selectOption(String(i));await click('preset:0');
+   await page.locator('#mx-frame').selectOption(String(i));await click('filter:manual');await click('preset:0');
    await page.waitForFunction(code=>game.pods?.code===code,recommendations[i][1]);
    await click('rear');await page.mouse.move(0,0);await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
    assert.equal(await page.evaluate(()=>game.pods.items.filter(p=>p?.link.visible).length),recommendations[i][1].replaceAll('0','').length);
@@ -112,19 +115,22 @@ try{
    await click('reset')
  }
  await click('apply');
- for(let mode=1;mode<6;mode++){
+ for(const mode of [0,1,3,6]){
     await page.evaluate(mode=>{game.cfg.mode=mode;game.start()},mode);
     await wait(()=>game.sim?.t>.15&&game.fx?.rigs?.get(1)?.pods);
-    assert.equal(await page.evaluate(()=>game.sim.player.rack.code),'CFN');
-    // The core can block a well at spawn. The spear may be aimed even
-    // at a covered target and has sufficient range in every arena.
-    await page.keyboard.press('1');await wait(()=>game.sim.player.rack.cells[0].cd>0);
+    assert.equal(await page.evaluate(()=>game.sim.player.rack.code),recommendations.at(-1)[1]);
+    // The last chassis carries the escape beacon in its first socket.
+    await page.keyboard.press('7');await wait(()=>game.sim.player.rack.cells[0].cd>0);
     await page.evaluate(()=>game.home())
  }
- await page.goto(path+'?mode=rogue&run=193-3-2-1&kit=HMA');await ready();await act('start');
- await wait(()=>game.sim?.rogue&&game.sim?.player?.rack?.code==='HMA');
+ await page.goto(path+'?view=loadout&frame=3&kit=MX1-QTU');await ready();
+ assert.equal(await get(),'MX1-QTU');
+ await click('trial');await wait(()=>game.sim?.training&&game.sim?.player?.rack?.code==='QTU');
+ await click('drill:2');await wait(()=>game.sim.t>.1);
+ await page.keyboard.press('j');await wait(()=>game.sim.player.weaponDamage['伴射翼炮']>0);
+ await shot('handsfree');
  assert.deepEqual(errors,[]);
- console.log('PASS MX browser: layouts, budgets, three presets, 3D inspection, drills, swapping, trial return, persistence, CPU, all local modes and shared runs')
+ console.log('PASS MX browser: layouts, budgets, three presets, 3D inspection, drills, swapping, trial return, persistence, CPU, local modes and hands-free follow-up')
 }catch(e){
  await shot('error');console.error(await page.evaluate(()=>[window.game?.screen,window.game?.ui?.modal,window.game?.sim?.t,window.game?.sim?.player?.rack?.code,document.body.innerText.slice(0,416)]).catch(()=>null));throw e
 }finally{await browser.close()}

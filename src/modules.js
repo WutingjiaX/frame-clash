@@ -1,3 +1,4 @@
+import {SI} from './common.js';
 // Wire format is three ordered sockets, one ASCII letter per item. 0 is empty.
 // Keep costs here: the hangar, the simulation and the room host use one ledger.
 export const capacity=10, stock='000', socketCount=3;
@@ -17,14 +18,27 @@ const list=[
  ['L','共生修复',4,16,0x64efa0,.27,0,'修复','每 0.5 秒为自己和 36 米内耐久比例最低的友军各修复 60，最多五次。承受伤害时中断。'],
  ['M','刃脉电容',2,5,0xff85c0,0,0,'追击','近战命中未格挡的敌人时自动补一次电击。无需按键，不会触发新的硬直连锁。'],
  ['N','余热回收',1,5,0xb3ec69,0,0,'续航','精准闪避或精准格挡后，额外恢复 18 推进和 35% 冲刺条，缩短下一次冲刺的等待。'],
- ['O','应急脱壳',3,24,0x55f2db,0,0,'自救','耐久首次跌至 35% 以下时自动抛出装甲，抵御后续部分伤害 2 秒并清空失衡积累。回到阈值以上后可再次触发。']
+ ['O','应急脱壳',3,24,0x55f2db,0,0,'自救','耐久首次跌至 35% 以下时自动抛出装甲，抵御后续部分伤害 2 秒并清空失衡积累。回到阈值以上后可再次触发。'],
+ ['P','惯性飞轮',2,0,0x56dbff,0,0,'机动','松开冲刺后，冲刺条恢复速度提高 30%。'],
+ ['Q','快换弹仓',2,0,0xffbd5b,0,0,'装填','主武器弹匣装填速度提高 35%，手动换弹和打空后换弹都生效。'],
+ ['R','刃口校准',3,0,0xff7468,0,0,'格斗','普通近战和突刺命中未格挡的敌人时，伤害提高 10%。'],
+ ['S','层叠装甲',4,0,0x83c4ff,0,0,'减伤','受到的远程伤害降低 10%，对必杀无效。'],
+ ['T','远距火控',3,0,0xf9d577,0,0,'狙击','距离至少 40 米时，机体原装远程武器伤害提高 14%，不含必杀。'],
+ ['U','伴射翼炮',4,6,0x56ceff,0,92,'追击','原装远程武器命中未格挡的敌人后，翼炮锁定同一目标补射一次。必杀和工坊武器不触发。'],
+ ['V','近防哨兵',3,10,0xffb273,0,0,'拦截','敌方弹体进入 12 米时自动展开，连续拦截 1.2 秒。不能拦截光束直射。'],
+ ['W','备用推进',3,13,0x61f3d1,0,0,'续航','推进能量降至 25% 时，立即补充 30 推进和 30% 冲刺条，并解除过热。'],
+ ['X','反击电网',3,8,0xe895ff,0,18,'反制','被普通近战直接击中后，向攻击者放电。格挡、必杀和远程伤害不会触发。'],
+ ['Y','急救工蜂',4,15,0x6cf594,0,0,'修复','耐久不高于 60% 且连续 4 秒未受伤时，自动修复自身 220 耐久。'],
+ ['Z','警戒机炮',3,7,0xff797b,0,14,'警戒','自动瞄准附近最近的敌人开火，能防身后偷袭。无需切换锁定，无法穿透掩体。']
 ];
 export const modules=Object.fromEntries(list.map(([id,name,cost,cd,color,wind,range,role,tip])=>
-  [id,Object.freeze({id,name,cost,cd,color,wind,range,role,tip,auto:!wind,css:'#'+color.toString(16).padStart(6,'0')})]));
+  [id,Object.freeze({id,name,cost,cd,color,wind,range,role,tip,auto:!wind,passive:!wind&&!cd,css:'#'+color.toString(16).padStart(6,'0')})]));
 export const inventory=Object.values(modules);
+// Automatic follow-ups deal damage without consuming a weapon link or staggering.
+export const assistHit=kind=>kind.startsWith('aux')&&modules[kind.slice(3)]?.auto;
 export function used(code){let n=0;for(const id of code)n+=modules[id]?.cost||0;return n}
 export function kitIssue(code){
- if(typeof code!=='string'||code.length!==socketCount||!/^[0A-O]{3}$/.test(code))return '请输入三位配装码，空槽用 0';
+ if(typeof code!=='string'||code.length!==socketCount||!/^[0A-Z]{3}$/.test(code))return '请输入三位配装码，空槽用 0';
  const items=code.replaceAll('0','');
  if(new Set(items).size!==items.length)return '同一件武装只能安装一次';
  const excess=used(code)-capacity;
@@ -46,10 +60,18 @@ export const recommendations=[
 ];
 recommendations.push(['光翼突围','BIK','蜂巢多线牵制，棱盾守住正面，箔云掩护脱身']);
 recommendations.push(['破阵突入','JAM','标记目标，飞锚拉近，双刀追击后撤离']);
+export const handsFree=[
+ ['远程伴射','QTU','快速换弹，40 米外增伤，命中后翼炮补射'],
+ ['近身反击','MRX','近战增伤，砍中追电，被砍反击'],
+ ['自动护航','VYZ','拦截来弹，近敌自动开火，脱战后修复'],
+ ['长途奔袭','PSW','加速回冲刺条，减少远程伤害，低能量时补充推进']
+];
+export const automaticKit=id=>handsFree[id===SI||id===2?1:id===1||id===5?2:id===4?3:0];
 export const builds=[
  ['爆破钓手','EAF','先布雷再用飞锚拉入雷区，潮汐井限制走位'],
  ['零操作','MNO','挥刀带电，精防回能，低耐久自动脱壳'],
  ['纵深打击','GB0','轨道轰击逼出冲刺，随后放出追踪弹'],
  ['闪击脱离','JCM','留下信标，重矛封路，近战补刀后回跃'],
- ['全域救援','LHO','替友军修复，排斥近敌，残血自动减伤']
+ ['全域救援','LHO','替友军修复，排斥近敌，残血自动减伤'],
+ ...handsFree
 ];

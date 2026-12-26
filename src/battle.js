@@ -11,7 +11,7 @@ import {sweepCover,resolvePair} from './collision.js';
 import {initMotion,beginStep,lastPosition,massProperties,steer,drive,vertical,torqueAt,loadLanding,resolveMotion} from './dynamics.js';
 import {restore,broken as failed,cycleSight,focusPoint,impactWear,tracking,aimError,propulsion,SHIELD,LEGS,MOUNT} from './wear.js';
 import {impulseCuts,slashTiming,contactPhase,impactPause,repeatMelee,meleeFacing,bladeReach,hitLink,bladeFlinch} from './melee.js';
-import {modules} from './modules.js';
+import {modules,assistHit} from './modules.js';
 import {equip,resetRack,tickRack,afterHit,reflect,recycle,shellActive} from './auxiliary.js';
 import {photon,wheel,stepWheel,startGravity,beginFinisher,rushStep,gravityStep,wellStep,gravityStun} from './gravity.js';
 import {newDesk,feedback,proposals,stamp,updateStamp} from './office.js';
@@ -410,6 +410,7 @@ export class Battle{
    const st=a.st,b=a.target,hp=a.hp,hasTarget=active(b);
    const d=hasTarget?dist(a,b):1e4,dxy=hasTarget?hori(a,b):1e4;
    const prevReload=a.reload,wasAir=a.airborne;
+   if(prevReload&&a.rack?.code.includes('Q'))a.reload-=.35*dt;
    for(const key of timers)a[key]=Math.max(0,a[key]-dt);
    if(stepAwakening(this,a,c.awaken,dt))resonate(a);
    if(a.down)updateDown(this,a,c);
@@ -477,7 +478,7 @@ export class Battle{
       // Keep the last stick direction during a hold, including a neutral retreat.
       if(dir.lengthSq()>.08){a.sprintX=x;a.sprintZ=z}
    }else{
-      a.dashHold=0;a.sprint+=dt/sprintRefill;
+      a.dashHold=0;a.sprint+=dt/sprintRefill*(a.rack?.code.includes('P')?1.3:1);
       if(a.sprint>1-1e-8)a.sprint=1
    }
    if(a.act?.kind==='orbit'){this.orbitStep(a,dt);return}
@@ -1437,6 +1438,11 @@ export class Battle{
     if(!this.watching&&!a.isPlayer&&a.team===1)value*=[.56,.81,1.01][this.cfg.diff];
     if(b.brace>0)value*=.61;
     if(b.st.sword&&!melee&&(b.sprinting||b.dash||b.act?.catch&&b.act.t/b.act.len<.5))value*=.88;
+    const ordinary=!guaranteed&&!ult&&!(melee&&a.act?.over);
+    const stockShot=ordinary&&!melee&&!kind.startsWith('aux');
+    if(ordinary&&!melee&&b.rack?.code.includes('S'))value*=.9;
+    if(ordinary&&melee&&!guard&&a.rack?.code.includes('R'))value*=1.1;
+    if(stockShot&&a.rack?.code.includes('T')&&dist(a,b)>=40)value*=1.14;
     if(b.rack&&!guaranteed&&shellActive(b))value*=.55;
     value*=amplify(a,kind)*(b.id===1&&b.awake?.7:1);
     value*=attackPower(a,kind)*(b.st.aptitude?.armor??1);
@@ -1481,7 +1487,7 @@ export class Battle{
     const bird=a.st?.pt30&&!b.port&&!b.breed;
     const core=bird&&kind==='singularity';
     const overCut=bird&&melee&&a.act?.over&&a.act.target===b;
-    const stagger=solid&&!armored&&(!b.strainGrace||core||overCut||returnCut||limit||melee&&finish&&!b.breed)&&kind!=='auxM';
+    const stagger=solid&&!armored&&(!b.strainGrace||core||overCut||returnCut||limit||melee&&finish&&!b.breed)&&!assistHit(kind);
     if(stagger&&!b.armorBreak){
        const factor=melee ? .67 : light ? .82 : blast ? 1.18 : 1.14;
        const pry=melee&&a.act?.knife&&a.act.step===1?b.st.stability*.5:0;
@@ -1518,7 +1524,7 @@ export class Battle{
        this.emit('kill',{a,b,voice:kind,cleaved:!!(melee&&a.act?.form==='cleave'&&!guard),over:!!a.act?.over,pos:centerOf(b),respawn:b.respawn});
        if(a.isPlayer)this.score+=500;this.fatalTarget=b;return true
     }
-    if(a.rack||b.rack)afterHit(this,a,b,amount,melee,guard,pos);
+    if(a.rack||b.rack)afterHit(this,a,b,amount,melee,guard,pos,ordinary,stockShot);
     if(stagger||(solid&&!armored&&finish&&guaranteed)){
        if(finish||melee||broken||blast||gravityTime){
           b.chain=b.meleeBuf=b.comboWait=0;

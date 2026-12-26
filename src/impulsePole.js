@@ -1,3 +1,4 @@
+import {markSword} from './impulseArms.js';
 import {T,V,PI,group,sat,lerp,smoothstep} from './common.js';
 import {swingProgress} from './swingMotion.js';
 import {rearEdge} from './impulseForm.js';
@@ -23,8 +24,7 @@ function restore(r){
    const p=r.pole;p.locked=p.collar.visible=false;
    for(const [i,b] of r.blades.entries()){
       if(b.base.parent!==b.node)b.node.add(b.base);
-      b.base.position.set(0,.47,.02);b.base.quaternion.identity();
-      b.tip.position.set(0,6.56,0)
+      markSword(b)
    }
 }
 // Local angles measured from the forward axis. The second, fourth and
@@ -180,8 +180,7 @@ export function posePole(r,a,h,dt,hold,relative){
       if(!sidearm||i)b.node.visible=true;
       if(!h?.knife||i){
          if(b.base.parent!==sword)sword.add(b.base);
-         b.base.position.set(0,.47,.02);b.base.quaternion.identity();
-         b.tip.position.set(0,6.56,0)
+         markSword(b)
       }
    }
    plasmaR.visible=plasmaL.visible=out>.65;

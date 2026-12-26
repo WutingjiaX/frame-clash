@@ -57,12 +57,12 @@ try{
                const {swordR,swordL}=r.studio.links;
                const at=(m,y)=>m.localToWorld(new T.Vector3(0,y,0));
                const gap=at(swordR,-.87).distanceTo(at(swordL,-.87));
-               const span=at(swordR,7.03).distanceTo(at(swordL,7.03));
-               if(!(gap<1e-4&&Math.abs(span-15.8)<1e-4))throw Error('Disconnected swords');
+               const span=at(swordR,8.54).distanceTo(at(swordL,8.54));
+               if(!(gap<1e-4&&Math.abs(span-18.82)<1e-4))throw Error('Disconnected swords');
                for(const m of [swordR,swordL])for(let o=m;o;o=o.parent)if(!o.visible)throw Error('Hidden blade');
                locked++;
                if(h?.form==='cleave'){
-                  const tip=at(swordR,7.03).y-a.p.y;
+                  const tip=at(swordR,8.54).y-a.p.y;
                   if(!h.connected)high=Math.max(high,tip);
                   else low=Math.min(low,tip)
                }

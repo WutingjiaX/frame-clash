@@ -22,7 +22,18 @@ styles={
     'L':('snow','patina','lens',.83),
     'M':('plum','lacquer','orchid',1.59),
     'N':('blueiron','honey','lens',.96),
-    'O':('jade','haze','viridian',.77)
+    'O':('jade','haze','viridian',.77),
+    'P':('royal','ice','diode',.88),
+    'Q':('olive','cargo','sun',.92),
+    'R':('carbon','poppy','alert',1.46),
+    'S':('snow','blueiron','cold',.84),
+    'T':('navy','honey','lens',1.24),
+    'U':('porcelain','cobalt','beacon',1.57),
+    'V':('blueiron','cargo','sun',1.12),
+    'W':('jade','ice','viridian',1.08),
+    'X':('plum','lilac','orchid',.97),
+    'Y':('snow','patina','viridian',.91),
+    'Z':('tar','poppy','alert',1.29)
 }
 
 def chassis(u,paint,trim,light):
@@ -75,7 +86,77 @@ def cartridge(u,paint,trim,light,mz):
     p=Kit()
     p.cyl(0,0,.062,.25,.651,F,'z',16)
     p.cyl(0,0,.323,.241,.133,light,'z',16)
-    if u=='A': # cable drum and three folding barbs
+    if u in 'PX': # flywheel impeller / forward arc cage
+        p.cyl(0,0,.48,.261,.4,M,'z',16)
+        p.cyl(0,0,.67,.194,.27,light,'z',12)
+        for j in range(2):
+            p.annulus(0,0,.428+j*.26,.472,.37,.134,paint,24,'z')
+            p.annulus(0,0,.498+j*.26,.443,.399,.027,trim,24,'z')
+        for j in range(8 if u=='P' else 4):
+            with p.at(r=(0,0,j*tau/(8 if u=='P' else 4))):
+                p.box(0,.407,.556,.116,.099,.285,K,.02)
+                if u=='P':
+                    p.box(.052,.277,.771,.098,.27,.072,trim,.01,0,(0,0,-.42))
+                else:
+                    p.box(0,.416,.82,.144,.133,.28,trim,.022)
+                    p.box(0,.416,.956,.084,.08,.058,light,.008)
+        p.cyl(0,0,.821,.133,.076,paint,'z',8)
+    elif u in 'QWY': # stacked magazine / twin accumulators / medic
+        p.plate(0,0,.439,.891,.707,.42,paint,.114,.018)
+        for s in [-1,1]:
+            if u=='Q':
+                for y in [-.199,0,.199]:
+                    p.plate(.201*s,y,.731,.345,.163,.392,M,.038,.008)
+                    p.box(.201*s,y,.914,.26,.107,.071,trim,.009)
+            if u=='W':
+                p.cyl(.218*s,0,.718,.194,.617,light,'z',12)
+                for j in range(3):
+                    p.annulus(.218*s,0,.67+j*.153,.223,.181,.081,trim if j==2 else M,12,'z')
+                p.cyl(.218*s,0,1.032,.136,.056,K,'z',10)
+            if u=='Y':
+                p.plate(.31*s,0,.726,.237,.758,.374,trim,.08,.014)
+                p.box(.315*s,0,.912,.117,.45,.045,light,.012)
+        if u=='Y':
+            p.plate(0,0,.718,.49,.549,.31,M,.098,.013)
+            for w,h in [(.398,.122),(.122,.41)]:
+                p.box(0,0,.887,w,h,.066 if w>h else .071,light,.008)
+    elif u=='R': # split carbide edges
+        for s in [-1,1]:
+            p.flank([(.27,-.204),(.75,-.147),(1.45,.021),(.77,.229),(.267,.189)],s*.17,.144,paint,.009)
+            p.flank([(.643,.134),(1.454,.02),(.77,.244)],s*.17,.162,trim,.006)
+            p.box(s*.17,0,.65,.153,.034,.464,light,.005)
+    elif u=='S':
+        for i in range(3):
+            p.plate(0,0,.391+i*.177,1.061-i*.16,.854-i*.103,.2,trim,.172,.014)
+            p.plate(0,0,.481+i*.177,1.002-i*.16,.787-i*.103,.075,paint,.142,.01)
+        p.plate(0,0,.882,.343,.31,.056,M,.101,.009)
+        p.box(0,0,.915,.253,.042,.033,light,.005)
+    elif u in 'TV': # telephoto rangefinder / point defence cassette
+        p.cyl(0,0,.58,.38,.573,paint,'z',16)
+        p.cyl(0,0,.841,.412,.094,trim,'z',16)
+        if u=='T':
+            p.cyl(0,0,1,.332,.357,M,'z',20)
+            p.annulus(0,0,1.153,.359,.275,.163,trim,20,'z')
+            p.cyl(0,0,1.177,.262,.048,light,'z',20)
+            for s in [-1,1]:
+                p.cyl(s*.355,.191,.688,.092,.549,trim,'z',10)
+        else:
+            for j in range(6):
+                with p.at(r=(0,0,j*tau/6)):
+                    p.annulus(0,.235,.968,.1,.063,.312,K,10,'z')
+                    p.cyl(0,.235,1.012,.059,.117,light,'z',10)
+    elif u in 'UZ': # linked guns / short range turret
+        p.plate(0,0,.468,.74,.571,.403,paint,.11,.014)
+        for x in ([-.221,.221] if u=='U' else [0]):
+            r=.126 if u=='U' else .21
+            p.cyl(x,0,(.52+mz)/2,r,mz-.52,K,'z',12)
+            for z in [.743,mz-.17]:
+                p.cyl(x,0,z,r+.041,.168,trim,'z',12)
+            p.annulus(x,0,mz-.012,r+.022,r*.68,.053,M,12,'z')
+            p.cyl(x,0,mz+.011,r*.66,.019,light,'z',12)
+        p.box(0,.274,.647,.303,.137,.52,paint,.033)
+        p.box(0,.277,.914,.219,.079,.032,light,.009)
+    elif u=='A': # cable drum and three folding barbs
         p.cyl(0,0,.681,.126,.78,K,'z',12)
         for i in range(6):
             p.cyl(0,0,.411+i*.062,.233,.041,trim if i in (0,5) else J,'z',14)
@@ -221,15 +302,15 @@ def vane(u,s,paint,trim,light):
             p.flank([(.174,-.052),(d-.166,.018),(d-.283,-.056),(.361,-.117)],.164,.029,M,.002)
             p.rod((.174,.036,.271),(.174,.036,d-.13),.017,light,6)
             p.flat([(-.008,-.012),(.338,-.564),(.315,-.216),(.105,.117)],-.029,.11,trim,.009)
-        elif u in 'BKL':
+        elif u in 'BKLQSVWY':
             p.flank([(-.503,.008),(-.209,.286),(.531,.435),(.92,.293),(.87,-.367),(.203,-.331)],.147,.124,paint,.017)
             p.flank([(.203,.102),(.371,.303),(.838,.223),(.827,-.243),(.36,-.218)],.206,.05,trim,.004)
             for j in range(4):
                 p.box(.236,-.013,.373+j*.117,.067,.266,.056,T,.007,0,(-.266,0,0))
             p.box(.23,.22,.575,.036,.043,.386,light,.005)
             p.box(.126,.334,.71,.172,.11,.411,paint,.028)
-        elif u in 'EGIO':
-            h={'G':.973,'I':.762,'E':.457,'O':.641}[u]
+        elif u in 'EGIOPX':
+            h={'G':.973,'I':.762,'E':.457,'O':.641,'P':.511,'X':.62}[u]
             p.flank([(-.567,.36*h),(.233,h),(.73,.725*h),(.51,-.175*h),(.143,-.926*h),(-.226,-.77*h)],.133,.163,paint,.016)
             p.flank([(-.399,.36*h),(.227,.831*h),(.484,.723*h),(.105,.593*h)],.221,.038,trim,.004)
             p.flank([(0,-.242*h),(.41,.25*h),(.295,-.095*h),(.143,-.738*h)],.213,.041,trim,.008)

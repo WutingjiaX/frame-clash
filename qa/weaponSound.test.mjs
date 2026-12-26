@@ -133,10 +133,11 @@ test('all weapon slots, alternate fire modes and beam muzzles have separate reci
  assert.deepEqual(bird('beamStart',{}),[]);
  assert.equal(new Set(Object.values(sustained)).size,Object.keys(sustained).length)
 });
-test('all 15 modules retain their identities on every chassis at each stage',()=>{
+test('all triggered modules retain their identities on every chassis at each stage',()=>{
  const check=unique();
- for(const [i] of units.entries())for(const {id,wind} of inventory){
-   const stages={E:['drop','burst'],F:['drop','burst'],G:['drop','burst'],H:['burst','scrap'],I:['fire','bounce'],J:['drop','jump'],K:['fire','scrap'],L:['fire','heal'],D:['fire','arc'],M:['arc']}[id]||['fire'];
+ for(const [i] of units.entries())for(const {id,wind,passive} of inventory){
+   if(passive)continue;
+   const stages={E:['drop','burst'],F:['drop','burst'],G:['drop','burst'],H:['burst','scrap'],I:['fire','bounce'],J:['drop','jump'],K:['fire','scrap'],L:['fire','heal'],D:['fire','arc'],M:['arc'],V:['fire','scrap'],Y:['heal']}[id]||['fire'];
    for(const stage of wind?['prime',...stages]:stages)
       check([i,id,stage].join(':'),kit(i)('aux',{id,stage}))
  }

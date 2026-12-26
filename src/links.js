@@ -1,3 +1,4 @@
+import {assistHit} from './modules.js';
 // A hit counter includes every pellet. A combat string counts one volley
 // per weapon and follows the victim, including crossfire in a team battle.
 export const downLimit=7,linkDuration=.82;
@@ -11,7 +12,7 @@ function weapon(a,kind){
    }
    if(kind==='shell')return a.id===3?'R':'J';
    if(kind==='missile'&&a.id===3)return 'FR';
-   if(kind.startsWith('aux')&&kind!=='auxM')return kind;
+   if(kind.startsWith('aux')&&!assistHit(kind))return kind;
    return group[kind]
 }
 export function clearLinks(b){

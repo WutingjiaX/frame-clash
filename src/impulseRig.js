@@ -1,6 +1,6 @@
 import {fitPole,posePole} from './impulsePole.js';
 import {fitKnife} from './impulseKnife.js';
-import {impulseArms,hold} from './impulseArms.js';
+import {impulseArms,hold,raiseShield,markSword} from './impulseArms.js';
 import {fitImpulseShell} from './impulseShell.js';
 import {T,V,UP,PI,sat,smoothstep} from './common.js';
 
@@ -40,7 +40,7 @@ export function fitImpulse(r){
       for(const child of b.base.children)if(child!==b.tip)child.visible=false
    }
    fitKnife(r);fitPole(r);
-   r.drawn=0;
+   r.drawn=0;r.shieldFold=0;
    // Small link-local parts are shared across actors, visibility is per instance.
    const detail=Object.values(r.studio.links).filter(link=>link?.name?.startsWith('micro'));
    // Recesses have baked AO. Keep only the load-bearing shapes in shadow maps.
@@ -64,6 +64,10 @@ export function poseImpulse(r,a,dt){
    const links=r.studio.links,h=a.act;
    const cut=h?.kind==='slash'||h?.kind==='thrust';
    const knife=!!h?.knife;
+   // Slide the apron behind the centre rib to clear the left sword.
+   const fold=!a.guard&&!knife&&(cut||a.awake||a.comboWait>0&&r.drawn>0);
+   r.shieldFold+=((fold?1:0)-r.shieldFold)*(1-Math.exp(-dt*22));
+   links.shieldSlide.position.y=.49*r.shieldFold;
    if(knife&&r.blades[0].base.parent!==r.blades[0].node)r.blades[0].node.add(r.blades[0].base);
    if(r.pole.draw||a.awake||h?.form){
       if(!h?.knife)impulseArms(r,a,null);
@@ -79,9 +83,9 @@ export function poseImpulse(r,a,dt){
    for(const [i,b] of r.blades.entries()){
       const l=i?'L':'R',blade=links['sword'+l];
       const grip=b.node;
+      markSword(b);
       r.arms[i].gunRoot.visible=!i&&!knife&&w<.05;
       grip.visible=knife?!i:w>.05;
-      b.tip.position.y=6.56;
       if(h?.spin){
          // Join the two pommels end to end, turning around the right palm.
          const angle=(h.t/h.len-h.contact)*PI*2.8;
@@ -117,5 +121,6 @@ export function poseImpulse(r,a,dt){
       }
       links['plasma'+l].visible=w>.62
    }
-   impulseArms(r,a,h)
+   impulseArms(r,a,h);
+   if(r.guard>.001&&!h&&!a.down&&!a.dead)raiseShield(r)
 }
