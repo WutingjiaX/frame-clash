@@ -87,7 +87,13 @@ try{
           c.position.set(b.p.x+20.2,b.p.y+6.6,b.p.z-8.7);
           c.lookAt(b.p.x,b.p.y+4.1,b.p.z);c.updateMatrixWorld();
           g.fx.update(s,c,dt,undefined,dt);
-          if(tick>=0&&tick<180)racks(rec.pods);
+          if(tick>=0&&tick<180){
+             rig.cradle.updateWorldMatrix(true,false);
+             if(!rig.root.visible||!rig.cradle.visible||!rig.cradle.matrixWorld.elements.every(Number.isFinite)){
+                throw Error(`Lost unit ${id} at knockdown tick ${tick}`)
+             }
+             racks(rec.pods)
+          }
           if(!space&&tick>=0&&tick<180&&tick%2===0){
              const {bottom,link}=lowest();
              if(bottom<penetration){penetration=bottom;critical=[tick,link]}

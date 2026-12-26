@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle,centerOf,forward,right} from '../src/battle.js';
-import {units} from '../src/common.js';
+import {units,SI,T} from '../src/common.js';
+import {poseRecovery} from '../src/recoveryMotion.js';
+import {Chase} from '../src/chase.js';
 import {CEILING,EDGE} from '../src/layout.js';
 import {total,flight,rise,skid,prone,liftCost} from '../src/knockdown.js';
 
@@ -16,6 +18,38 @@ function duel(slot=3,enemy=0,online=true,map=0){
    const cut=()=>sim.damage(a,b,200,'slash',centerOf(b),true);
    return {sim,a,b,step,cut}
 }
+test('ground recovery keeps a finite pivot on either side, including rigs without custom rest angles',()=>{
+   for(const id of [...units.keys(),units.length])for(const side of [-1,1]){
+      const {b,cut,step}=duel(0,id<units.length?id:SI);
+      const rig={id,cradle:new T.Group(),hip:new T.Group(),body:new T.Group(),head:new T.Group(),legs:[],arms:[]};
+      cut();b.down.side=side;
+      for(let tick=0;tick<=Math.ceil(120*total)+2;tick++){
+         poseRecovery(rig,b);
+         rig.cradle.updateMatrix();
+         assert.ok(rig.cradle.matrix.elements.every(Number.isFinite),`unit ${id}, side ${side}, tick ${tick}`);
+         if(tick===100)assert.ok(Math.abs(rig.cradle.rotation.x)>1);
+         step()
+      }
+      assert.ok(!b.down);
+      assert.ok(rig.cradle.matrix.equals(new T.Matrix4()))
+   }
+});
+
+test('a low crate masking the fallen Sword Impulse clears for the chase camera until it stands up',()=>{
+   const sim=new Battle({mode:0,slot:SI,enemy:0,online:true,map:0},734);
+   const [a,b]=sim.actors;
+   sim.cd=0;a.p.set(19,0,-16.32);a.yaw=0;b.p.set(19,0,61);a.target=b;
+   const crate=sim.cover.find(c=>c.x===15&&c.z===-32);
+   const chase=new Chase(new T.PerspectiveCamera(44,16/9,.16,1550),{zoom:1,shake:false});
+   const hidden=()=>{chase.update(sim,null,1/60);return chase.hide.includes(crate.id)};
+   assert.equal(hidden(),false);
+   a.down={space:false,duration:total,groundAt:total-flight,side:1,move:''};a.fall=rise+.2;
+   assert.equal(hidden(),true);
+   assert.ok(crate.alive);
+   a.down=null;a.fall=0;
+   assert.equal(hidden(),false)
+});
+
 const near=(n,t)=>assert.ok(Math.abs(n-120*t)<=2,n+' ticks for '+t+' s');
 
 for(const online of [false,true])for(const map of [0,1,2,3]){

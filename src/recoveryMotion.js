@@ -1,4 +1,4 @@
-import {T,V,PI,TAU,group,smoothstep,sat} from './common.js';
+import {T,V,PI,TAU,group,smoothstep,sat,SI,SF} from './common.js';
 import {rise,skid,recovery} from './knockdown.js';
 
 // The outer node stays in simulation space. Articulated armour and stowed
@@ -13,10 +13,16 @@ export function installCradle(rig,chair=null){
 }
 const q=new T.Quaternion(),angles=new T.Euler(),identity=new T.Quaternion();
 const blend=(node,w,x,y,z)=>node.quaternion.slerp(q.setFromEuler(angles.set(x,y,z,'YXZ')),w);
-// Resting planes measured on the seven rigid meshes. For the siege unit the
-// long gun always falls to the same side. The chair lands on its back.
-const pitchAtRest=[1.57,1.626,1.599,1.571,1.60,-1.59,1.609,1.55,1.59];
-const camber=[.09,.15,.12,.16,.094,.04,.184,.1,.158];
+// Resting pitch and camber in radians. Keep both angles together so a
+// new frame without a calibrated pose still gets a complete transform.
+const neutralRest=[1.57,.13];
+const restAngles={
+   0:[1.57,.09],1:[1.626,.15],2:[1.599,.12],3:[1.571,.16],
+   4:[1.60,.094],5:[-1.59,.04],6:[1.609,.184],7:[1.55,.1],
+   [SF]:[1.59,.158],[SI]:[1.58,.10]
+};
+// The extended forearm shield needs more bank when it lands underneath.
+const swordShieldRest=[1.53,.24];
 
 export function poseRecovery(rig,a){
    const pivot=rig.cradle,d=a.down||a.tech&&a.techDown;
@@ -53,10 +59,11 @@ export function poseRecovery(rig,a){
       const lean=smoothstep(elapsed,.07,Math.max(.21,d.duration-recovery-.025));
       const crash=1-smoothstep(contact,0,.9);
       const id=rig.custom?0:rig.id;
-      pitch=-.31*Math.sin(PI*sat(elapsed/.212))+(pitchAtRest[id]??1.57)*lean*(1-release)+
+      const [restPitch,camber]=id===SI&&d.side<0?swordShieldRest:restAngles[id]??neutralRest;
+      pitch=-.31*Math.sin(PI*sat(elapsed/.212))+restPitch*lean*(1-release)+
           (rig.hip?1:-1)*(.10*shock-.11*brace);
       yaw=(id===1?-1:d.side)*.16*lean*(1-release);
-      bank=((id===1?-1:-d.side)*(camber[id]??.13)*lean+d.side*(.082*crash*lean-.109*shock))*(1-release)+roll;
+      bank=((id===1?-1:-d.side)*camber*lean+d.side*(.082*crash*lean-.109*shock))*(1-release)+roll;
       rig.floorWeight=swivel*smoothstep(elapsed,.08,d.duration-recovery)*(1-smoothstep(up,.76,1));
       rig.bounce=swivel*(.34*4*bounce*(1-bounce)+.72*tuck);
       if(!d.groundAt&&left<=rise||a.alt>.04&&d.move==='lift')rig.floorWeight*=1-load;

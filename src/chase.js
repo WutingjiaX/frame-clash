@@ -173,7 +173,10 @@ export class Chase{
    const target=b?centerOf(b,4.12-1.74*groundedPose(b)):scout||p.clone().addScaledVector(f,47);
    const ad=p.clone().sub(cam.position),bd=target.clone().sub(cam.position);
    const az=Math.hypot(ad.x,ad.z),bz=Math.hypot(bd.x,bd.z);
-   const a0=Math.atan2(ad.y-4.04,az),a1=Math.atan2(ad.y+(hoist>0?3.81+hoist*8.8:a.st.pt30?6.83:a.rack?5.92:3.81),az),b0=Math.atan2(bd.y-4.05,bz),b1=Math.atan2(bd.y+3.91,bz);
+   // A fallen frame extends towards the camera. Reserve room below the
+   // standing footprint so the HUD does not swallow it against a high target.
+   const prone=groundedPose(a);
+   const a0=Math.atan2(ad.y-4.04-2.2*prone,az),a1=Math.atan2(ad.y+(hoist>0?3.81+hoist*8.8:a.st.pt30?6.83:a.rack?5.92:3.81),az),b0=Math.atan2(bd.y-4.05,bz),b1=Math.atan2(bd.y+3.91,bz);
    const minAng=Math.min(a0,b0),maxAng=Math.max(a1,b1);
    const baseFov=43.56+fast*4.5+(this.config.shake?this.zKick*3.7+this.boost*3.9:0)+Math.max(0,1.37-cam.aspect)*17.6;
    const minFov=Math.min(74,(maxAng-minAng)*180/PI*1.147);
@@ -356,6 +359,12 @@ export class Chase{
    }
    cam.updateProjectionMatrix();cam.updateMatrixWorld();
    this.follow=a;this.init=true;
-   this.hide=[];for(const c of sim.cover)if(c.alive&&boxHit(cam.position,centerOf(a,3.31),c,.24)<1)this.hide.push(c.id);
+   // A crate can clear the standing sight line but hide the entire torso
+   // after impact. Keep the upper ray for the backpack during the roll.
+   const chest=centerOf(a,3.31),low=prone>0?centerOf(a,3.31-2.1*prone):null;
+   this.hide=[];
+   for(const c of sim.cover){
+      if(c.alive&&(boxHit(cam.position,chest,c,.24)<1||low&&boxHit(cam.position,low,c,.24)<1))this.hide.push(c.id)
+   }
  }
 }
