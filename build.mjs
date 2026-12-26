@@ -1,0 +1,34 @@
+import * as esbuild from 'esbuild';
+import fs from 'node:fs';
+import {staticTranscoder} from './basis-static.mjs';
+const debug=process.argv.includes('--debug');
+// Production defaults to same-origin. Browser tests substitute ephemeral loopback ports.
+function httpOrigin(value){
+ const url=new URL(value);
+ if(!['http:','https:'].includes(url.protocol)||url.origin!==value)throw Error('Expected an HTTP(S) origin without a trailing slash');
+ return url.origin;
+}
+const split=!!(process.env.STATIC_ORIGIN&&process.env.PUBLIC_ORIGIN);
+const hangar=split?httpOrigin(process.env.STATIC_ORIGIN):debug?'http://hangar.invalid':'';
+const arena=split?httpOrigin(process.env.PUBLIC_ORIGIN):debug?'http://arena.invalid':'';
+const result=await esbuild.build({entryPoints:['src/main.js'],target:'es2022',bundle:true,write:false,minify:!debug,legalComments:'none',format:'esm',define:{'__TEST__':String(debug),'__HANGAR_ORIGIN__':JSON.stringify(hangar),'__ARENA_ORIGIN__':JSON.stringify(arena)},plugins:[{name:'inline-draco',setup(b){b.onLoad({filter:/(draco_wasm_wrapper|basis_transcoder)[.]js$/},({path})=>({contents:path.endsWith('basis_transcoder.js')?staticTranscoder(fs.readFileSync(path,'utf8')):fs.readFileSync(path,'utf8'),loader:'text'}))}}],loader:{'.mp3':'binary','.png':'dataurl','.webp':'dataurl','.wasm':'binary','.glb':'binary','.gz':'binary'}});
+let html=fs.readFileSync('src/index.html','utf8');
+if(arena)html=html.replace("connect-src 'self'", "connect-src 'self' "+arena);
+let fonts='',lics=[];
+for(const [family,weight] of [['oxanium',700],['barlow-condensed',600],['barlow-condensed',700]]){
+ const f='node_modules/@fontsource/'+family;
+ fonts+='@font-face{font-family:'+family+';font-weight:'+weight+';font-display:swap;src:url(data:font/woff2;base64,'+fs.readFileSync(f+'/files/'+family+'-latin-'+weight+'-normal.woff2').toString('base64')+') format("woff2")}';
+ const license=fs.readFileSync(f+'/LICENSE','utf8');if (!lics.includes(license)) lics.push(license);
+}
+lics.push('fflate\n'+fs.readFileSync('node_modules/fflate/LICENSE','utf8'),'Meshoptimizer\n'+fs.readFileSync('node_modules/meshoptimizer/LICENSE.md','utf8'),'KTX-Parse\n'+fs.readFileSync('node_modules/ktx-parse/LICENSE','utf8'),'Zstddec\n'+fs.readFileSync('node_modules/zstddec/LICENSE','utf8'),'Draco — Google Inc.\nBasis Universal — Binomial LLC (Embind call dispatch adapted to run without eval)\n'+fs.readFileSync('draco-license.txt','utf8'));
+lics.push('Rapier 3D - Dimforge\n'+fs.readFileSync('node_modules/@dimforge/rapier3d-compat/LICENSE','utf8'));
+lics.unshift('Three.js\n'+fs.readFileSync('node_modules/three/LICENSE','utf8'));
+fonts+=':root{'+[0,1,2,3].map(i=>{
+ const path='assets/map'+i+'.jpg';
+ return fs.existsSync(path)?'--map'+i+':url(data:image/jpeg;base64,'+fs.readFileSync(path).toString('base64')+');':''
+}).join('')+'}';
+html=html.replace('/*STYLE*/',()=>fonts+'\n'+fs.readFileSync('src/style.css','utf8')+'\n'+fs.readFileSync('src/pilot.css','utf8')+'\n'+fs.readFileSync('src/campaign.css','utf8')).replace('/*CODE*/',()=>('(async()=>{\n'+result.outputFiles[0].text+'\n})().catch(e=>{console.error(e);const el=document.getElementById("loading");if(el)el.textContent="游戏初始化失败。请启用 WebAssembly 和 WebGL 2，刷新后重试。"});').replaceAll('</script','<\\/script')).replace('<!--LICENSE-->',()=>'<!--\n'+lics.join('\n\n').replaceAll('--','—')+'\n-->');
+const out=process.env.OUT_DIR||'dist';
+if(!debug)fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(debug?'test.html':out+'/机动对战 · 离线PvE.html',html);
+console.log('Built',debug?'test':'release',Math.round(html.length/1024)+' KB');

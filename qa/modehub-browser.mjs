@@ -1,0 +1,42 @@
+import {start} from './base.mjs';
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+mkdirSync('shots/modehub',{recursive:true});
+const {page:p,browser,path}=await start(1366,768),errors=[];
+const click=act=>p.locator('button[data-act="'+act+'"]').first().click();
+const capture=async n=>{await p.waitForTimeout(330);await p.screenshot({path:'shots/modehub/'+n+'.jpg',quality:94})};
+p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+try{
+ await p.addInitScript(()=>{
+   localStorage.setItem('local-arena-v1-config',JSON.stringify({mode:2,slot:3}));
+   localStorage.setItem('local-arena-v1-options',JSON.stringify({quality:0,volume:0,music:0,intro:false}))
+ });
+ await p.goto(path);await p.waitForFunction(()=>window.game&&!game.restoring);
+ assert.equal(await p.evaluate(()=>game.cfg.mode),0);
+ await capture('home');await click('match:mode');await capture('menu');
+ assert.equal(await p.locator('.hub-nav button').count(),6);
+ assert.doesNotMatch(await p.innerText('.sortie-hub'),/生存|单机决斗|双机协同/);
+ const checkLayout=async()=>{for(const [width,height] of [[1024,640],[1280,720],[1920,1080],[1366,768],[1440,900]]){
+   await p.setViewportSize({width,height});
+   const dims=await p.evaluate(()=>[...document.querySelectorAll('.hub-scroll,.hub-size,.hub-seat,.hub-main footer,.hub-nav button')].filter(el=>el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2).map(el=>[el.className,el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth]));
+   assert.deepEqual(dims,[],width+" × "+height+" 组件溢出")
+ }
+ };
+ await checkLayout();
+ await click('config:blue:4');await click('config:red:4');
+ await p.selectOption('[data-fit="red4"]','3');await p.selectOption('[data-fit="fit_red4"]','2');
+ await click('config:map:3');await capture('teams');await checkLayout();
+ await click('launchMatch');await p.waitForFunction(()=>game.sim?.actors.length===8);await capture('battle');
+ await p.evaluate(()=>{const g=game;const a=g.sim.actors[7];if(a.id!==3||!a.rack)throw Error('seat 8 wrong');g.home()});
+ await click('match:enemy');await click('config:blue:1');await click('config:red:3');await click('launchMatch');
+ await p.waitForFunction(()=>game.sim?.actors.length===4);await p.waitForTimeout(250);
+ assert.deepEqual(await p.evaluate(()=>game.sim.actors.map(a=>a.team)),[0,1,1,1]);
+ await p.evaluate(()=>game.home());await click('match:mode');await click('config:mode:3');await capture('practice');
+ await click('config:mode:6');await capture('fleet');
+ await click('watch');await click('watchSize:blue:3');await click('watchSize:red:4');await click('shuffle');await capture('watch');await checkLayout();
+ await click('playWatch');await p.waitForFunction(()=>game.sim?.watching);await p.keyboard.press('7');await capture('cast');
+ assert.ok(await p.evaluate(()=>game.sim.bots.length===7&&game.sim.player===game.sim.actors[6]));
+ await click('lineup');await click('watch:ffa');await click('watch:campaign');await click('watch:training');await click('watch:fleet');await click('campaign');await p.waitForSelector('.op-panel');
+ await p.keyboard.press('Escape');await click('match:mode');await click('online');await p.waitForFunction(()=>game.ui.modal==='online');
+ assert.deepEqual(errors,[]);console.log('mode hub OK')
+}finally{await browser.close()}

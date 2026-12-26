@@ -1,0 +1,217 @@
+import {V,lerp,smoothstep,units} from './common.js';
+import {Battle,boxHit,centerOf} from './battle.js';
+import {Terrain} from './terrain.js';
+import {FX} from './effects.js';
+import {icon,escapeHTML as esc} from './icons.js';
+import {showcase} from './showcase.js';
+
+const step=1/120;
+const button=(id,html,title='')=>`<button type="button" data-act="nuDemo:${id}" ${title?'title="'+title+'" aria-label="'+title+'"':''}>${html}</button>`;
+
+export class WeaponDemo{
+ constructor(app,take=0){
+   const slot=this.slot=app.cfg.slot,unit=units[slot];
+   const takes=this.takes=showcase(slot);
+   this.app=app;this.rate=.75;this.paused=false;
+   app.input.clear();app.ui.close();app.audio.stop();app.releaseBattle();
+   app.screen='demo';app.camera.clearViewOffset();
+   document.getElementById('backdrop').hidden=true;
+   app.land=new Terrain(app.renderer,2);app.setShadows(app.land);
+   const el=app.ui.main;
+   el.className=unit.sword?'nu-demo impulse-demo':'nu-demo';
+   el.innerHTML=`<header>
+     <div><small>${unit.code}　 /　 ${esc(unit.en)}</small><h2>${esc(app.ui.name(slot))} <span>实机演示</span></h2></div>
+     ${button('exit',icon('left')+'返回机库 <kbd>Esc</kbd>')}
+   </header>
+   <footer><div class="nu-tools">
+     ${button('pause',icon('pause'),'暂停 / 继续　空格')}
+     ${button('rate','0.75×','切换播放速度')}
+     ${button('reset',icon('rotate'),'重置视角')}
+     <span>拖动旋转　·　滚轮缩放　·　← → 切换招式</span><strong></strong>
+   </div>
+   <nav class="${takes.length>7?'many-takes':''}" aria-label="演示片段" style="--takes:${takes.length}">${takes.map(({name,key,variant},i)=>
+     button(i,`<i>${variant?variant+' '+key:key}</i><span>${(unit.sf||unit.sword)?esc(name).replace(' ',' <br>'):esc(name)}</span>`,(i+1)+' · '+esc(name)+' '+variant+' '+key)).join('')}</nav>
+   </footer>`;
+   this.buttons=[...el.querySelectorAll('nav button')];
+   this.tools=el.querySelector('.nu-tools');
+   app.audio.start(2,false);
+   this.select(takes[take]?take:0)
+ }
+ select(i){
+   const app=this.app,take=this.takes[i];
+   if(!take)return;
+   this.index=i;this.tick=0;this.acc=0;
+   this.buttons.forEach((b,j)=>{
+      b.setAttribute('aria-pressed',j===i);b.style.setProperty('--played',0)
+   });
+   this.hint=this.tools.querySelector('strong');this.hint.textContent=take.hint;
+   this.control('reset');
+   app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
+   const sim=app.sim=new Battle({mode:3,slot:this.slot,enemy:this.slot===1||['blade','knife','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
+   sim.cd=0;
+   if(this.slot===3&&i===0)sim.player.p.x=sim.player.target.p.x=15;
+   sim.player.target.p.z=sim.player.p.z+take.range;
+   this.opponent=sim.player.target;
+   if(take.initialHP)sim.player.target.hp=take.initialHP;
+   app.fx=new FX(app.land,{[this.slot]:app.models[this.slot]});
+   this.fresh=true;this.resume(true)
+ }
+ resume(play){
+   if(this.paused===play){if(play)this.app.audio.start();else this.app.audio.stop()}
+   this.paused=!play;
+   const pause=this.tools.children[0];
+   pause.innerHTML=icon(play?'pause':'play');
+   pause.setAttribute('aria-pressed',this.paused)
+ }
+ control(v){
+   if(v==='exit')this.app.home();
+   else if(v==='pause')this.resume(this.paused);
+   else if(v==='reset')Object.assign(this.app.orbit,{yaw:0,pitch:0,zoom:1});
+   else if(v==='rate'){
+     const rates=[.25,.5,.75,1];
+     this.rate=rates[(rates.indexOf(this.rate)+1)%rates.length];
+     this.tools.children[1].textContent=this.rate+'×'
+   }else if(/^\d+$/.test(v))this.select(Number(v))
+ }
+ key(code){
+   if(code==='Escape')this.control('exit');
+   else if(code==='Space')this.control('pause');
+   else{
+      const n=this.takes.length;
+      if(code==='ArrowLeft'||code==='ArrowRight')this.select((this.index+n+(code==='ArrowLeft'?-1:1))%n);
+      else if(/^Digit[0-9]$/.test(code)&&(Number(code.at(-1))||10)<=n)this.select((Number(code.at(-1))||10)-1);
+      else{
+         const hold=this.app.input.hold;
+         const k=/^Key[GM]$/.test(code)?'M/G':(hold.block?';+':hold.assist?'.+':'')+code.replace(/^Key/,'');
+         const index=this.takes.findIndex(t=>t.key===k);
+         if(index<0)return false;
+         this.select(index)
+      }
+   }
+   return true
+ }
+ shot(){
+    const {camera:c,orbit:o,sim:s}=this.app,a=s.player;
+    const t=this.tick*step;
+    // Follow the actor through hitstop and recoil. Slide to a wider two-shot
+    // only when the distant target becomes the focus of the action.
+    const focus=V().copy(a.p);
+    let az=0,d=23,h=4.4,tilt=.11,mix=0;
+    const lens=this.takes[this.index].camera;
+    switch(lens){
+      case 'beam':
+      case 'growth':
+      case 'burst':{
+        const burst=lens==='burst',w=smoothstep(t,.21,burst?1.65:.98);
+        az=-.87-1.48*w-.31*smoothstep(t,1.85,4.16);
+        d=(burst?33:25)+(burst?22:19)*w;mix=.36*w;h=5.35;
+        tilt=.065+.193*w;break
+      }
+      case 'rain':{
+        const w=smoothstep(t,.24,1.46);
+        az=-1.63-.94*w;tilt=.17+.39*w;d=27+27*w;mix=.63*w;h=5.5;break
+      }
+      case 'flank':{
+        const w=smoothstep(t,.28,1.15);
+        az=-1.45-.73*w;tilt=.63-.46*w;d=48-19*w;mix=.52-.2*w;break
+      }
+      case 'rifle':{
+        const w=this.slot===3?smoothstep(t,.47,1.56):smoothstep(t,.075,.77);
+        az=-.61-1.85*w+a.yaw;d=22+5*w;tilt=-.064+.197*w;mix=.15*w;
+        break
+      }
+      case 'knife':{
+        const w=smoothstep(t,.24,1.68);
+        az=-1.01-.87*w;d=14.3+2.8*w;h=4.91;mix=.29;tilt=.105+.17*w;break
+      }
+      case 'scissor':{
+        const w=smoothstep(t,.47,.9);
+        az=-2.22+1.19*smoothstep(t,.32,1.89);d=38-16*w+4*smoothstep(t,1.02,1.55);
+        h=4.54+.8*w;mix=.38;tilt=.23-.31*w;break
+      }
+      case 'pole':
+      case 'sunset':
+      case 'cleave':{
+        const chain=lens==='sunset',plain=lens==='cleave';
+        const u=smoothstep(t,chain?.82:.54,chain?1.55:1.15);
+        const time=t-(chain?3.48:1.43);
+        const raise=lens==='pole'?0:smoothstep(time,-.05,.29)*(1-smoothstep(time,.62,1.03));
+        const after=lens==='pole'?0:smoothstep(time,.65,1.07);
+        az=-.32-1.25*u-.43*smoothstep(t,1.32,3.85)-.73*after;
+        d=(plain?35:28)+4*u+raise*6-6*after;
+        mix=.35*u+.58*after;tilt=.083+.18*u-.32*raise+.26*after;
+        h=4.59+2.4*raise;break
+      }
+      case 'blade':
+        az=-1.87+.79*smoothstep(t,.12,2.2);
+        d=26+6*smoothstep(t,1.23,2.1);tilt=.221-.275*smoothstep(t,.3,1.74);
+        mix=.39;break;
+      case 'swarm':{
+        const w=smoothstep(t,.36,1.47);
+        az=2.78-.49*w;d=25+19*smoothstep(t,.29,1.11);
+        mix=.63*smoothstep(t,.38,1.21);tilt=.059+.18*w;h=4.7;break
+      }
+      case 'shield':
+        az=-1.16+1.78*smoothstep(t,0,3.1);d=25+12*smoothstep(t,.17,.95)-10*smoothstep(t,2.48,3.1);
+        tilt=.13;h=4.5;break;
+      case 'launcher':{
+        // Stay on the right shoulder for the full lift. Follow the shell
+        // downrange only once the sleeve has extended and the round is away.
+        const lift=smoothstep(t,.12,.83),w=smoothstep(t,.79,1.45);
+        az=-1.95+.55*lift-1.01*w;d=21-3*lift+23*w;
+        h=5.46+.63*lift-1.52*w;mix=.39*w;tilt=.185-.084*lift+.139*w;break
+      }
+      case 'print':{
+        // Complete the orbit just before ignition. Let the end of the
+        // barrel and the contact shower stay in view during knockback.
+        const w=smoothstep(t,1.32,2.12),exit=smoothstep(t,2.67,3.61);
+        az=1.01+.33*smoothstep(t,0,1.36)+.97*w+.15*exit;
+        d=33-4.5*smoothstep(t,1.18,1.64)+12*w+2*exit;
+        focus.z+=7.5*(1-w);
+        h=6.1-1.4*smoothstep(t,.66,1.42)+.16*w;tilt=.036+.121*w;mix=.278*w;break
+      }
+    }
+    // Limit the pan at the end of a launcher hit. A long knockback
+    // must not pull the firing pilot out of the shot.
+    const reach=lens==='rain'?21:lens==='swarm'||lens==='burst'||lens==='flank'?15:11;
+    focus.lerp(this.opponent.p,Math.min(mix,reach/Math.max(1,a.p.distanceTo(this.opponent.p))));
+    focus.y+=h+1.45*(1-o.zoom);
+    az+=o.yaw;tilt+=o.pitch;
+    d*=o.zoom*Math.max(1,1.55/c.aspect);
+    c.position.set(Math.sin(az)*Math.cos(tilt)*d,Math.sin(tilt)*d,Math.cos(az)*Math.cos(tilt)*d).add(focus);
+    c.position.y=Math.max(1.15,c.position.y);
+    c.lookAt(focus);c.fov=34;c.updateProjectionMatrix();c.updateMatrixWorld()
+ }
+ frame(dt){
+    const takes=this.takes;
+    if(this.tick>=takes[this.index].frames&&!this.paused)this.select((this.index+1)%takes.length);
+    const app=this.app,sim=app.sim,take=takes[this.index],a=sim.player;
+    const before=this.tick,prior=sim.t;
+    if(!this.paused){
+       this.acc+=Math.min(.1,dt)*this.rate;
+       while(this.acc>=step&&this.tick<take.frames){
+          const n=this.tick++;
+          if(take.camera==='shield'&&n>=80&&n<270&&n%48===32)sim.shoot(a.target,a,take.range,a.target.st);
+          sim.step(step,take.input(n));this.acc-=step;
+          for(const e of sim.drain()){
+             app.fx.event(e);
+             if(this.rate>=.75)app.audio.event(e,sim)
+          }
+       }
+    }
+    this.shot();
+    const dtSim=sim.t-prior,elapsed=(this.tick-before)*step;
+    if(this.fresh||elapsed>0){
+       app.fx.update(sim,app.camera,lerp(dtSim,elapsed,.44),undefined,dtSim);
+       this.fresh=false;
+       if(take.camera==='growth'&&a.desk.level&&this.hint.textContent===take.hint)this.hint.textContent=take.name+'　全队耐久 +120';
+       this.buttons[this.index].style.setProperty('--played',this.tick/take.frames)
+    }
+    const target=centerOf(a,4);
+    for(const c of sim.cover){
+       app.land.objects[c.id].visible=c.alive&&boxHit(app.camera.position,target,c,3.45)>=1
+    }
+    app.land.update(app.camera,a.p,this.tick*step);
+    app.renderBattle(elapsed)
+ }
+}

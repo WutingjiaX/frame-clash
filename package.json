@@ -1,0 +1,67 @@
+{
+  "name": "frame-clash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prestart": "npm run build",
+    "start": "node server/http.mjs",
+    "build": "node build.mjs",
+    "debug": "node build.mjs --debug",
+    "test": "node --test qa/test.mjs qa/awakening.test.mjs qa/weaponSound.test.mjs qa/online.test.mjs qa/invasion.test.mjs qa/rogue.test.mjs qa/modules.test.mjs qa/knockdown.test.mjs qa/finale.test.mjs qa/wear.test.mjs qa/armada.test.mjs qa/melee.test.mjs qa/links.test.mjs qa/cpu.test.mjs qa/freedom.test.mjs qa/physics.test.mjs qa/cockpit.test.mjs qa/launcher.test.mjs qa/pilots.test.mjs qa/campaign.test.mjs qa/odessa.test.mjs qa/chronicle.test.mjs",
+    "test:chronicle": "node --test qa/chronicle.test.mjs && npm run debug && node qa/campaign-browser.mjs --chronicle && npm run build && node qa/chronicle-live.mjs",
+    "bake:chronicle": "npm run debug && node qa/bake-chronicle.mjs",
+    "test:odessa": "node --test qa/odessa.test.mjs && npm run debug && node qa/campaign-browser.mjs --odessa && npm run build && node qa/campaign-live.mjs --odessa",
+    "test:campaign": "node --test qa/campaign.test.mjs && npm run debug && node qa/campaign-browser.mjs && npm run build && node qa/campaign-live.mjs",
+    "test:pilots": "node --test qa/pilots.test.mjs && npm run debug && npm run build && node qa/pilots-browser.mjs",
+    "test:launcher": "node --test qa/launcher.test.mjs && npm run debug && node qa/launcher-browser.mjs && node qa/cockpit-online.mjs && npm run build && node qa/launcher-live.mjs",
+    "test:cockpit": "node --test qa/cockpit.test.mjs && npm run debug && node qa/cockpit-browser.mjs && node qa/panorama-browser.mjs && node qa/cockpit-online.mjs && npm run build && node qa/cockpit-live.mjs && node qa/panorama-live.mjs",
+    "test:beams": "npm run debug && node qa/beam-browser.mjs && npm run build && node qa/beam-live.mjs",
+    "test:beams-perf": "npm run debug && node qa/beam-perf.mjs",
+    "test:melee": "node --test qa/melee.test.mjs qa/links.test.mjs && npm run debug && node qa/melee-browser.mjs && node qa/contact.mjs && npm run build && node qa/melee-live.mjs && node qa/recovery-online.mjs && ARENA=3 node qa/recovery-online.mjs",
+    "test:armada": "npm run debug && node --test qa/armada.test.mjs qa/wear.test.mjs && node qa/wear-browser.mjs && node qa/armada-link.mjs && node qa/armada-browser.mjs && npm run build && node qa/armada-live.mjs",
+    "test:finale": "npm run debug && node --test qa/finale.test.mjs && node qa/finale-browser.mjs && npm run build && node qa/finale-live.mjs && node qa/online-browser.mjs --finish",
+    "test:knockdown": "npm run debug && node --test qa/knockdown.test.mjs && node qa/knockdown-browser.mjs && node qa/knockdown-browser.mjs --space",
+    "test:modules-perf": "npm run debug && node qa/perf.mjs --modules",
+    "test:modules": "npm run debug && node qa/foundry.mjs --data && node --test qa/modules.test.mjs && node qa/modules-rig.mjs --kits && node qa/modules-fleet.mjs && node qa/modules-browser.mjs && node qa/test-import.mjs && npm run build && node qa/modules-online.mjs",
+    "art:modules": "npm run art:export -- modules && npm run debug && node qa/bake-modules.mjs && npm run build",
+    "test:online-browser": "npm run build && node qa/online-browser.mjs",
+    "test:thirty": "npm run debug && node qa/foundry.mjs --data && node qa/thirty-browser.mjs && node qa/bake-strikes.mjs --check && npm run build && node qa/online-browser.mjs --thirty",
+    "test:hinu": "npm run debug && node qa/nu-browser.mjs && npm run build && node qa/online-browser.mjs --hinu",
+    "test:hinu-perf": "npm run debug && node qa/nu-perf.mjs",
+    "test:browser": "npm run build && npm run debug && node qa/smoke.mjs release && node qa/test-import.mjs && node qa/release.mjs && node qa/check-end.mjs",
+    "art:export": "bash art/foundry/export.sh",
+    "test:foundry": "npm run debug && node qa/foundry.mjs && node qa/stages.mjs",
+    "test:foundry-perf": "npm run debug && node qa/perf.mjs --foundry",
+    "test:perf": "npm run debug && node qa/perf.mjs && node qa/large.mjs",
+    "test:camera": "node qa/framing.mjs",
+    "bake:melee": "npm run debug && node qa/bake-strikes.mjs",
+    "test:physics": "node --test qa/physics.test.mjs && npm run debug && node qa/bake-strikes.mjs --check && node qa/physics-browser.mjs && npm run build && node qa/physics-live.mjs",
+    "serve": "node server/http.mjs",
+    "package:offline": "npm run build && node scripts/pack-offline.mjs",
+    "test:offline": "node qa/release.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/oxanium": "5.3.1",
+    "fflate": "0.8.4",
+    "ktx-parse": "1.1.0",
+    "meshoptimizer": "0.22.0",
+    "three": "0.180.0",
+    "zstddec": "0.3.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "description": "Frame Clash | Browser-based 3D mecha combat with offline PvE and self-hosted PvP",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WutingjiaX/frame-clash.git"
+  }
+}

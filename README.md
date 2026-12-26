@@ -1,1 +1,130 @@
-# frame-clash
+<div align="center">
+
+# FRAME // CLASH　机动交锋
+
+**开源 3D 机甲对战游戏 · 单文件离线 PvE · 自建联机 PvP**
+
+操纵机体从低轨突入大气层，贴近敌舰破坏护航编队，或交给两队 AI 决出胜负。
+
+[从源码运行](#development)　·　[下载离线版](https://github.com/WutingjiaX/frame-clash/releases/latest/download/Frame-Clash-offline.zip)　·　[实机宣传片](#films)　·　[参与开发](CONTRIBUTING.md)
+
+[![点击下载《全线出击》实机宣传片，太空编队交战](docs/media/duel.webp)](https://github.com/WutingjiaX/frame-clash/releases/download/v1.0.0/All-Fronts-1080p60.mp4)
+
+**10 架机体　/　4 张对战地图　/　10 个战役　/　30 个任务**
+
+</div>
+
+## 选一种玩法
+
+- **自由对战**　双方各选 1 至 4 架机体。带上僚机打 2v2，也可以尝试 1v4。想练习连段或精确格挡就进自由训练。
+- **舰队决战**　先击沉敌方护航舰，解除旗舰保护，再集中火力或登舰突击。
+- **战役模式**　从月神二号脱出到拉普拉斯之箱。每关有独立任务与星级条件，详见[完整任务表](CHRONICLE.md)。
+- **电子斗蛐蛐**　挑好阵容，让电脑对战。观战时可以切换跟随的机体。
+- **驾驶员与武装**　战后分配六维属性。武装工坊的 3 个槽位共用 10 点预算，可交换配装码。
+- **联机对战**　自己运行房间服务，邀请朋友在同一台服务器建房、入房。
+
+<a id="development"></a>
+
+## 从源码构建与运行
+
+使用 **Node.js 24 LTS** 和随附的 npm。服务端使用 Node 内置的 SQLite。桌面浏览器需支持 WebGL 2 和 WebAssembly，推荐 Chrome 或 Edge。仓库已包含运行所需的模型、音效和贴图，普通开发无需安装 Blender。
+
+### 1. 克隆并启动
+
+在 macOS、Linux 终端或 Windows PowerShell 运行以下命令。
+
+```sh
+git clone https://github.com/WutingjiaX/frame-clash.git
+cd frame-clash
+npm ci
+npm start
+```
+
+`npm start` 会先构建，再启动本地服务。看到监听地址后打开 **[http://127.0.0.1:8081/](http://127.0.0.1:8081/)**。在机库选择机体与模式，按 Enter 出击。按 Ctrl+C 停服。
+
+第一次下载依赖需要联网。之后本地服务同时提供游戏页面、账号和对战接口，无需配置外部数据库或连接作者的服务器。
+
+### 2. 修改后重新构建
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run build` | 生成独立游戏文件 `dist/机动对战 · 离线PvE.html` |
+| `npm run serve` | 使用已有构建启动服务，跳过构建 |
+| `npm run debug` | 生成带调试入口的 `test.html`，仅用于本地开发 |
+| `npm run package:offline` | 重新构建并生成 `dist/Frame-Clash-offline.zip` |
+| `npm test` | 运行模拟、战斗规则、账号与联机测试 |
+
+服务启动时会将 HTML 读入内存。修改客户端后，停止进程并重新执行 `npm start`。只修改服务端时，重启 `npm run serve` 即可。当前没有热更新。
+
+### 3. 让局域网内的朋友加入
+
+在运行游戏的电脑上选择对应命令，其他玩家用这台电脑的**局域网 IP** 和端口 `8081` 打开页面。所有人进入「联机对战」，在同一服务注册游戏账号，由一人建房，其他人加入。
+
+**macOS / Linux**
+
+```sh
+HOST=0.0.0.0 PORT=8081 npm start
+```
+
+**Windows PowerShell**
+
+```powershell
+$env:HOST = "0.0.0.0"
+$env:PORT = "8081"
+npm start
+```
+
+默认只监听本机。账号和驾驶员数据保存在 `data/accounts.sqlite`，可用 `DATA_DIR` 更换目录。房间和进行中的战斗仅保存在内存。服务状态见 [`/healthz`](http://127.0.0.1:8081/healthz)。部署参数与调试方法见[开发指南](CONTRIBUTING.md)。
+
+## 只想玩单机
+
+1. 从 [Releases](https://github.com/WutingjiaX/frame-clash/releases/latest) 下载 **[Frame-Clash-offline.zip](https://github.com/WutingjiaX/frame-clash/releases/latest/download/Frame-Clash-offline.zip)**。
+2. 解压，双击 `Frame-Clash.html`，用桌面浏览器打开。无需 Node.js，断网可玩。
+3. 游客进度保存在当前浏览器。联机和账号同步需要通过上面的服务地址进入。
+
+GitHub 自动生成的 `Source code` 压缩包提供源文件。若下载了它，请先按[构建步骤](#development)运行。`src/index.html` 是打包模板，直接双击会缺少脚本和游戏资源。
+
+<a id="films"></a>
+
+## 实机宣传片
+
+点击画面下载 MP4。以下均为游戏实录，早期片尾沿用项目旧名「机动对战 / Mecha Arena」。界面和操作以当前版本为准。
+
+| [![舰队与驾驶舱](docs/media/cockpit.jpg)](https://github.com/WutingjiaX/frame-clash/releases/download/v1.0.0/All-Fronts-1080p60.mp4) | [![凶鸟 30th 觉醒与必杀](docs/media/cutin.jpg)](https://github.com/WutingjiaX/frame-clash/releases/download/v1.0.0/Four-Awakenings-720p.mp4) |
+| :---: | :---: |
+| **全线出击** · 60 秒 · 1080p60<br>从驾驶舱到舰队战场 | **四机觉醒** · 60 秒 · 720p<br>觉醒、驾驶员特写与必杀 |
+| [![战役大气层突入](docs/media/reentry.jpg)](https://github.com/WutingjiaX/frame-clash/releases/download/v1.0.0/Gameplay-1080p60.mp4) | [![强袭自由全弹齐射](docs/media/burst.jpg)](https://github.com/WutingjiaX/frame-clash/releases/download/v1.0.0/Twin-Aces-1080p60.mp4) |
+| **全游戏实机宣传片** · 60 秒 · 1080p60<br>近战、编队、战役与舰队 | **双机觉醒与必杀** · 18 秒 · 1080p60<br>海牛与强袭自由 |
+
+## 第一次出击
+
+| 动作 | 键盘 | Xbox 默认 |
+| --- | --- | --- |
+| 移动 / 冲刺 | WASD / 按住 Shift | 左摇杆 / 按下左摇杆 |
+| 上升 / 下降 | 空格 / C | RB / 方向键下 |
+| 切换锁定 / 格挡 | Tab / F | 按下右摇杆 / LT |
+| 主射击 / 近战 | J / K | X / A |
+| 副武器 / 特殊武器 | U / I | Y / B |
+| 机体专属武装 | L | LB |
+| 觉醒 / 必杀 | Ctrl / O | LT + RT / LB + RB |
+| 追加武装 | 7 / 8 / 9 | 方向键左 / 上 / 右 |
+| 切换驾驶舱 | F2 | View |
+
+按住 K 可以连续挥击。锁定后按住 W + Shift 追击有高度差的目标。不同机体的武器和组合键以机库的操作指南为准。
+
+## 从哪里开始改
+
+| 想改什么 | 入口 |
+| --- | --- |
+| 机体数值、战斗、连段 | [机体表](src/common.js) · [战斗模拟](src/battle.js) · [连段](src/links.js) |
+| 武装工坊 | [配装规则](src/modules.js) · [战斗效果](src/auxiliary.js) · [工坊界面](src/outfit.js) |
+| 战役与舰队 | [任务](src/campaigns.js) · [战役逻辑](src/campaign.js) · [舰队](src/armada.js) |
+| 渲染、操作与镜头 | [入口](src/main.js) · [键鼠](src/input.js) · [手柄](src/gamepad.js) · [驾驶舱](src/cockpit.js) |
+| 联机和账号 | [HTTP 服务](server/http.mjs) · [房间](server/matches.mjs) · [驾驶员](server/pilots.mjs) |
+| 3D 美术 | [Blender 工程与导出](art/foundry/README.md) · [海牛工程](art/hi-nu/README.md) · [运行资源](assets/) |
+
+准备提交改动前，请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。遇到问题可以[提交 Issue](https://github.com/WutingjiaX/frame-clash/issues)，请附操作步骤、浏览器、机体、地图和复现条件。
+
+## 许可与素材
+
+本项目为非官方同人作品。项目自有代码使用 [Apache License 2.0](LICENSE)。第三方库、字体、角色、机体设计、图像和影音素材各自保留原有权利。请勿将代码许可视为对第三方内容的授权。署名与来源见 [NOTICE](NOTICE)，运行库和字体许可随构建产物一同提供。

@@ -1,0 +1,74 @@
+import {SI,SF} from './common.js';
+export const awakenings=[
+ ['火控超频',0x56eaff,'主射间隔与装填时间缩短三分之一，副武器加速冷却'],
+ ['移动要塞',0xffae53,'受伤降低 30%，爆破榴弹、迫击炮与轨道炮增伤 20%'],
+ ['残影突袭',0xe1ff58,'推进速度提高 22%，冲刺条消耗减半，近战增伤 18%'],
+ ['精神共振',0x245aff,'提速 16%，浮游炮增伤 20%。自动闪避或召回三炮结盾，防御结束后继续攻击'],
+ ['聚变核心',0x71bfff,'持续回充推进，掌心炮与胸炮增伤 25%'],
+ ['大小周',0x64ff97,'主射、装填、E 和 R 冷却速度翻倍，结束后疲劳 3 秒'],
+ ['奇点领域',0xff456e,'近身扭偏来袭实弹，双管重力步枪与黑洞增伤 25%']
+];
+awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
+awakenings[SI]=['SEED · 赤影',0xff102a,'双刀对接，切换连结刀法。霸体免硬直、击退和倒地，近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%'];
+export function resetAwakening(a,training){
+   a.awake=a.fatigue=0;a.resolve=training?100:20
+}
+// Super armor only resists control. It grants neither invulnerability nor brace DR.
+export const redArmor=a=>!!a.st?.sword&&a.awake>0;
+export const canPilot=a=>a.isPlayer||!!a.bot?.pilot;
+export function earn(a,n){
+   if(canPilot(a)&&!a.awake&&!a.fatigue)a.resolve=Math.min(100,a.resolve+n)
+}
+export function amplify(a,kind){
+   if(!a.awake)return 1;
+   switch(a.id){
+      case SI:return kind==='slash'||kind==='thrust'?1.3:1;
+      case 1:return ['shell','mortar','rail'].includes(kind)?1.2:1;
+      case 2:return kind==='slash'||kind==='thrust'?1.18:1;
+      case 3:return kind==='node'?1.2:1;
+      case 4:return kind==='bolt'||kind==='unibeam'?1.25:1;
+      case 6:return ['gravity','singularity'].includes(kind)?1.25:1;
+      default:return 1
+   }
+}
+const reduce=(a,key,n)=>a[key]=Math.max(0,a[key]-n);
+export function stepAwakening(sim,a,tap,dt){
+   if(a.fatigue)reduce(a,'fatigue',dt);
+   if(a.awake){
+      reduce(a,'awake',dt);
+      if(a.awake<1e-7){
+         a.awake=0;
+         if(a.id===5)a.fatigue=3;
+         sim.emit('awakeEnd',{a})
+      }
+   }else if(sim.training&&a.isPlayer)earn(a,dt*32);
+   const trigger=tap&&canPilot(a)&&!a.awake&&awakenings[a.id];
+   if(trigger){
+      if(a.resolve<100||a.down||a.stun||a.fall||a.fatigue){
+         sim.emit('awakeDenied',{a});return false
+      }
+      a.resolve=0;a.awake=12;
+      sim.emit('awaken',{a,pos:a.p.clone().add({x:0,y:4.2,z:0})});
+   }
+   if(!a.awake)return false;
+   if(a.id===0||a.id===5){
+      for(const key of ['cd','sub','reload'])reduce(a,key,dt*(a.id===5?1:.5));
+      if(a.id===5)reduce(a,'ex',dt)
+   }
+   if(a.id===4)a.energy=Math.min(a.st.boost,a.energy+dt*24);
+   return !!(trigger&&a.nodes)
+}
+// Rotate velocity without changing speed. Hitscan beams still penetrate.
+export function deflectShell(s,actors,dt){
+   if(!['shell','mortar','missile','pellet'].includes(s.type))return;
+   for(const p of actors){
+      if(!p.awake||p.id!==6||p.team===s.a.team||p.dead)continue;
+      const delta=p.p.clone().sub(s.p);delta.y+=4;
+      const d=delta.length();
+      if(d>=15||s.v.dot(delta)<=0)continue;
+      const axis=s.v.clone().cross(delta);
+      if(axis.lengthSq()<.01)axis.set(0,1,0);
+      s.v.applyAxisAngle(axis.normalize(),-dt*11*(1-d/15));
+      if(s.track)s.track=false
+   }
+}

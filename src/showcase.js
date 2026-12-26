@@ -1,0 +1,91 @@
+import {units,MARK42} from './common.js';
+import {keys} from './icons.js';
+import {weaponName} from './battle.js';
+
+// These emitters have independent triggers, but no main simulation slot.
+// Use the damage ledger's names for the hangar, combat panels and replay.
+const extra=[
+ ['vulcan','M/G','vulcan',0,'按住 M 或 G 连射，消耗推进能量。'],
+ ['gatling','.+J','assist',0,'按住句号键和 J，右臂机枪持续射击。'],
+ ['shieldBeam',';+J','block',0,'格挡中按 J 发射，盾牌损坏后停用。'],
+ ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
+];
+export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
+const auxiliary=units.map((st,id)=>(id===3?extra:st.sword?[extra[0],['gatling','.+J','assist',1,'10 米内拔刀连切，回钩额外削去一半稳定值。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.sf?extra.slice(0,1):[]).map(
+   ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
+));
+export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
+
+
+// The hangar and the live player share the same order, labels and shortcuts.
+// In particular, L is the sixth simulation slot but the third displayed weapon.
+export function loadoutMoves(unit){
+ const order=unit.sf||unit.sword?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
+ const moves=order.map(i=>({
+    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.sword?'L':unit.pt30?';+O':'被动')
+ }));
+ if(unit===units[3])moves.splice(3,0,barrier);
+ return moves.concat(auxiliaryMoves(unit))
+}
+
+// One fresh training battle per take, with ordinary controls at 120 Hz.
+// Timings include the weapon's wind-up, impact pauses and recovery.
+export function showcase(slot){
+ const u=units[slot],nu=slot===3,flank=slot===2,hammer=slot===1,comet=slot===MARK42;
+ const takes=[];
+ for(const m of loadoutMoves(u)){
+   const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});
+   if(m.kind){
+      const held=n=>n>=40&&n<182;
+      switch(m.kind){
+         case 'barrier':add('shield',360,34,n=>({block:n>=35&&n<52,sub:n===38||n===295}),'; + U','防御');break;
+         case 'vulcan':add('rifle',255,27,n=>({vulcan:held(n)}),'按住 M 或 G');break;
+         case 'gatling':if(u.sword){add('knife',238,9,n=>({assist:n===54,fire:n===54}),'. + J　拔刀 → 破甲回钩');break}add('rifle',255,30,n=>({assist:held(n),fire:held(n)}),'按住 . + J');break;
+         case 'shieldBeam':add('beam',288,31,n=>({block:n>=34&&n<235,fire:n>=53&&n<230}),'格挡 + J');break;
+         case 'missile':add('rain',264,48,n=>({block:n>=32&&n<87,ex:n===54}),'格挡 + I');break
+      }
+      continue
+   }
+   switch(m.i){
+    case 0:
+      add('rifle',nu?348:300,flank?18:nu?39:30,
+        nu?n=>({dash:n===83,dashHeld:n>=83&&n<125,x:n>=83&&n<125?1:0,fire:n>=176&&n<268,fireTap:n===176})
+          :n=>({fire:n>=46&&n<188,fireTap:n===46}),
+        nu?'Shift + D　→　长按 J':u.sf?'长按 J　双枪合体':'长按 J');
+      break;
+    case 1:
+      add('blade',u.sword?396:300,hammer?11:16,n=>({melee:n>=46&&n<(u.sword?256:hammer?129:u.melee.length===4?205:167),meleeTap:n===46}),'长按 K');
+      break;
+    case 2:
+      add(hammer?'rain':comet?'beam':'swarm',nu?966:u.sf?610:376,hammer?32:26,
+        n=>({sub:n===38||u.sf&&n===474,subHeld:n>=38&&n<90}),nu?'长按 U':u.sf?'长按 U　→　U 集火回收':m.key,nu?'进攻':'');
+      break;
+    case 3:
+      if(nu)add('launcher',276,29,n=>({ex:n===70}));
+      else if(u.sword)add('scissor',267,35,n=>({ex:n===52}),'I　突刺 → 交叉上挑');
+      else if(flank||u.code==='X')add('flank',308,27,n=>({ex:n===46,x:n===46?1:0,melee:n>=125&&n<163,meleeTap:n===125}),'D + I　→　K');
+      else add(hammer||u.pt30||u.sf||u.office?'beam':'blade',u.sf?410:320,hammer||u.pt30||u.sf?32:23,n=>({ex:n===52}));
+      break;
+    case 4:
+      if(flank)add('blade',420,19,n=>({ult:n===42,fire:n>=80&&n<165,fireTap:n===80,melee:n>=200&&n<350,meleeTap:n===200}),'O　→　J　→　长按 K');
+      else if(u.sword)add('cleave',398,30,n=>({ult:n===52}),'O　双刀突进 → 合刀纵劈');
+      else add(nu?'print':u.sf?'burst':comet?'swarm':hammer||u.office?'rain':'beam',
+        nu?492:u.sf?590:comet?586:hammer?505:405,nu?20:u.sf?39:30,n=>({ult:n===52}));
+      break;
+    case 5:
+      if(u.sword)add('blade',238,6,n=>({rail:n===50}));
+      if(u.sf)add('beam',231,36,n=>({rail:n===50}));
+      if(u.pt30)add('blade',338,24,n=>({block:n>=36&&n<=44,ult:n===44}),'; + O');
+      if(u.office)add('growth',356,24,n=>({fire:n===38,fireTap:n===38,sub:n===107,ex:n===215}),'被动　J → U → I');
+      break
+   }
+ }
+ if(u.sword){
+    takes.push({name:'连结五连斩',key:'K',variant:'觉醒',camera:'pole',frames:444,range:18,
+       hint:'Ctrl　双刀对接 → 长按 K',input:n=>({awaken:n===25,melee:n>=110&&n<297})});
+    takes.push({name:'大招连段',key:'O',variant:'觉醒',camera:'sunset',frames:634,range:28,initialHP:2500,
+       hint:'Ctrl → U → I → K → L → O　斩裂残血靶机',
+       input:n=>({awaken:n===25,sub:n===110,ex:n===148,meleeTap:n===225,rail:n===273,ult:n===322})})
+ }
+ return takes
+}

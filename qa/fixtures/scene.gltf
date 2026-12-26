@@ -1,0 +1,258 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 360,
+      "max": [
+        1.909999966621399,
+        7.811999797821045,
+        0.9950000047683716
+      ],
+      "min": [
+        -1.909999966621399,
+        0.03400000184774399,
+        -0.550000011920929
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 360,
+      "bufferView": 0,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 360,
+      "bufferView": 0,
+      "byteOffset": 24
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 540,
+      "bufferView": 1,
+      "byteOffset": 0
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 14400,
+      "byteStride": 40,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 14400,
+      "byteLength": 1080,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "scene.bin",
+      "byteLength": 15480
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "COLOR_0": 2
+          },
+          "mode": 4,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "fixture",
+      "mesh": 0
+    },
+    {
+      "name": "control",
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "name": "pelvis",
+      "translation": [
+        0,
+        4.2,
+        0
+      ]
+    },
+    {
+      "name": "chest",
+      "translation": [
+        0,
+        4.87,
+        0
+      ]
+    },
+    {
+      "name": "head",
+      "translation": [
+        0,
+        6.822,
+        0
+      ]
+    },
+    {
+      "name": "RightUpLeg",
+      "translation": [
+        -0.675,
+        4.2,
+        0
+      ]
+    },
+    {
+      "name": "RightLeg",
+      "translation": [
+        -0.675,
+        2.32,
+        0
+      ]
+    },
+    {
+      "name": "RightFoot",
+      "translation": [
+        -0.675,
+        0.48,
+        0
+      ]
+    },
+    {
+      "name": "RightArm",
+      "translation": [
+        -1.57,
+        6.2,
+        0
+      ]
+    },
+    {
+      "name": "RightForeArm",
+      "translation": [
+        -1.57,
+        4.82,
+        0
+      ]
+    },
+    {
+      "name": "RightHand",
+      "translation": [
+        -1.57,
+        3.45,
+        0
+      ]
+    },
+    {
+      "name": "LeftUpLeg",
+      "translation": [
+        0.675,
+        4.2,
+        0
+      ]
+    },
+    {
+      "name": "LeftLeg",
+      "translation": [
+        0.675,
+        2.32,
+        0
+      ]
+    },
+    {
+      "name": "LeftFoot",
+      "translation": [
+        0.675,
+        0.48,
+        0
+      ]
+    },
+    {
+      "name": "LeftArm",
+      "translation": [
+        1.57,
+        6.2,
+        0
+      ]
+    },
+    {
+      "name": "LeftForeArm",
+      "translation": [
+        1.57,
+        4.82,
+        0
+      ]
+    },
+    {
+      "name": "LeftHand",
+      "translation": [
+        1.57,
+        3.45,
+        0
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "name": "rig",
+      "joints": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1
+      ]
+    }
+  ]
+}

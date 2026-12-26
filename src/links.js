@@ -1,0 +1,65 @@
+// A hit counter includes every pellet. A combat string counts one volley
+// per weapon and follows the victim, including crossfire in a team battle.
+export const downLimit=7,linkDuration=.82;
+const group={longRifle:'J',dragoon:'E',calidus:'R',xiphias:'L',bolt:'J',pellet:'J',charged:'J',slash:'K',thrust:'R',rail:'R',gravity:'R',
+   facts:'R',node:'E',wheel:'E',drone:'E',unibeam:'E',pink:'E',blue:'E',gold:'E',
+   missile:'E',mortar:'E',shieldBeam:'FJ'};
+function weapon(a,kind){
+   if(a.st?.sword&&kind==='slash'){
+      if(a.act?.spin)return 'L';
+      if(a.act?.knife)return 'knife'
+   }
+   if(kind==='shell')return a.id===3?'R':'J';
+   if(kind==='missile'&&a.id===3)return 'FR';
+   if(kind.startsWith('aux')&&kind!=='auxM')return kind;
+   return group[kind]
+}
+export function clearLinks(b){
+   b.string=null
+}
+export function follow(a,b,t){
+   const s=b?.string;
+   return s&&s.source===a.key&&s.until>t&&!b.down&&!b.dead&&!b.retreat&&!b.tech&&!b.guard&&!b.inv?s:null
+}
+export function registerHit(a,b,kind,t,canLink){
+   if(!canLink||b.breed||b.port||a.act?.over&&kind==='slash')return;
+   const slot=weapon(a,kind);
+   if(!slot)return;
+   let s=b.string;
+   if(!s||t>=s.until)s=b.string={count:0,bursts:{},mixed:false};
+   const key=a.key+'-'+slot;
+   // Interleaving a rifle shot cannot turn one multi-hit volley into two.
+   const burst=slot==='K'?0:slot==='J'?.13:slot==='E'?.48:slot==='knife'?.55:.4;
+   const recent=s.bursts[key];
+   if(recent&&t-recent.t<burst)return {scale:recent.scale};
+   const same=s.source===a.key;
+   const volley=same&&slot==='J'&&s.slot==='J'&&t-s.last<=.56;
+   // Single-weapon fire cannot build a full knockdown.
+   s.mixed||=!!s.slot&&slot!==s.slot;
+   s.count=s.mixed?s.count+1:Math.min(s.count+1,3);
+   s.source=a.key;s.slot=slot;s.last=t;s.until=t+linkDuration;
+   s.scale=s.mixed?Math.max(.6,1-.1*Math.max(0,s.count-3)):1;
+   s.bursts[key]={t,scale:s.scale};
+   return {scale:s.scale,slot,kind,volley,limit:s.count>=downLimit&&s.mixed}
+}
+// Ordinary long-range taps leave control intact. One opening per defender,
+// with no refresh from simultaneous attackers or an already active stagger.
+export function opening(b,hit,distance){
+   if(!hit?.slot||hit.kind==='node'||hit.kind==='drone'||b.linkRest||b.stun||b.act||b.guard||b.armorBreak||b.strainGrace)return 0;
+   if(hit.slot==='J')return hit.volley ? .46 : distance<=23 ? .245 : 0;
+   if(hit.slot==='E'||hit.slot==='L'||hit.slot==='R'||hit.slot==='FJ')return .29;
+   return 0
+}
+export function canRecover(h,link){
+   // Only cut recovery after the last scheduled muzzle flash.
+   return h&&link&&(
+      h.kind==='calidus'&&h.tick===8&&link.slot==='R'||
+      h.kind==='xiphias'&&h.tick===2&&link.slot==='L'||
+      h.kind==='cannon'&&h.tick&&link.slot==='R'||
+      h.kind==='gravity'&&h.tick>=3&&link.slot==='R'||
+      h.kind==='unibeam'&&h.tick===5&&link.slot==='E')
+}
+export function chaseBonus(a,b,t){
+   const s=follow(a,b,t);
+   return s&&s.slot!=='K'&&t-s.last<=.48?(b.launch||b.broken?13:7):0
+}

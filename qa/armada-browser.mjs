@@ -1,0 +1,105 @@
+// Real controls and browser render path. The fast-forward loop only feeds
+// player commands to the normal 120 Hz simulation. It never edits ship HP.
+import assert from 'node:assert/strict';
+import {start} from './base.mjs';
+const {page:p,path,browser}=await start(1536,864);
+const errors=[];
+p.on('pageerror',e=>errors.push(e.stack));
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,444))});
+try{
+ await p.addInitScript(()=>{
+    localStorage.setItem('local-arena-v1-options',JSON.stringify({quality:1,volume:0,music:0,intro:false,shake:false}));
+    localStorage.setItem('local-arena-v1-config',JSON.stringify({slot:3,enemy:5,ally:4,other:0}));
+ });
+ await p.goto(path);await p.waitForFunction(()=>window.game&&!game.restoring);
+ await p.evaluate(()=>{cancelAnimationFrame(game.raf);game.stepping=true;game.audio.stop()});
+ const click=act=>p.locator('[data-act="'+act+'"]').first().click();
+ await click('match:mode');await click('config:mode:6');await p.locator('.matcher').waitFor();
+ assert.equal(await p.locator('.hub-intro h2').textContent(),'舰队决战');
+ await p.locator('.matcher footer [data-act=close]').click();await click('start');
+ const first=await p.evaluate(()=>{
+    const g=game,s=g.sim;s.reset(110);s.cd=0;g.updateSim(.0167);
+    return [s.mode,s.cfg.map,s.fleet.ships.length,s.actors.length]
+ });
+ assert.deepEqual(first,[6,3,16,4]);
+ const tick=async(key)=>{
+    await p.keyboard.press(key);
+    return p.evaluate(()=>{const g=game,s=g.sim;g.updateSim(.03334);
+        return {key:s.player.target.key,section:s.player.target.section,ship:s.player.target.shipId}})
+ };
+ assert.equal((await tick('t')).ship,1);
+ assert.equal((await tick('z')).section,1);
+ assert.equal((await tick('n')).section,5);
+ await tick('Tab');
+ await p.evaluate(()=>{
+    const g=game,s=g.sim;s.reset(110);s.cd=0;g.input.clear();g.acc=0;
+    window.sortie=kind=>{
+       const s=g.sim,a=s.player,home=s.fleet.flag(0);
+       while(!s.result&&s.t<150){
+          const b=a.target,d=a.p.distanceTo(b.p),dy=b.p.y-a.p.y,aboard=a.deck>=0;
+          const c={z:d>(aboard?6:19)?1:0,dashHeld:d>108&&!aboard,fire:d<a.st.range-4,sub:!aboard&&d<90&&!a.sub,
+            up:!aboard&&dy>4,down:!aboard&&dy< -3,salvo:!aboard&&!home.salvo,board:true,melee:d<12};
+          s.step(1/120,c);g.lastCmd=c;
+          const batch=s.drain();
+          g.battleEvents(batch);
+          const stop=kind==='combat'&&s.t>.86||kind==='deck'&&a.deck===1&&a.latch>=1;
+          if(!s.result&&(stop||Math.round(120*s.t)%16===0)){
+             g.chase.update(s,g.land,.105);g.fx.update(s,g.camera,.105);
+          }
+          if(stop)break
+       }
+       g.updateSim(0);
+       return {deck:a.deck,ap:a.hp,weapon:a.weaponDamage,breaches:a.breaches,t:s.t,
+          winner:s.result?.winner,sinking:s.result?.sinking,shot:g.finale?.duration}
+    }
+ });
+ for(const k of ['combat','deck','finish']){
+    const state=await p.evaluate(k=>window.sortie(k),k);console.log(k,state);
+    if(k==='deck')assert.equal(state.deck,1);
+    if(k==='finish'){assert.equal(state.winner,0);assert.equal(state.sinking,1);assert.ok(state.breaches>=1);assert.equal(state.shot,12.4)}
+    await p.screenshot({path:'shots/armada-'+k+'.jpg',quality:95})
+ }
+ for(const time of [.54,3.77,6.79,8.71,11.75]){
+    const data=await p.evaluate(t=>{
+       const g=game;
+       g.finishTime=t;g.updateSim(0);
+       return [g.screen,g.finale.parts.length,g.finale.parts.every(q=>Number.isFinite(q.body.position.length())),g.renderer.info.render.calls];
+    },time);
+    assert.deepEqual(data.slice(0,3),['battle',8,true]);
+    await p.screenshot({path:'shots/sinking-'+time+'.jpg',quality:94})
+ }
+ await p.evaluate(()=>{game.finishTime=12.36;game.updateSim(.067)});
+ assert.equal(await p.locator('.winner').innerText(),'VICTORY');
+ assert.ok((await p.locator('.armada-report').innerText()).includes('对舰输出'));
+ await p.screenshot({path:'shots/armada-win.jpg',quality:94,animations:'disabled'});
+ await click('restart');await p.evaluate(()=>game.updateSim(.034));
+ assert.equal(await p.evaluate(()=>game.sim.fleet.count(1)),8);
+ await p.evaluate(()=>{
+    const g=game,s=g.sim;s.reset(110);s.cd=0;window.sortie('finish');
+    if(!g.finale||!s.result)throw Error('No second ending');
+ });
+ await p.keyboard.press('Enter');await p.evaluate(()=>game.updateSim(.0334));
+ assert.equal(await p.evaluate(()=>game.screen),'result');
+ await click('hangar');
+ assert.equal(await p.evaluate(()=>game.screen),'home');
+ const memory=await p.evaluate(()=>{
+    const rows=[],g=game;
+    for(let i=0;i<6;i++){
+       g.start();
+       const s=g.sim,a=s.player,b=s.fleet.flag(1).ports[3];
+       s.cd=0;g.updateSim(.0167);
+       a.wear[1]=1000;g.updateSim(.0167);
+       for(const ship of s.escortsFor(a))s.fleet.strike(s,ship.ports[3],120000,ship.p);
+       s.damage(a,b,120000,'bolt',b.p.clone());s.checkResult();g.battleEvents(s.drain());
+       for(const t of [.2,4.26,7.8,10.3]){g.finishTime=t;g.updateSim(0)}
+       g.home();g.renderLobby(1/60);
+       if(g.finale||g.fx)throw Error('stale combat state');
+       const r=g.renderer.info;rows.push([r.memory.geometries,r.memory.textures,r.programs.length])
+    }
+    return rows
+ });
+ console.log('hangar resources',JSON.stringify(memory));
+ for(const row of memory.slice(2))assert.deepEqual(row,memory[1]);
+ assert.deepEqual(errors,[]);
+ console.log('flight, reactor, verdict, replay, skip and GPU resource cleanup OK')
+}finally{await browser.close()}

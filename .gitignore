@@ -1,0 +1,15 @@
+/node_modules/
+/data/
+/dist/
+/shots/
+/test.html
+/qa/*.pcm
+/qa/*.mp4
+.DS_Store
+.env
+.env.*
+*.sqlite*
+*.log
+*.blend[0-9]*
+__pycache__/
+*.pyc

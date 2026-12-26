@@ -1,0 +1,337 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {V,PI,units} from '../src/common.js';
+import {Armada,ARMADA} from '../src/armada.js';
+import {Battle,centerOf} from '../src/battle.js';
+import {at,anchor,GENERATOR,BATTERY,ENGINE,HULL,DOCK,REACTOR,active} from '../src/warfleet.js';
+import {applyFrame,smoothFrame} from '../src/online.js';
+import {Rooms} from '../server/matches.mjs';
+
+const dt=1/120;
+function war(config={}){
+   const sim=new Armada({slot:3,enemy:6,ally:2,other:1,...config},518);
+   const a=sim.player,f=sim.fleet,home=f.flag(0),enemy=f.flag(1);
+   sim.cd=0;
+   return {sim,a,f,home,enemy}
+}
+function run(sim,n,cmd={}){
+   const first=sim.drain();
+   for(let i=0;i<n&&!sim.result;i++)sim.step(dt,cmd,{1:cmd,2:{},3:{},4:{}});
+   return first.concat(sim.drain())
+}
+function hit(sim,a,u,section,n=680){
+   const b=u.ports[section];
+   return sim.damage(a,b,n,'bolt',centerOf(b))
+}
+function clearEscorts(sim,team=1){
+   const f=sim.fleet;
+   for(const u of f.ships)if(u.team===team&&!u.flag&&active(u))f.strike(sim,u.ports[HULL],99999,u.p);
+   assert.equal(f.guards(f.flag(team)),0)
+}
+test('dedicated theatre leaves orbital duels intact and puts both fleets inside the play space',()=>{
+   const duel=new Battle({map:3});assert.equal(duel.mode,0);assert.ok(!duel.armada);
+   const {sim,a,f}=war({map:0,mode:2});
+   assert.equal(sim.mode,ARMADA);assert.equal(sim.cfg.map,3);
+   assert.equal(f.ships.length,16);assert.equal(f.units.length,88);
+   for(const t of [0,1]){
+      assert.equal(f.count(t),8);assert.equal(f.links(t).length,2);assert.ok(f.flag(t).flag);
+      assert.equal(f.units.filter(u=>!u.ship&&u.team===t).length,36);
+   }
+   assert.equal(f.ships.filter(u=>u.flag).length,2);
+   assert.ok(f.ships.every(u=>Math.abs(u.p.z)<sim.edge));
+   a.p.set(1000,0,500);sim.constrain(a);assert.equal(a.p.z,sim.edge);
+   const ship=f.flag(1);a.p.copy(ship.p);sim.constrain(a);assert.ok(centerOf(a).distanceTo(ship.p)>8)
+});
+test('both fleets double escort hulls only, including relays and dock targeting',()=>{
+   const {sim,f}=war();
+   const hulls=[16400,4626,5644,5018,4860,6116,5096,6428];
+   for(const u of f.ships){
+      const expected=hulls[u.index>>1];
+      assert.equal(u.hp,expected);
+      assert.equal(u.max,expected);
+      assert.deepEqual(u.ports.map(p=>p.max),u.flag?
+         [5500,1920,1520,expected,3910,expected]:[480,500,440,expected,690,expected]);
+      if(u.flag)continue;
+      f.strike(sim,u.ports[HULL],480+expected/2,u.p);
+      assert.equal(u.hp,expected/2);assert.ok(active(u));
+      assert.equal(u.ports[DOCK].hp,u.hp);assert.equal(u.ports[HULL].hp,u.hp)
+   }
+   for(const team of [0,1])assert.equal(f.guards(f.flag(team)),7)
+});
+test('orders, section, home and switch keys select real live targets',()=>{
+   const {sim,a,f,enemy,home}=war();
+   run(sim,1,{order:true});assert.equal(a.target,enemy.ports[GENERATOR]);
+   run(sim,1,{part:true});assert.equal(a.target,enemy.ports[BATTERY]);
+   run(sim,1,{part:true});assert.equal(a.target,enemy.ports[ENGINE]);
+   const decoy=sim.actors[3];decoy.p.copy(a.p).add(V(0,0,12));
+   run(sim,1,{order:true});assert.ok(sim.actors.includes(a.target)&&a.target.ace);
+   run(sim,1,{order:true});assert.ok(f.links(1).some(u=>u.index===a.target.shipId));
+   run(sim,1,{home:true});assert.equal(a.target,home.ports[DOCK]);
+   const shots=a.shots;
+   run(sim,21,{fire:true,sub:true,ult:true});assert.equal(a.shots,shots);
+   run(sim,1,{lock:true});assert.equal(a.target.team,1)
+});
+test('actual segment collision selects external station, stern approach and intervening escort',()=>{
+   const {sim,enemy:u}=war();
+   const atPort=(id,from)=>sim.collide(from,anchor(u,id),0,.22).target;
+   assert.equal(atPort(GENERATOR,at(u,0,22,62)),u.ports[GENERATOR]);
+   assert.equal(atPort(BATTERY,at(u,0,19,6)),u.ports[BATTERY]);
+   assert.equal(atPort(ENGINE,at(u,0,2,-59)),u.ports[ENGINE]);
+   assert.equal(atPort(ENGINE,at(u,0,2,61)),u.ports[HULL]);
+   assert.equal(sim.collide(at(u,0,2,-66),at(u,0,2,-36),1,.12).target,null);
+   assert.notEqual(atPort(REACTOR,at(u,18.9,20,-8)),u.ports[REACTOR]);
+   u.open=true;assert.equal(atPort(REACTOR,at(u,18.9,20,-8)),u.ports[REACTOR])
+});
+test('projectiles and pilots respect both mirrored deck and hangar contours',()=>{
+   const {sim,a,home,enemy}=war();
+   for(const u of [home,enemy])for(const [x,y,z] of [[18.9,4.63,3],[-17.5,2.93,6]]){
+      const mid=at(u,x,y,z);
+      const hit=sim.collide(at(u,x,26,z),mid,1-u.team,.2);
+      assert.equal(hit.target,u.ports[HULL]);
+      a.p.copy(mid).y-=4.1;
+      sim.constrain(a);
+      assert.ok(centerOf(a).distanceTo(mid)>5)
+   }
+});
+test('all seven escort hulls guard each flagship independently, including both relays',()=>{
+   for(const team of [0,1]){
+      const {sim,f}=war(),a=sim.actors[1-team],flag=f.flag(team);
+      const snapshot=()=>[flag.hp,...flag.ports.map(p=>p.hp)];
+      const before=snapshot(),dealt=a.shipDamage,gauge=a.gauge;
+      assert.equal(f.guards(flag),7);
+      flag.open=true;
+      for(const b of flag.ports){
+         for(const kind of ['slash','bolt','fireSupport','ult']){
+            assert.equal(sim.damage(a,b,999999,kind,b.p,false,null,true),false)
+         }
+         assert.equal(f.strike(sim,b,999999,b.p),0)
+      }
+      assert.deepEqual(snapshot(),before);assert.equal(a.shipDamage,dealt);assert.equal(a.gauge,gauge);
+      for(const u of f.links(team))hit(sim,a,u,GENERATOR,840);
+      assert.equal(f.links(team).length,0);assert.equal(f.guards(flag),7);
+      assert.deepEqual(snapshot(),before);
+      const escorts=f.ships.filter(u=>u.team===team&&!u.flag).sort((a,b)=>Number(a.relay)-Number(b.relay));
+      for(const [i,u] of escorts.entries()){
+         assert.equal(hit(sim,a,flag,HULL,999999),false);
+         hit(sim,a,u,HULL,999999);
+         assert.equal(f.guards(flag),6-i);
+         assert.deepEqual(snapshot(),before)
+      }
+      assert.equal(sim.drain().filter(e=>e.type==='flagExposed'&&e.ship===flag.index).length,1);
+      assert.equal(f.guards(f.flag(1-team)),7);
+      assert.ok(hit(sim,a,flag,GENERATOR,450));
+      assert.ok(flag.ports[GENERATOR].hp<before[1]);assert.equal(flag.hp,flag.max)
+   }
+});
+test('protected flag cannot be boarded or spend a support salvo, even with an offline generator',()=>{
+   const {sim,a,home,enemy}=war();
+   enemy.ports[GENERATOR].hp=0;
+   a.p.copy(at(enemy,20,11,24));a.target=enemy.ports[HULL];
+   run(sim,12,{board:true,salvo:true});
+   assert.equal(a.deck,-1);assert.equal(home.salvo,0);assert.equal(enemy.hp,enemy.max)
+});
+test('shield, gun damage and engine damage have separate consequences after escorts sink',()=>{
+   const {sim,a,f,enemy,home}=war();clearEscorts(sim);
+   const shield=enemy.ports[GENERATOR],capacity=shield.hp;
+   hit(sim,a,enemy,BATTERY,450);
+   assert.ok(shield.hp<capacity);
+   assert.equal(enemy.hp,enemy.max);assert.equal(enemy.ports[BATTERY].hp,enemy.ports[BATTERY].max);
+   hit(sim,a,enemy,GENERATOR,2500);assert.equal(shield.hp,0);
+   hit(sim,a,enemy,ENGINE,1510);
+   const p=enemy.p.clone(),q=home.p.clone();
+   run(sim,112);assert.equal(enemy.p.distanceTo(p),0);assert.ok(home.p.distanceTo(q)>.1);
+   assert.ok(!enemy.dead&&enemy.ports[BATTERY].hp);
+   const before=f.rounds.length;f.launch(sim,enemy,home);
+   assert.equal(f.rounds.length,before+1);
+   hit(sim,a,enemy,BATTERY,1800);f.launch(sim,enemy,home);assert.equal(f.rounds.length,before+1);
+   assert.equal(enemy.ports[BATTERY].hp,0);assert.equal(enemy.ports[ENGINE].hp,0);
+   assert.ok(!enemy.dead)
+});
+test('flagship support sends three timed shots and cooldown is shared',()=>{
+   const {sim,a,home,enemy}=war();
+   clearEscorts(sim);sim.lock(a,enemy.ports[GENERATOR]);const before=enemy.ports[0].hp;
+   const first=run(sim,1,{salvo:true});assert.equal(first.filter(e=>e.type==='order').length,1);
+   assert.equal(enemy.ports[0].hp,before);assert.ok(home.salvo>21);
+   const events=run(sim,275,{salvo:true});
+   assert.equal(events.filter(e=>e.type==='broadside'&&e.assist).length,3);
+   assert.equal(events.filter(e=>e.type==='order').length,0);
+   assert.ok(a.weaponDamage['旗舰火力支援']>0);
+   home.salvo=0;home.ports[BATTERY].hp=0;
+   assert.equal(run(sim,3,{salvo:true}).filter(e=>e.type==='order').length,0)
+});
+test('fleet fire actually strikes pilots but its forecast can be dodged or blocked',()=>{
+   const trial=(how)=>{
+      const {sim,a,f,enemy}=war();a.p.copy(at(enemy,0,14,70));a.yaw=0;
+      f.launch(sim,enemy,a);
+      const r=f.rounds.at(-1);assert.equal(r.threat,a.key);
+      if(how==='escape')a.p.x+=20;
+      if(how==='guard'){a.guard=true;a.guardTime=.31}
+      f.resolve(sim,r);return a.max-a.hp
+   };
+   assert.ok(trial('hit')>0);assert.equal(trial('escape'),0);assert.ok(trial('guard')<trial('hit'))
+});
+test('hostile deck is locked before shield collapse, tracks ship, and permits a real reactor kill',()=>{
+   const {sim,a,f,enemy}=war();
+   a.p.copy(at(enemy,20,11,24));a.target=enemy.ports[GENERATOR];
+   run(sim,12,{board:true});assert.equal(a.deck,-1);
+   clearEscorts(sim);hit(sim,a,enemy,GENERATOR,3000);assert.equal(enemy.ports[0].hp,0);assert.ok(enemy.hp>11000);
+   run(sim,98,{board:true});assert.equal(a.deck,1);assert.equal(a.latch,1);
+   assert.equal(a.target,enemy.ports[REACTOR]);assert.equal(a.airborne,false);
+   const gap=a.p.y-enemy.p.y;run(sim,36);assert.ok(Math.abs(a.p.y-enemy.p.y-gap)<.01);
+   const b=enemy.ports[REACTOR],old=b.hp;
+   run(sim,75,{fire:true});assert.ok(b.hp<old);assert.equal(sim.result,null);
+   const events=run(sim,1400,{fire:true,melee:true,z:1});
+   assert.equal(sim.result?.winner,0);assert.equal(sim.result.sinking,1);assert.equal(a.breaches,1);
+   assert.equal(f.count(1),0);assert.ok(events.some(e=>e.type==='sunk'&&e.core));
+   assert.ok(a.weaponDamage['反应堆殉爆']>0)
+});
+test('boarding can be aborted and the core shutters close again',()=>{
+   const {sim,a,enemy}=war();clearEscorts(sim);hit(sim,a,enemy,GENERATOR,7800);
+   a.p.copy(at(enemy,20,11,24));a.target=enemy.ports[HULL];
+   run(sim,124,{board:true});assert.equal(a.deck,1);assert.ok(enemy.open);
+   run(sim,1,{up:true});assert.equal(a.deck,-1);assert.equal(enemy.open,false);
+   assert.equal(hit(sim,a,enemy,REACTOR),false)
+});
+test('multiple detonations preserve per-weapon totals and escorts never respawn',()=>{
+   const {sim,a,f}=war();
+   const victims=f.ships.filter(q=>!q.flag&&q.team).slice(0,2);
+   const sum=()=>Object.values(a.weaponDamage).reduce((s,n)=>s+n,0);
+   for(const u of victims){
+      sim.fleet.strike(sim,u.ports[GENERATOR],u.ports[0].hp,anchor(u,0),a);u.open=true;
+      hit(sim,a,u,REACTOR,900);assert.ok(!active(u));assert.equal(sum(),a.dealt)
+   }
+   assert.equal(a.breaches,2);assert.equal(a.sunk,2);
+   run(sim,1200);assert.ok(victims.every(u=>u.dead));
+   assert.ok(!sim.result);assert.equal(a.dealt,sum())
+});
+test('return to home flagship supports repairs, not remote resupply or free repeat healing',()=>{
+   const {sim,a,home}=war();
+   a.hp=1000;a.wear[0]=1000;a.mag=1;
+   run(sim,170,{home:false,board:true});assert.equal(a.hp,1000);
+   a.p.copy(at(home,22,15,20));sim.lock(a,home.ports[DOCK]);
+   run(sim,72,{board:true});assert.equal(a.repairs,0);
+   run(sim,115,{board:true});assert.equal(a.repairs,1);assert.ok(a.hp>1000);
+   assert.equal(a.wear[0],0);assert.equal(a.mag,a.st.mag);assert.equal(a.sprint,1);
+   run(sim,181,{board:true});assert.equal(a.repairs,1)
+});
+test('aces intercept intruders, pilot deaths relaunch and timeout compares flagship integrity',()=>{
+   const {sim,a,enemy}=war();a.p.copy(at(enemy,22,14,37));
+   const ace=sim.actors.find(b=>b.team&&b.ace);sim.taskAI(ace);assert.equal(ace.target,a);
+   sim.damage(ace,a,99999,'bolt',centerOf(a));assert.ok(a.dead);assert.equal(a.respawn,6);
+   run(sim,728);assert.ok(!a.dead);assert.ok(!sim.result);
+   enemy.hp-=100;sim.timeLeft=dt;run(sim,1);
+   assert.ok(sim.result.timeout);assert.equal(sim.result.win,true);assert.equal(sim.result.sinking,null)
+});
+test('an AI raider can board a breached home ship and is the priority for an intercept order',()=>{
+   const {sim,a,home}=war();
+   const raider=sim.actors[3];
+   clearEscorts(sim,0);home.ports[GENERATOR].hp=0;
+   raider.p.copy(at(home,14,11,54));sim.taskAI(raider);
+   const defend={1:{},2:{},3:{}};
+   const advance=()=>{sim.step(dt,{},defend);sim.drain()};
+   advance();assert.equal(raider.deck,home.index);
+   a.order=0;sim.changeOrder(a);assert.equal(a.target,raider);
+   sim.taskAI(sim.actors[2]);assert.equal(sim.actors[2].target,raider);
+   for(let i=0;i<120*14&&!sim.result;i++)advance();
+   assert.equal(raider.breaches,1);assert.equal(sim.result.sinking,home.index);assert.equal(sim.result.winner,1)
+});
+test('patrol arcs clear hulls and stay in sync on both clients',()=>{
+   const {f}=war(),guest=new Armada({},72).fleet;
+   let approaches=0;
+   for(let t=0;t<80;t+=.4){
+      for(const u of f.ships)u.progress=t;
+      f.time=t;f.advance(t);guest.receive(f.snapshot(),1);
+      for(const q of f.units.slice(16)){
+         const shadow=guest.units[q.index];
+         assert.ok(shadow.p.distanceTo(q.p)<1e-5);assert.equal(q.size,shadow.size);
+         for(const u of f.ships){
+            const dx=Math.abs(q.p.x-u.p.x)/u.size,dz=Math.abs(q.p.z-u.p.z)/u.size;
+            if(dx>17||dz>41)continue;
+            const dy=(q.p.y-u.p.y)/u.size;
+            assert.ok(dy>15||dy< -9);approaches++
+         }
+      }
+   }
+   assert.ok(approaches>10)
+});
+test('unattended fleets damage each other, casualties and commander loss end a match',()=>{
+   const {sim,a,f,home}=war();
+   for(let i=0;i<120*180&&!sim.result;i++){sim.step(dt);sim.drain()}
+   assert.ok(f.losses[0]+f.losses[1]>0);assert.ok(a.received>0);
+   assert.ok(sim.result&&!sim.result.timeout);assert.equal(home.hp,0);assert.equal(sim.result.winner,1)
+});
+for(let id=0;id<units.length;id++)test(units[id].name+' primary, melee and specials can target a warship without moving it',()=>{
+   const {sim,a,enemy}=war({slot:id});clearEscorts(sim);
+   a.p.copy(at(enemy,0,5,74));a.target=enemy.ports[0];a.yaw=0;
+   const start=enemy.p.clone();
+   run(sim,101,{fire:true});assert.ok(a.shipDamage>0,'primary missed');
+   const prev=a.shipDamage;
+   a.gauge=100;run(sim,1,{ult:true});run(sim,483,{sub:true,subHeld:true});
+   assert.ok(a.shipDamage>=prev);assert.ok(enemy.p.distanceTo(start)<15);
+   assert.ok(sim.actors.every(q=>Number.isFinite(q.p.length()+q.energy+q.hp)));
+   assert.equal(a.dealt,Object.values(a.weaponDamage).reduce((n,v)=>n+v,0))
+});
+for(const capacity of [2,4])test('network fleet perspective, devices, relaunch and server verdict in '+capacity+' seats',()=>{
+   const rooms=new Rooms(()=>1000),names=['alpha','beta','gamma','delta'].slice(0,capacity);
+   assert.throws(()=>rooms.change('alpha','create',{unit:0,capacity,map:2,armada:true}),/轨道/);
+   const {room:{code}}=rooms.change('alpha','create',{unit:3,map:3,armada:true,capacity});
+   for(const name of names.slice(1))rooms.change(name,'join',{unit:6,code});
+   for(const name of names)rooms.change(name,'ready',{code,ready:true});
+   rooms.change('alpha','start',{code});
+   const sim=rooms.rooms.get(code).sim;sim.cd=0;
+   assert.equal(sim.mode,ARMADA);assert.equal(sim.actors.length,capacity+2);
+   const target=sim.player.target;
+   rooms.sync('alpha',{code,input:{salvo:true}});
+   rooms.sync('beta',{code,input:{part:true}});
+   for(let i=0;i<282;i++)rooms.step();
+   const packet=name=>JSON.parse(JSON.stringify(rooms.sync(name,{code,after:0})));
+   const state=packet('beta'),view=new Armada(sim.cfg,9881);
+   const events=applyFrame(view,state,2,true);
+   assert.equal(view.player.team,0);assert.equal(view.fleet.flag(0).index,1);
+   assert.equal(view.actors[0].target,view.fleet.ships[target.shipId].ports[HULL]);
+   assert.equal(view.player.target.section,BATTERY);
+   assert.equal(view.actors[0].target.hp,sim.actors[0].target.hp);
+   assert.ok(events.some(e=>e.type==='navalHit'&&e.b?.port&&e.a?.key===1));
+   assert.ok(view.fleet.flag(1).salvo>0);
+   const p=view.actors[0].target;applyFrame(view,state,2,false);smoothFrame(view,.05);
+   assert.equal(view.actors[0].target,p);
+   const h=sim.fleet.flag(1);
+   assert.equal(view.fleet.guards(view.fleet.flag(0)),7);
+   assert.equal(hit(sim,sim.player,h,HULL,999999),false);assert.equal(sim.result,null);
+   clearEscorts(sim);rooms.step();
+   applyFrame(view,packet('beta'),2,true);
+   assert.equal(view.fleet.guards(view.fleet.flag(0)),0);
+   assert.equal(view.fleet.guards(view.fleet.flag(1)),7);
+   hit(sim,sim.player,h,HULL,999999);rooms.step();
+   for(const [i,name] of names.entries()){
+      const out=packet(name).result;
+      assert.equal(out.sinking,1);assert.equal(out.win,i%2===0);
+      assert.equal(out.armada.sunk,i===0?1:0);assert.equal(out.weapons.reduce((n,w)=>n+w.damage,0),out.damage)
+   }
+});
+
+test('fleet exhibition launches four autonomous pilots on the orbital map',()=>{
+ const s=new Armada({watch:'fleet',slot:0,enemy:1,ally:2,other:3},123);
+ assert.ok(s.watching&&s.bots.length===4&&s.cfg.map===3);
+ assert.deepEqual(s.actors.map(a=>a.badge),['A1','B1','A2','B2']);
+ assert.ok(s.actors.every(a=>!a.isPlayer&&a.target))
+});
+test('scaled hulls leave flight and docking clearance for both fleets throughout patrol',()=>{
+   const {sim,f}=war();
+   for(let t=0;t<=300;t+=.5){
+      for(const u of f.ships)u.progress=t;
+      f.advance(t);
+      for(const u of f.ships){
+         const length=100.5*u.size/8.03;
+         assert.ok(length>=(u.flag?23:u.relay?13.8:10.9));
+         assert.ok(Math.abs(u.p.z)+55*u.size<sim.edge);
+         assert.ok(Math.abs(u.p.x)+26*u.size<sim.edge);
+         for(const b of u.ports)assert.ok(b.p.y<67);
+         for(const v of f.ships)if(v.index>u.index){
+            const width=26*(u.size+v.size),span=55*(u.size+v.size);
+            assert.ok(Math.abs(u.p.x-v.p.x)>width||Math.abs(u.p.z-v.p.z)>span,
+              'overlap '+u.index+'/'+v.index+' at '+t)
+         }
+      }
+   }
+});
