@@ -73,14 +73,8 @@ const films={
   3:{url:sampleURL,cols:5,frames:29,w:448,h:276,color:'#66d9ff',caption:'精神力框架样本',label:'PSYCHO-FRAME',time:1.68},
   [SF]:{url:seedURL,cols:6,frames:33,w:320,h:180,color:'#ffda72',caption:'SEED 觉醒',label:'KIRA YAMATO',time:1.72}
 };
-// A pilot can awaken and fire an ultimate on the same simulation tick.
-// Keep both captions on one portrait, with the weapon's timing and controls.
-function combine(prev,shot){
- if(shot.a.id!==PT30||prev?.a!==shot.a||prev.awakening===shot.awakening)return shot;
- const move=shot.awakening?prev:shot;
- move.awakeName=(shot.awakening?shot:prev).name;
- return move
-}
+const pilotKeys={3:'amuro',[PT30]:'az',[SF]:'kira',[SI]:'shinn',[WATARU]:'wataru'};
+
 function drawPanel(hud,shot,u,side=null){
  const {film:f,img,src,a}=shot,c=hud.ctx,cabin=hud.app.cockpit.active;
  const color=f?.color??(a.id===PT30?'#ff5368':a.id===3?'#51ffdc':a.st.ui);
@@ -97,11 +91,12 @@ function drawPanel(hud,shot,u,side=null){
  c.beginPath();c.moveTo(0,dy);c.lineTo(w,0);c.lineTo(w-cut,h-dy);c.lineTo(0,h);c.closePath();
  c.save();c.clip();
  if(side){c.translate(w,0);c.scale(-1,1)}
- if(f){
+ if(f&&ready(img)){
     const frame=Math.min(f.frames-1,Math.floor(clamp((u-.025)/.824)*f.frames));
     const ih=w*f.h/f.w;
     c.drawImage(img,frame%f.cols*f.w+1,Math.floor(frame/f.cols)*f.h+1,f.w-2,f.h-2,0,(h-ih)*.5,w,ih)
- }else portrait(c,...src,w,h,1.045+.07*u,.5,u);
+ }else if(src)portrait(c,...src,w,h,1.045+.07*u,.5,u);
+ else drawTrails(c,w,h,u,pilots.az.sky,pilots.az.trails);
  const shade=c.createLinearGradient(0,.72*h,0,h);
  shade.addColorStop(0,'#03092100');shade.addColorStop(1,'#051129f5');
  hud.rect(0,0,w,h,shade);
@@ -112,17 +107,24 @@ function drawPanel(hud,shot,u,side=null){
  hud.bar(-12,-32,85,36,watching?a.tint:color,11);
  if(side)c.scale(-1,1);
  const dir=side?-1:1;
- hud.text(watching?shot.a.badge:hud.app?.input?.usingPad?hud.app.input.xbox.label('awaken'):'CTRL',dir*30,-14,18,'#041024','center','oxanium',800,0,54);
+ const pad=hud.app.input.usingPad&&hud.app.input.xbox;
+ const key=shot.awakening?(pad?pad.label('awaken'):'CTRL'):ultimateKey(pad,shot);
+ hud.text(watching?a.badge:key,dir*30,-14,18,'#041024','center','oxanium',800,0,54);
  if(src?.[1]){
     const name=pilots[src[1]].name;
     hud.text(name,dir*18,-49,16,'#fff',side?'right':'left',undefined,700,3,w*.55)
  }
  if(shot.awakeName)hud.text(shot.awakeName,dir*(src?.[1]?166:18),-49,16,'#ffd4df',side?'right':'left',undefined,750,3,w*.4);
  const width=w*.792;
- hud.text(f?.caption??shot.name,dir*86,-14,19,'white',side?'right':'left',undefined,750,0,width-96-w*.215);
+ hud.text(shot.name,dir*86,-14,19,'white',side?'right':'left',undefined,750,0,width-96-w*.215);
  const showUnit=watching||!f;
  hud.text(showUnit?units[a.id].name:f.label,dir*width,-14,showUnit?16:13,color,side?'left':'right',showUnit?undefined:'oxanium',700,1,w*.215);
- c.restore()
+ c.restore();
+ return y+h
+}
+
+function ultimateKey(pad,shot){
+ return pad?pad.move(shot.a.st,shot.sword?5:4):shot.sword?';+O':'O'
 }
 
 export class PilotCutin{
@@ -141,82 +143,102 @@ export class PilotCutin{
  source(id){
     const custom=this.custom.get(id);
     if(ready(custom))return [custom,null];
-    if(id===WATARU&&ready(this.wataru))return [this.wataru,'wataru'];
-    if(id===SI&&ready(this.shinn))return [this.shinn,'shinn'];
-    if(id===SF&&ready(this.kira))return [this.kira,'kira'];
-    if(id===PT30&&ready(this.az))return [this.az,'az'];
-    if(id===3&&ready(this.amuro))return [this.amuro,'amuro']
+    const key=pilotKeys[id];
+    if(key&&ready(this[key]))return [this[key],key]
  }
+ // The live finisher camera waits for the local pilot to leave the screen.
+ get shot(){return this.lanes[0][0]??null}
  clear(){
-    this.shot=null;
     for(const lane of this.lanes)lane.length=0
  }
- awaken(a,watching=false){
-    const film=films[a.id];
-    if(!film&&a.id!==PT30)return;
-    const shot={a,awakening:true,time:0,duration:film?.time??1.2};
-    if(film)Object.assign(shot,{film,img:this.films.get(film)});
-    else shot.name='觉醒 · '+awakenings[a.id][0];
-    if(watching)this.enqueue(shot);
-    else this.shot=combine(this.shot,shot)
- }
- enqueue(shot){
-    const {a}=shot;
-    // A fast follow-up can happen while the same portrait is still visible.
-    // Keep its seat and update the caption without opening a duplicate panel.
-    for(const lane of this.lanes){
-       const index=lane.findIndex(prev=>prev.a===a&&!prev.film&&!shot.film);
-       if(index<0)continue;
-       if(index===0)shot.time=Math.min(lane[0].time,shot.duration*.1);
-       lane[index]=combine(lane[index],shot);return
+ event(app,{type,a,name}){
+    if(type!=='awaken'&&type!=='ult')return;
+    const {sim}=app;
+    if(!app.s.cutin||app.finale||sim.result||!a||(!sim.watching&&a!==sim.player))return;
+    // Choose by available assets, independent of the browser's decode timing.
+    const shot={a,awakening:type==='awaken',name,time:0,wait:0,speed:1};
+    if(shot.awakening){
+       const film=films[a.id];
+       if(!film&&a.id!==PT30)return;
+       shot.film=film;
+       shot.img=this.films.get(film);
+       shot.name=film?.caption??'觉醒 · '+awakenings[a.id][0];
+       shot.duration=film?.time??1.2
+    }else{
+       if(!pilotKeys[a.id]&&!this.custom.has(a.id))return;
+       shot.sword=a.id===PT30&&name===a.st.moves[5];
+       shot.duration=a.st.dragon?1.6:shot.sword?.92:1.24
     }
-    // sim.player is only the camera target in a broadcast. Prefer the team's
-    // edge, use the other one if free, and queue simultaneous squad triggers.
-    const side=a.team%2;
-    const [own,other]=[this.lanes[side],this.lanes[1-side]];
-    (own.length<=other.length?own:other).push(shot)
+    this.enqueue(shot,sim.watching)
  }
- drawBroadcast(hud,dt){
-    const app=hud.app;
-    if(!app.s.cutin||app.finale||app.sim.result){this.clear();return}
+ enqueue(shot,watching){
+    const {a,awakening}=shot;
+    // Only Az uses the same image for both events. Preserve the two captions
+    // together, but never merge her two independent finishers.
+    if(a.id===PT30)for(const lane of this.lanes){
+       const i=lane.findLastIndex(prev=>prev.a===a);
+       if(i<0)continue;
+       const prev=lane[i];
+       if(prev.awakening===awakening||prev.awakeName)continue;
+       const move=awakening?prev:shot;
+       move.awakeName=awakening?shot.name:prev.name;
+       move.time=Math.min(prev.time,move.duration*.1);
+       lane[i]=move;
+       return
+    }
+    if(watching){
+       // sim.player is only the camera target. Balance the two screen edges.
+       const side=a.team%2,own=this.lanes[side],other=this.lanes[1-side];
+       (own.length<=other.length?own:other).push(shot)
+    }else{
+       // Play the rest of the opener within one beat so a follow-up still
+       // lands during its attack. Keep the current film frame continuous.
+       const lane=this.lanes[0],prev=lane.at(-1);
+       if(prev)prev.speed=Math.max(1,(prev.duration-prev.time)/.62);
+       lane.push(shot)
+    }
+ }
+ prepare(shot,dt){
+    const id=shot.a.id;
+    if(shot.film&&ready(shot.img))return true;
+    if(!shot.src){
+       // Loading does not spend screen time. Fall back to the static portrait
+       // or a caption if an image fails, without blocking the rest of the queue.
+       const pending=shot.img??this.custom.get(id)??this[pilotKeys[id]];
+       if(pending&&!pending.complete&&shot.wait<.8){shot.wait+=dt;return false}
+       shot.src=this.source(id)
+    }
+    if(id===WATARU&&shot.src?.[1]==='wataru'&&shot.time>.68&&ready(this.cry))shot.src=[this.cry,'wataru'];
+    return true
+ }
+ draw(hud,dt){
+    const app=hud.app,{sim}=app;
+    if(!app.s.cutin||app.finale||sim.result){this.clear();return}
+    let rightBottom=0;
     for(const [side,lane] of this.lanes.entries()){
        while(lane.length){
-          const shot=lane[0];
-          if(shot.a.dead||(shot.awakening&&!shot.a.awake)||shot.time>=shot.duration){
+          const shot=lane[0],{a}=shot;
+          if(a.dead||(!sim.watching&&a!==sim.player)||(shot.awakening&&!a.awake)||shot.time>=shot.duration){
              lane.shift();continue
           }
-          if(!shot.film)shot.src??=this.source(shot.a.id);
-          this.advanceWataru(shot);
-          if(shot.src||ready(shot.img))drawPanel(hud,shot,shot.time/shot.duration,side);
-          shot.time+=dt;
+          if(!this.prepare(shot,dt))break;
+          const u=shot.time/shot.duration;
+          if(sim.watching||shot.awakening||!shot.src){
+             const bottom=drawPanel(hud,shot,u,sim.watching?side:null);
+             if(side)rightBottom=bottom+24
+          }else this.drawUltimate(hud,shot,u);
+          // Keep an isolated broadcast at normal speed. At fast-forward, a
+          // backlog would otherwise outlive the next pilot's awakening.
+          if(sim.watching&&lane.length>1&&app.rate>1)shot.speed=Math.min(app.rate,shot.duration/.65);
+          shot.time+=dt*shot.speed;
           break
        }
     }
+    // Boss warnings follow the charge clock and must remain visible alongside broadcasts.
+    if(sim.raid)raidCutin(hud,sim,rightBottom)
  }
- start(a,name,watching=false){
-    const sword=a.id===PT30&&name===a.st.moves[5];
-    const src=this.source(a.id);
-    const shot={a,name,src,sword,time:0,duration:a.st.dragon?1.6:sword?.92:1.24};
-    if(!watching){this.shot=(src||a.id===WATARU||a.id===PT30)?combine(this.shot,shot):null;return}
-    if(src||a.id===WATARU||a.id===PT30||a.id===SF||a.id===SI||a.id===3||this.custom.has(a.id))this.enqueue(shot)
- }
- advanceWataru(shot){
-    if(shot.a.id===WATARU&&shot.src?.[1]==='wataru'&&shot.time>.68&&ready(this.cry))shot.src=[this.cry,'wataru']
- }
- draw(hud,dt){
-    if(hud.app.sim.raid)raidCutin(hud,hud.app.sim);
-    if(hud.app.sim.watching)return this.drawBroadcast(hud,dt);
-    const shot=this.shot;
-    if(!shot)return;
-    const {a,duration,name}=shot,app=hud.app;
-    const u=(shot.time+=dt)/duration;
-    if(u>=1||a.dead||a!==app.sim.player||app.sim.result||!app.s.cutin){this.shot=null;return}
-    if(shot.awakening&&!a.awake){this.shot=null;return}
-    if(!shot.film)shot.src??=this.source(a.id);
-    this.advanceWataru(shot);
-    const {src}=shot;
-    if(!src&&!ready(shot.img))return;
-    if(shot.awakening)return drawPanel(hud,shot,u);
+ drawUltimate(hud,shot,u){
+    const {a,name,src}=shot,app=hud.app;
     const c=hud.ctx,cabin=app.cockpit.active;
     const compact=cabin||a.st.dragon||a.id===SI&&a.awake;
     const w=Math.min(hud.w*(compact?.34:.478),hud.h*(compact?.58:.87)),h=w/3.02;
@@ -252,7 +274,7 @@ export class PilotCutin{
     hud.bar(-12,-31,w*.51,38,'#040d1af5',9);
     hud.bar(-12,-31,69,38,color,9);
     const box=hud.app?.input?.usingPad&&hud.app.input.xbox;
-    hud.text(box?box.move(a.st,shot.sword?5:4):shot.sword?';+O':'O',24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
+    hud.text(ultimateKey(box,shot),24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
     hud.text(name,66,-11,19,'white','left',undefined,750,0,w*.51-93);
     c.restore()
  }
@@ -279,8 +301,8 @@ export class PilotCutin{
        focus.disabled=save.disabled=!draft;
        state.textContent=draft?'调整画面后点保存':this.custom.has(id)?'当前使用自定义立绘':src?.[1]?'默认驾驶员 · '+pilots[src[1]].name:'选图后，按 O 时会先显示驾驶员';
     };
-    for(const img of [this.az,this.amuro,this.kira,this.shinn])if(!img.complete){
-       img.addEventListener('load',()=>{if(canvas.isConnected&&!draft)preview()},{once:true})
+    for(const key of Object.values(pilotKeys))if(!this[key].complete){
+       this[key].addEventListener('load',()=>{if(canvas.isConnected&&!draft)preview()},{once:true})
     }
     select.onchange=()=>{revision++;draft=null;preview()};
     focus.oninput=preview;

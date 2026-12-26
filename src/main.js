@@ -390,6 +390,7 @@ class Game{
  get cockpitOn(){return this.cockpitOverride??this.s.cockpit}
  option(key,value){
    this.s[key]=value;
+   if(key==='cutin'&&!value)this.portraits.clear();
    if(key==='cockpit'){this.cockpitOverride=undefined;this.ui.cameraButton()}
    save('options',this.s);this.audio.update();
    const el=$('value-'+key);if(el)el.textContent=(key==='zoom'?Math.round(value*100):value)+'%';
@@ -545,10 +546,7 @@ class Game{
     }
     if(event.type==='evade'&&event.a===this.sim.player&&!this.sim.cfg.online&&!this.sim.watching)this.evadeSlow=.19;
     if(event.type==='damage'&&(event.a?.isPlayer||event.b?.isPlayer)&&event.heavy)this.optics.shock=1;
-    if(event.type==='awaken'&&this.s.cutin&&(this.sim.watching||event.a===this.sim.player))
-       this.portraits.awaken(event.a,this.sim.watching);
-    if(event.type==='ult'&&this.s.cutin&&(this.sim.watching||event.a===this.sim.player))
-       this.portraits.start(event.a,event.name,this.sim.watching);
+    this.portraits.event(this,event);
     if(event.type==='ult'&&event.a===this.sim.player&&!this.cockpit.active&&!this.sim.watching){
        this.ultimateView??=new FinisherCam();this.ultimateView.start(event.a,event.name)
     }

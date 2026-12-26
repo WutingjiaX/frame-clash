@@ -50,7 +50,7 @@ try{
        let i=0;g.input.read=()=>({ult:i===4,block:sword&&i<=4});
        const next=n=>{for(let k=0;k<n;k++){g.t+=1/60;g.updateSim(1/60);i++}};
        g.roll=next;next(16);
-       return [!!g.portraits.shot,!!g.cockpit.active,g.sim.player.gauge<100,g.renderer.getContext().getError()]
+       return [!!g.portraits.shot,!!g.cockpit.active,sword?g.sim.player.cutGauge<100&&g.sim.player.gauge===100:g.sim.player.gauge<100,g.renderer.getContext().getError()]
     },{slot,cabin,enabled,sword});
     assert.deepEqual(r,[enabled,cabin,true,0]);
     if(enabled){

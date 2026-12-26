@@ -9,7 +9,7 @@ import {clamp} from './common.js';
 const portraits=[[rosamia,ple],[stella,sting]].map(pair=>pair.map(url=>{
  const img=new Image();img.src=url;return img
 }));
-export function raidCutin(h,sim){
+export function raidCutin(h,sim,minY=0){
  const {burstAt,spec,pilotIndex,t}=sim;
  if(burstAt==null||sim.boss.dead||sim.result||!h.app.s.cutin)return;
  const u=(t-burstAt)/1.65;
@@ -17,7 +17,7 @@ export function raidCutin(h,sim){
  const img=portraits[sim.cfg.boss][pilotIndex],c=h.ctx;
  const w=Math.min(h.w*.36,h.h*.61),height=w*.31,cut=w*.085;
  const offset=(1-clamp(u/.104,0,1))**3+clamp((u-.89)/.11,0,1)**3;
- const y=Math.max(185,h.h*(sim.watching?.255:.235));
+ const y=Math.max(185,h.h*(sim.watching?.255:.235),minY);
  const accent=spec.color;
  c.save();
  c.translate(h.w-w+offset*w,y);

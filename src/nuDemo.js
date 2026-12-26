@@ -41,7 +41,7 @@ export class WeaponDemo{
    const app=this.app,take=this.takes[i];
    if(!take)return;
    app.portraits.clear();app.hud.clear();
-   document.getElementById('hud').hidden=!units[this.slot].dragon;
+   document.getElementById('hud').hidden=false;
    this.index=i;this.tick=0;this.acc=0;
    this.buttons.forEach((b,j)=>{
       b.setAttribute('aria-pressed',j===i);b.style.setProperty('--played',0)
@@ -222,10 +222,7 @@ export class WeaponDemo{
           if(take.camera==='shield'&&(!a.st.dragon||take.variant&&n>197)&&n>=80&&n<270&&n%48===32)sim.shoot(a.target,a,take.range,a.target.st);
           sim.step(step,take.input(n));this.acc-=step;
           for(const e of sim.drain()){
-             if(a.st.dragon&&app.s.cutin&&e.a===a){
-                if(e.type==='awaken')app.portraits.awaken(a);
-                if(e.type==='ult')app.portraits.start(a,e.name)
-             }
+             app.portraits.event(app,e);
              app.fx.event(e);
              if(this.rate>=.75)app.audio.event(e,sim)
           }
@@ -249,6 +246,6 @@ export class WeaponDemo{
     }
     app.land.update(app.camera,a.p,this.tick*step);
     app.renderBattle(elapsed);
-    if(a.st.dragon){app.hud.clear();app.portraits.draw(app.hud,elapsed)}
+    app.hud.clear();app.portraits.draw(app.hud,elapsed)
  }
 }

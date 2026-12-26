@@ -9,6 +9,7 @@
     "build": "node build.mjs",
     "debug": "node build.mjs --debug",
     "test": "node --test qa/test.mjs qa/dragon.test.mjs qa/awakening.test.mjs qa/weaponSound.test.mjs qa/online.test.mjs qa/invasion.test.mjs qa/rogue.test.mjs qa/modules.test.mjs qa/knockdown.test.mjs qa/finale.test.mjs qa/wear.test.mjs qa/armada.test.mjs qa/raid.test.mjs qa/melee.test.mjs qa/links.test.mjs qa/cpu.test.mjs qa/freedom.test.mjs qa/physics.test.mjs qa/cockpit.test.mjs qa/launcher.test.mjs qa/pilots.test.mjs qa/campaign.test.mjs qa/odessa.test.mjs qa/chronicle.test.mjs",
+    "test:cutins": "npm run debug && node qa/pilot-cutin-browser.mjs && node qa/pt30-cutin-browser.mjs && node qa/spectator-awakening-browser.mjs && node qa/awakening-browser.mjs && node qa/raid-cutins.mjs && node qa/sonic-browser.mjs",
     "test:chronicle": "node --test qa/chronicle.test.mjs && npm run debug && node qa/campaign-browser.mjs --chronicle && npm run build && node qa/chronicle-live.mjs",
     "bake:chronicle": "npm run debug && node qa/bake-chronicle.mjs",
     "test:odessa": "node --test qa/odessa.test.mjs && npm run debug && node qa/campaign-browser.mjs --odessa && npm run build && node qa/campaign-live.mjs --odessa",
