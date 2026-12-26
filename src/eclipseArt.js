@@ -1,5 +1,6 @@
 import {SIEGE,RAPTOR} from './content/roster.js';
 import {T,PI,TAU,sides,rng} from './common.js';
+import {solarMaterial} from './render/solar.js';
 import {Parts,paint,steel,al,gun,ink} from './geometry.js';
 
 const enamel=paint(0xd7cdaf,.5,.34),ochre=paint(0xcd8838,.61,.32),carbon=paint(0x27333b,.76,.26),
@@ -82,7 +83,7 @@ export function slipway(parent,material){
    }
  }
  const assembly=new T.Group();assembly.name='Eclipse IX transfer spine';assembly.rotation.y=.34;assembly.position.z=-20;parent.add(assembly);
- hull.finish(assembly,material,false,true);const cells=wing.finish(assembly,material,false,false);
+ hull.finish(assembly,material,false,true);const cells=wing.finish(assembly,solarMaterial(tile),false,false);
  const markings=new T.MeshStandardMaterial({map:transferAtlas(),roughness:.71,metalness:.26}),plate=new T.PlaneGeometry(51.3,39);
  const plates=new T.InstancedMesh(plate,markings,7),mount=new T.Object3D();mount.rotation.x=-PI/2;
  for(let index=0;index<7;index++){mount.position.set((index-3)*54,-18.42,0);mount.updateMatrix();plates.setMatrixAt(index,mount.matrix)}assembly.add(plates);

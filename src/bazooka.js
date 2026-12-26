@@ -51,9 +51,9 @@ export function installBazooka(rig){
  const pivot=group(rig.root),slide=group(pivot);
  prop(pivot,'arsenal','Launcher');
  prop(slide,'arsenal','LaunchSleeve');
- const hinge=prop(rig.pack,'modules','Clevis',-.58,.44,-2.14);
+ const hinge=prop(rig.pack,'hardware','Clevis',-.58,.44,-2.14);
  hinge.scale.setScalar(1.72);
- const ram=prop(rig.pack,'modules','Damper');
+ const ram=prop(rig.pack,'hardware','Damper');
  const vent=group(pivot,0,0,-2.31);
  rig.rocketMount={pivot,slide,ram,hinge,vent,jet:exhaust(vent),travel:0}
 }

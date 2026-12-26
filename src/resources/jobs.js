@@ -11,26 +11,28 @@ function stop() {
   decoder?.terminate();
   decoder = null;
 }
+function startDecoder() {
+  if (!streaming || unavailable || typeof Worker === 'undefined' || decoder) return;
+  try {
+    decoder = new Worker(__ASSET_WORKER__, { type: 'module', name: 'Frame Clash • Assets' });
+  } catch {
+    unavailable = true;
+    return;
+  }
+  decoder.onmessage = ({ data: { ticket, data, error } }) => {
+    const task = tasks.get(ticket);
+    if (!task) return;
+    tasks.delete(ticket);
+    clearTimeout(task.timeout);
+    if (!tasks.size) idle = setTimeout(stop, 45000);
+    if (error) task.reject(Error(error));
+    else task.resolve(data);
+  };
+  decoder.onerror = decoder.onmessageerror = fail;
+  idle = setTimeout(stop, 45000);
+}
 function send(kind, packed) {
   clearTimeout(idle);
-  if (!decoder) {
-    try {
-      decoder = new Worker(__ASSET_WORKER__, { type: 'module', name: 'Frame Clash • Assets' });
-    } catch (error) {
-      unavailable = true;
-      throw error;
-    }
-    decoder.onmessage = ({ data: { ticket, data, error } }) => {
-      const task = tasks.get(ticket);
-      if (!task) return;
-      tasks.delete(ticket);
-      clearTimeout(task.timeout);
-      if (!tasks.size) idle = setTimeout(stop, 45000);
-      if (error) task.reject(Error(error));
-      else task.resolve(data);
-    };
-    decoder.onerror = decoder.onmessageerror = fail;
-  }
   return new Promise((resolve, reject) => {
     const id = ++ticket;
     decoder.postMessage({ ticket: id, kind, packed }, [packed.buffer]);
@@ -47,8 +49,11 @@ function fail() {
   tasks.clear();
 }
 export async function decodeAsset(kind, source, fallback) {
+  startDecoder();
   let data = await bytes(source);
-  if (streaming && !unavailable && typeof Worker !== 'undefined') {
+  // A slow network may have outlived the decoder's idle lease.
+  if (!decoder) startDecoder();
+  if (decoder) {
     try {
       return await send(kind, data);
     } catch (error) {

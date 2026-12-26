@@ -1,0 +1,33 @@
+.sortie-entry.armada-entry {
+  right: var(--edge);
+  color: #bef8ff;
+  border-color: #54ceff8c;
+  border-left-color: #55e8ff;
+  background: linear-gradient(105deg, #135176de, #0c1b30df);
+}
+.armada-entry .ico:first-child {
+  color: #5fedff;
+  width: 1.7em;
+}
+.sortie-entry.armada-entry:hover,
+.armada-entry.selected {
+  background: linear-gradient(110deg, #177696ef, #113457ef);
+  color: #fff;
+}
+.matcher .mode-grid button[data-act='config:mode:6'] {
+  grid-column: 1/-1;
+  flex-direction: row;
+  align-items: center;
+  height: 3em;
+  gap: 0.85em;
+}
+.matcher .mode-grid button[data-act='config:mode:6']:not(.chosen) {
+  color: #9df6ff;
+  background: linear-gradient(105deg, #2397b44c, #213b5126);
+  border-color: #4cdef292;
+}
+.result-inner .armada-report {
+  font-size: 0.98em;
+  letter-spacing: 0.045em;
+  color: #adefff;
+}

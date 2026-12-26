@@ -99,9 +99,15 @@ try {
   await page.waitForFunction(() => !!game.sim);
   await page.mouse.move(2, 2);
   assert.equal(requests.filter((name) => name.startsWith('pilot_siege-')).length, 1);
+  assert.equal(requests.filter((n) => n.startsWith('hardware-')).length, 1);
+  assert.ok(!requests.some((n) => n.startsWith('modules.glb-')), 'Stock duel downloaded the full workshop');
   assert.ok(!requests.some((name) => /pilot_30th|freedom|impulse|cry|\.pcm/.test(name)));
   await boot();
   await workshop(page);
+  assert.ok(
+    requests.some((n) => n.startsWith('modules.glb-')),
+    'Workshop skipped the full mount set'
+  );
   assert.deepEqual(errors, []);
   await boot('?unit=freedom');
   await inspection(page);

@@ -8,7 +8,8 @@
 | 新增模式、编队、观战选项 | [模式数据](../src/content/modes.js) → [座位和候补](../src/formation.js) → [模拟构造](../src/simulation/create.js) | 构造测试及 [联机用例](../qa/online.test.mjs) |
 | 新增武器、取消窗、判定 | [输入意图](../src/simulation/intent.js) → [起手](../src/simulation/weapons.js) → [动作](../src/simulation/actions.js) → [弹道](../src/simulation/projectiles.js) → [伤害](../src/simulation/damage.js) | `node --test qa/melee.test.mjs qa/links.test.mjs qa/clash.test.mjs` |
 | 手臂、躯干、武装与轨迹 | [动作采样](../src/rig/drive.js) → [各部位姿态](../src/rig/) → [挂点](../src/rig/attachments.js) | `npm run debug` 后执行 `node qa/contact.mjs` 和 `node qa/bake-strikes.mjs --check` |
-| 相机、粒子、音频与界面 | [帧循环](../src/runtime/tick.js) → [特效](../src/fx/) / [HUD](../src/hud/) / [音频](../src/audio.js) | `npm run test:cutins` |
+| 机库、指南、设置与结算 | [事件入口](../src/screens.js) → [界面分区](../src/ui/) → [样式顺序](../src/style.css) | `npm run test:stream`、`node qa/release.mjs` |
+| 相机、粒子、音频与战斗 HUD | [帧循环](../src/runtime/tick.js) → [特效](../src/fx/) / [HUD](../src/hud/) / [音频](../src/audio.js) | `npm run test:cutins` |
 | 加载、预取、资源格式 | [场景清单](../src/resources/catalog.js) → [加载边界](../src/resources/pipeline.js) → [解码](../src/resources/decode.js) | `npm run test:stream` |
 | 画质、材质和帧率 | [渲染管线](../src/render/pipeline.js) → [后处理](../src/render/post.js) / [帧预算](../src/render/budget.js) | `node qa/lookdev.mjs --web`、`npm run profile:web -- <网页地址>` |
 | 联机事件、观战同步、结算复算 | [快照](../src/protocol/snapshot.js) → [回放与插值](../src/protocol/playback.js) / [验证器](../server/verify.mjs) | `npm run test:online-browser` |
@@ -54,15 +55,20 @@ flowchart TD
 | `npm run debug` | `test.html` | 离线调试，暴露游戏实例 |
 | `npm run test:stream` | 仅测试时创建独立临时站点与数据库 | 浏览器加载、模型与场景切换 |
 
-[网页构建](../build/site.mjs) 根据静态依赖输出模块预加载提示，模型、贴图和声音按场景请求。物理引擎在首次进入战斗前准备，导入器仅在读取本地模型时加载。入口可用 ETag 重验证，文件名含内容哈希的资产可长期缓存。[资源服务](../server/web.mjs) 只公开清单内的资源，按请求选择预压缩副本。部署时保留 `.gzip` 旁文件，整套切换，存档数据库独立存放。
+[网页构建](../build/site.mjs) 根据静态依赖输出模块预加载提示。首屏引导和完整设置共用[机体选择逻辑](../src/runtime/selection.js)，按存档与链接预取当前机体。下载地址只取构建清单中的文件，链接参数不能指定任意资源。原装出击只准备四个通用部件，配装、工坊和联机分别按需加载完整挂载库。两种发行方式都从 [CSS 入口](../src/style.css) 内联同一组样式规则，调整顺序要注意选择器覆盖关系。
+
+物理引擎在首次进入战斗前准备，导入器仅在读取本地模型时加载。入口可用 ETag 重验证，文件名含内容哈希的资产可长期缓存。[资源服务](../server/web.mjs) 只公开清单内的资源，按请求选择预压缩副本。部署时保留 `.gzip` 旁文件，整套切换，存档数据库独立存放。
 
 模型与武器采样在一个 Worker 内解码，按底层缓冲区去重后转交主线程。浏览器不支持 Worker 或解码失败时可回退至主线程。普通 GLB 与预编译模型共享节点、动画和挂点契约。[编译器](../build/geometry.mjs) 先执行[分件校形](../src/resources/fit.js)，再做材质感知的网格简化，按距离生成三档索引。高密度模型另保留原始资产供检查器加载。常规模型近景保留全部三角形。用于绘制的位置和法线按细网格舍入，挂点、动画关键帧和模拟轨迹保持原精度。
+
+[属性编码](../build/streams.mjs) 对已经舍入的坐标和法线选择可逆的定点表示，对重复的材质值使用小型索引表。不适合压缩的属性保留原数组。[解码](../src/resources/packet.js) 后的数值类型与源数据一致。增添工坊通用部件时，同步更新 `compileHardware` 中共享部件的名称并用原装、配装两份存档出击。
 
 ## 画面与性能
 
 - 同一机体的刚性装甲把位置和法线矩阵写进小型浮点纹理，一次绘制可以带动多块装甲。挂点仍在场景树中。重复的浮游炮使用实例绘制。驾驶舱保留独立手臂和武器遮罩。近、中、远档按投影像素选择，阈值带有回差。阴影和镜面使用较轻的模型。
 - [材质](../src/render/finish.js) 用法线变化抑制细小高光闪烁，环境光来自 Blender 探针。主光阴影按纹素对齐。[环境](../src/render/air.js) 和后处理从场景深度恢复空间信息，光束单独采样已解析的深度。低画质可以跳过 HDR 管线。
 - 港口和峡谷共享[随风移动的云场](../src/render/clouds.js)。高画质沿视线分五层累积云的透光率，中档取两层，低档使用平面云。地表通过同一云场计算云影。该近似控制了着色成本，暂不模拟完整大气散射。轨道战区在星球切换时生成一次环境反射，避免逐帧重绘六面探针。
+- [建筑窗格](../src/render/facade.js) 在每栋楼的局部坐标内计算室内视差，复用已有实例绘制。节能档跳过视差。[太阳能电池片](../src/render/solar.js) 根据像素覆盖面积弱化亚像素细线，避免远处摩尔纹。
 - 动态分辨率连续观察帧时间，低于目标才逐档降低场景分辨率，恢复稳定后逐档回升。浏览器提供 GPU 计时扩展时，管线异步读取耗时，避免因纯 CPU 瓶颈牺牲清晰度。HUD 在独立画布上保持清晰。
 - 架构测试扫描实际依赖图，检查静态循环、服务端依赖表现层、冷启动意外引入导入器等问题。测试站点会冻结模拟，对同一机位的逐件与合批渲染做逐像素比较。发布包不暴露调试实例。
 
@@ -86,4 +92,5 @@ WIDTH=2560 HEIGHT=1440 QUALITY=2 THROTTLE=4 CASES=pressure,teams,fleet npm run p
 - 网页交付参考 [web.dev 的 HTTP 缓存说明](https://web.dev/articles/http-cache) 与 [JavaScript 按需拆分](https://web.dev/articles/reduce-javascript-payloads-with-code-splitting)。
 - 解码参考 [MDN 的可转移对象](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) 和 [meshoptimizer 的 JavaScript 接口](https://github.com/zeux/meshoptimizer/tree/master/js)。
 - 云层的光照与多档采样参考 [Guerrilla 的实时云渲染分享](https://www.guerrilla-games.com/read/the-real-time-volumetric-cloudscapes-of-horizon-zero-dawn) 和 [Unreal 的体积云说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-cloud-component-in-unreal-engine)。
+- 建筑细节参考 Joost van Dongen 的 [Interior Mapping](https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf)。
 - 绘制参考 [Three.js 的实例绘制](https://threejs.org/docs/pages/InstancedMesh.html) 和 [PMREM](https://threejs.org/docs/pages/PMREMGenerator.html)，帧预算参考 [Unreal 动态分辨率](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine)。考虑到 [WebGPU 的安全上下文要求](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)，当前保留普通 HTTP 和离线可用的 WebGL 2 路径。

@@ -12,7 +12,8 @@ import { updatePrefix, flushInstances } from '../src/render/instances.js';
 import { aimSun } from '../src/render/sun.js';
 import { FrameBudget, GpuClock } from '../src/render/budget.js';
 import { distanceTier, addLevels, supportsLevels } from '../src/render/levels.js';
-import { chassis, fromAlias, battlefield, hangarAssets } from '../src/resources/catalog.js';
+import { selectedSlot } from '../src/runtime/selection.js';
+import { chassis, slots, battlefield, hangarAssets } from '../src/resources/catalog.js';
 import { roomConfig, fleetPilots, formation } from '../src/formation.js';
 import { modes, sorties, watchMode, watchFormats, ARMADA, RAID } from '../src/content/modes.js';
 import { createMatch } from '../src/simulation/create.js';
@@ -68,7 +69,7 @@ test('the shipped source graph has no static cycles or server-to-presentation de
   const pure = (path) =>
     assert.doesNotMatch(
       path,
-      /^(assets|src\/(render|runtime|resources|hud|fx|rig))\/|^src\/(main|screens|online|terrain|optics|frame|hud|effects|audio)\.js$/
+      /^(assets|src\/(render|runtime|resources|hud|fx|rig|ui))\/|^src\/(main|screens|online|terrain|optics|frame|hud|effects|audio)\.js$/
     );
   for (const start of ['server/http.mjs', 'src/battle.js', 'src/protocol/snapshot.js'])
     walk(start, true, pure, new Set());
@@ -100,13 +101,25 @@ test('the existing slot identities and their URL aliases are stable', () => {
       const fields = resolve(id);
       for (const k of Object.keys(resolve(0))) assert.ok(Number.isFinite(fields[k]), id + ' ' + k);
     }
-    for (const name of entry.aliases || []) assert.equal(fromAlias(name.toUpperCase()), id);
+    for (const name of entry.aliases || [])
+      assert.equal(selectedSlot(slots, new URLSearchParams({ unit: name.toUpperCase() }), 0), id);
   }
-  assert.equal(fromAlias(''), -1);
+  const pick = (query, stored = 1) => selectedSlot(slots, new URLSearchParams(query), stored);
+  assert.equal(pick(''), SIEGE);
+  assert.equal(pick('unit=missing', -1), RANGER);
+  assert.equal(pick('unit=missing', 999), WATARU);
+  assert.equal(pick('view=xframe&unit=hinu'), XFRAME);
+  assert.equal(pick('view=motion&unit=I'), SI);
+  assert.equal(pick('view=motion&unit=strike+freedom'), SF);
+  assert.equal(pick('view=loadout&unit=hinu&frame=9'), SI);
+  assert.equal(pick('view=loadout&frame=__proto__'), SIEGE);
   const eight = battlefield({ ids: [8, 8, 3, 6, 8, 1, 9, 10], map: 3 });
   assert.ok(eight.kits.includes('fleet') && !eight.kits.includes('terrain'));
   assert.equal(eight.kits.length, new Set(eight.kits).size);
   assert.equal(eight.pilots.length, 6);
+  assert.ok(eight.kits.includes('hardware') && !eight.kits.includes('modules'));
+  const fitted = battlefield({ ids: [8, 3], map: 0, mounted: true });
+  assert.ok(fitted.kits.includes('modules') && !fitted.kits.includes('hardware'));
   const story = battlefield({ ids: [9], map: 3, campaign: true });
   for (const key of ['chronicle', 'terrain', 'pilot_ranger', 'pilot_siege', 'pilot_raptor', 'fleet', 'impulse'])
     assert.ok(story.kits.includes(key));
@@ -216,6 +229,59 @@ test('compiled packets round-trip animation, hardpoints and shared vertex views'
   );
   assert.equal(platePool([]), null);
   await assert.rejects(decodePacket(packet.subarray(0, 30)));
+});
+
+test('packed fields preserve typed attributes, signed zeros and out-of-grid data', async () => {
+  await MeshoptEncoder.ready;
+  const seq = (n, fn) => Float32Array.from({ length: n }, (_, i) => fn(i));
+  const mesh = (position, normal, color, finish) => ({
+    index: [new Uint16Array([0, 1, 2]), 1, false],
+    attributes: [
+      ['position', [position, 3, false]],
+      ['normal', [normal, 3, false]],
+      ['color', [color, 3, false]],
+      ['finish', [finish, 4, false]]
+    ],
+    lods: [null, null]
+  });
+  const data = {
+    links: [],
+    clips: [],
+    meshes: [
+      mesh(
+        seq(303, (i) => (i === 0 ? -0 : (i - 190) / 65536)),
+        seq(303, (i) => (i === 0 ? -0 : (i - 70) / 8192)),
+        seq(303, (i) => (i % 2 === 0 ? -0 : 0)),
+        seq(404, (i) => (i % 17) / 16)
+      ),
+      mesh(
+        seq(300, (i) => (i === 20 ? -32768 : Math.PI)),
+        seq(300, (i) => (i === 0 ? 20 : 1)),
+        seq(300, (i) => i / 299),
+        seq(400, (i) => (i % 257) / 256)
+      ),
+      mesh(
+        seq(1200, (i) => (i - 600) / 65536),
+        seq(1200, (i) => (i - 600) / 8192),
+        seq(1200, (i) => (i % 3) / 7),
+        seq(1600, (i) => i % 4)
+      )
+    ]
+  };
+  const packet = encodeGeometry(data);
+  const fields = gunzipSync(packet.subarray(4));
+  const table = JSON.parse(fields.subarray(4, 4 + fields.readUInt32LE(0)));
+  const [a, b, c] = table.meshes.map((m) => m.attributes.map(([, [f]]) => f));
+  assert.deepEqual(
+    a.map((f) => f.arrayType),
+    ['Int32Array', 'Int16Array', 'Uint8Array', 'Uint8Array']
+  );
+  assert.deepEqual(
+    b.map((f) => f.arrayType),
+    ['Float32Array', 'Float32Array', 'Float32Array', 'Float32Array']
+  );
+  assert.ok(c.every((f) => f.encoded > 0));
+  assert.deepEqual((await decodePacket(packet)).data, data);
 });
 
 test('only published files can be fetched, entries revalidate and gzip varies by request', async (t) => {

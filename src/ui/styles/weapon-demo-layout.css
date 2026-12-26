@@ -1,0 +1,24 @@
+.nu-demo.dragon-demo nav.many-takes {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.nu-demo.dragon-demo nav.many-takes button {
+  height: auto;
+  min-height: 3.45em;
+}
+.nu-demo.impulse-demo nav.many-takes button {
+  height: auto;
+  min-height: max(4.35em, 7.4vh);
+  font-size: clamp(10px, 0.91vw, 18px);
+}
+@media (min-width: 1060px) {
+  .nu-demo.impulse-demo nav.many-takes {
+    gap: 0.21em;
+    grid-template-columns: repeat(var(--takes), minmax(min-content, 1fr));
+  }
+  .nu-demo.impulse-demo nav button span {
+    white-space: nowrap;
+  }
+}
+.nu-demo.impulse-demo nav button span {
+  line-height: 1.12;
+}

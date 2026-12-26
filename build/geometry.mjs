@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { MeshoptEncoder as encoder, MeshoptSimplifier as reducer } from 'meshoptimizer';
 import { BufferAttribute } from 'three';
+import { storeField } from './streams.mjs';
 import { readRigid } from '../src/rigid.js';
 import { chassis } from '../src/content/roster.js';
 import { prepareShape, masterKits } from '../src/resources/fit.js';
@@ -79,22 +80,20 @@ export function encodeGeometry(data) {
   const parts = [],
     formats = new Map();
   for (const mesh of data.meshes) {
-    for (const array of [mesh.index[0], ...mesh.lods]) {
-      if (array) formats.set(array, ['INDICES', array.BYTES_PER_ELEMENT]);
+    for (const array of [mesh.index[0], ...(mesh.lods || [])]) {
+      if (array) formats.set(array, { mode: 'INDICES', data: array, stride: array.BYTES_PER_ELEMENT });
     }
-    for (const [, [array, size]] of mesh.attributes) {
-      const stride = size * array.BYTES_PER_ELEMENT;
-      if (stride % 4 === 0) formats.set(array, ['ATTRIBUTES', stride]);
-    }
+    for (const [name, [array, size]] of mesh.attributes)
+      formats.set(array, { mode: 'ATTRIBUTES', ...storeField(name, array, size) });
   }
   let offset = 0;
   const table = Buffer.from(
     JSON.stringify(data, (key, value) => {
       if (!ArrayBuffer.isView(value)) return value;
-      let buffer = Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-      const record = { arrayType: value.constructor.name, offset, count: value.length };
-      if (formats.has(value) && buffer.length > 128) {
-        const [mode, stride] = formats.get(value);
+      const { data: stream = value, mode, stride, grid, palette } = formats.get(value) || {};
+      let buffer = Buffer.from(stream.buffer, stream.byteOffset, stream.byteLength);
+      const record = { arrayType: stream.constructor.name, offset, count: stream.length, grid, palette };
+      if (mode && buffer.length > 128 && buffer.length % stride === 0 && (mode === 'INDICES' || stride % 4 === 0)) {
         const encoded = encoder.encodeGltfBuffer(buffer, buffer.length / stride, stride, mode);
         if (encoded.length < buffer.length) {
           buffer = encoded;
@@ -158,4 +157,19 @@ export async function compileRig(name) {
   const packet = encodeGeometry(data);
   console.log(name, 'triangles', stats.join(' / '), 'bytes', input.length, '→', packet.length);
   return packet;
+}
+
+// Stock loadouts need only four solid props from the full workshop pack.
+// They are attached independently by the client, never by animation tracks.
+export async function compileHardware() {
+  await encoder.ready;
+  const source = await readRigid(readFileSync('assets/foundry/modules.glb.gz'));
+  const nodes = new Map();
+  for (const name of ['MXESlide', 'MXJSlide', 'Clevis', 'Damper']) {
+    const node = source.nodes.get(name);
+    if (!node?.geometry) throw Error('Missing shared prop ' + name);
+    nodes.set(name, { ...node, parent: '' });
+  }
+  const { data } = exportRig({ nodes, animations: [] });
+  return encodeGeometry(data);
 }

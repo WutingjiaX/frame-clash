@@ -99,9 +99,14 @@ fonts +=
     })
     .join('') +
   '}';
-const css = ['style', 'pilot', 'campaign', 'resources/style']
-  .map((n) => fs.readFileSync('src/' + n + '.css', 'utf8'))
-  .join('\n');
+// Preserve cascade order from one CSS entry for both distribution formats.
+const skin = await esbuild.build({
+  entryPoints: ['src/style.css'],
+  bundle: true,
+  write: false,
+  legalComments: 'none'
+});
+const css = skin.outputFiles[0].text;
 const template = html.replace('<!--LICENSE-->', () => '<!--\n' + lics.join('\n\n').replaceAll('--', '—') + '\n-->');
 if (!debug) fs.mkdirSync(out, { recursive: true });
 if (!fixture && !process.argv.includes('--web-only')) {

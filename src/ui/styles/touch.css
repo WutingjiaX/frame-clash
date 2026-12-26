@@ -1,0 +1,532 @@
+/* Touch controls share a footprint calculated from both viewport dimensions. */
+.battle.mobile {
+  --edge-x: clamp(10px, 3.2vmin, 28px);
+  --safe-l: max(var(--edge-x), env(safe-area-inset-left, 0px));
+  --safe-r: max(var(--edge-x), env(safe-area-inset-right, 0px));
+  --safe-t: max(9px, env(safe-area-inset-top, 0px));
+  --safe-b: calc(12px + env(safe-area-inset-bottom, 0px));
+  --gap: clamp(6px, 1.9vmin, 10px);
+  --key: min(70px, 15.4vw, 14.6vh, calc((100vw - var(--safe-l) - var(--safe-r) - 5 * var(--gap)) / 5));
+}
+.mobile .battle-pause {
+  left: var(--safe-l);
+  top: var(--safe-t);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #08172bcb;
+  border-color: #d1f5ff6e;
+  font-size: 15px;
+}
+.touch {
+  pointer-events: none;
+}
+.mobile .touch {
+  position: fixed;
+  inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.touch-left,
+.touch-right {
+  display: grid;
+  gap: var(--gap);
+  grid-auto-rows: var(--key);
+}
+.touch-left {
+  grid-template-columns: repeat(2, var(--key));
+}
+.touch-right {
+  grid-template-columns: repeat(3, var(--key));
+}
+.touch button,
+.stick-zone {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  border: 1px solid #d2e9ff69;
+  color: white;
+  background: linear-gradient(160deg, #162b40d6, #061224ba);
+  box-shadow:
+    inset 0 1px 0 #e1faff1a,
+    0 2px 7px #01081730;
+}
+.touch button {
+  border-radius: calc(var(--key) * 0.29);
+  gap: 3px;
+  flex-direction: column;
+  font-size: clamp(11px, calc(var(--key) * 0.229), 15px);
+  font-weight: 600;
+  line-height: 1.1;
+  transition: background 0.07s;
+}
+.touch button > * {
+  pointer-events: none;
+}
+.touch button svg {
+  height: 36%;
+  width: 46%;
+  fill: none;
+  stroke: #bfeaff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.touch button small {
+  display: none;
+  color: #96f6ff;
+  font: 700 1.03em/1 var(--a);
+  letter-spacing: 0.04em;
+}
+.touch button.has-value small {
+  display: block;
+}
+.touch button.has-value:not(.touch-fire) svg {
+  display: none;
+}
+.touch .touch-dash {
+  border-color: #68e7ffc2;
+  background: linear-gradient(140deg, #175c77c9, #061c33c7);
+}
+.touch .touch-fire {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 33% auto;
+  align-content: center;
+  justify-content: center;
+  column-gap: 4%;
+  row-gap: 2px;
+  border-radius: calc(var(--key) * 0.5);
+  border-color: #b9f9ffed;
+  background: linear-gradient(145deg, #13738beb, #072742d6);
+  font-size: clamp(14px, calc(var(--key) * 0.27), 19px);
+}
+.touch .touch-fire svg {
+  width: 100%;
+  height: calc(var(--key) * 0.52);
+  grid-row: span 2;
+  stroke: #abfcff;
+}
+.touch .touch-fire small {
+  font-size: 0.87em;
+}
+.touch .ready {
+  border-color: var(--lime);
+  background: linear-gradient(155deg, #5f7725e0, #152313dc);
+}
+.touch .ready small,
+.touch .ready svg {
+  color: var(--lime);
+  stroke: var(--lime);
+}
+.touch button.pressed {
+  background: #a0f7ff;
+  color: #062030;
+  border-color: white;
+  box-shadow: 0 0 12px #6bdbffa6;
+}
+.touch button.pressed small,
+.touch button.pressed svg {
+  stroke: currentColor;
+  color: inherit;
+}
+.stick-zone {
+  position: relative;
+  grid-column: span 2;
+  grid-row: span 2;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #0818312b 35%, #091b338c 71%);
+  border-color: #c1eeff96;
+}
+.stick-zone:before,
+.stick-zone:after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: #d2fbffb8;
+  border-bottom-color: #d2fbffb8;
+  clip-path: inset(0 44%);
+}
+.stick-zone:after {
+  transform: rotate(90deg);
+}
+.stick-zone i {
+  height: 38%;
+  width: 38%;
+  background: linear-gradient(145deg, #83dffdc9, #145577d6);
+  border: 1.5px solid #c4f6ffee;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px #07193073;
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  .battle.mobile {
+    --safe-b: max(12px, env(safe-area-inset-bottom, 0px));
+    --edge-x: clamp(16px, 4.2vmin, 34px);
+  }
+}
+.multi-row .file-info {
+  font-size: 1em;
+  margin-bottom: 0.73em;
+  gap: 1.1em;
+}
+.multi-row .file-info b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.multi-row .file-info span {
+  color: #98b2cc;
+  white-space: nowrap;
+  font-family: var(--a);
+}
+.multi-row p {
+  color: #ffd58b;
+  margin-top: 0.65em;
+}
+
+@media (pointer: coarse) {
+  .panel {
+    max-width: 94vw;
+    max-height: 92dvh;
+    touch-action: pan-y;
+  }
+  .panel button:not(.square, .accent) {
+    min-height: 38px;
+  }
+  .panel .selectline .choices {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+  .handheld .move kbd,
+  .handheld .deploy small {
+    display: none;
+  }
+  .handheld .stage-config {
+    bottom: max(2vh, env(safe-area-inset-bottom));
+  }
+  .handheld header,
+  .handheld .stage-config {
+    left: max(var(--edge), env(safe-area-inset-left));
+    right: max(var(--edge), env(safe-area-inset-right));
+  }
+  .handheld .loadout {
+    left: max(var(--edge), env(safe-area-inset-left));
+  }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .panel {
+    padding: 14px;
+    font-size: 13px;
+  }
+  .panel-head h3 {
+    font-size: 1.42em;
+  }
+  .panel-head span {
+    display: none;
+  }
+  .control-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .panel .actions button,
+  .result-buttons button {
+    min-width: 0;
+    padding: 0 1em;
+  }
+  .panel .mode-grid,
+  .panel .arena-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .panel .arena-grid button,
+  .panel .choices button {
+    font-size: 12px;
+    padding: 5px;
+    align-items: center;
+  }
+  .panel .arena-grid em {
+    display: none;
+  }
+  .panel .selectline {
+    display: block;
+  }
+  .selectline .choices {
+    margin: 0.4em 0 1em;
+  }
+  .panel .selectline .choices {
+    gap: 4px;
+  }
+  .panel .selectline .choices button {
+    padding: 3px;
+  }
+  .panel .option {
+    gap: 6px;
+  }
+}
+@media (orientation: portrait) {
+  .handheld {
+    --edge: 3.6vw;
+    --head: clamp(49px, 8.3vh, 78px);
+    --foot: clamp(49px, 8.4vh, 74px);
+    --bottom: max(2vh, env(safe-area-inset-bottom, 0px));
+    --top: env(safe-area-inset-top, 0px);
+  }
+  .handheld header {
+    height: var(--head);
+    top: var(--top);
+  }
+  .handheld .brand h1 {
+    font-size: clamp(15px, 4.6vw, 28px);
+  }
+  .handheld .brand > .ico {
+    margin-right: 0.6em;
+    height: 1.46em;
+  }
+  .handheld header .square {
+    min-width: clamp(32px, 9.6vw, 48px);
+    height: clamp(32px, 9.6vw, 48px);
+    padding: 0;
+  }
+  .handheld .shade {
+    background:
+      linear-gradient(90deg, #020b19b8, transparent 59%),
+      linear-gradient(#04101bd1, transparent 29%, #0210241f 43%, #020b19e8 69%, #020c18);
+  }
+  .handheld .loadout {
+    top: calc(var(--head) + var(--top) + 2vh);
+    bottom: calc(var(--bottom) + var(--foot) + 1.7vh);
+    right: var(--edge);
+    width: auto;
+    justify-content: flex-end;
+    gap: 1.45vh;
+  }
+  .handheld .sortie {
+    position: absolute;
+    top: 1vh;
+    left: 0;
+    width: 37%;
+    text-shadow: 0 1px 3px #04131c;
+  }
+  .handheld .loadout-label span,
+  .handheld .role em,
+  .handheld .sortie p,
+  .handheld .models > span,
+  .handheld .deploy b {
+    display: none;
+  }
+  .handheld .role {
+    gap: 0.63em;
+    align-items: start;
+    flex-direction: column;
+    white-space: nowrap;
+    font-size: 1.08em;
+  }
+  .handheld .role span {
+    border: 0;
+    padding: 0;
+  }
+  .handheld .sortie h2 {
+    font-size: clamp(23px, 7.8vw, 48px);
+    margin: 0.13em 0;
+  }
+  .handheld .weapon {
+    height: clamp(50px, 9vh, 100px);
+    gap: 2px;
+    border-radius: 7px;
+    background-color: #08142499;
+  }
+  .handheld .weapon.active {
+    background-color: #263528b8;
+  }
+  .handheld .weapon .tag {
+    top: 4px;
+    left: 6px;
+    font-size: 0.76em;
+  }
+  .handheld .weapon .sel-name {
+    font-size: clamp(11px, 3.3vw, 16px);
+  }
+  .handheld .sortie h2 {
+    font-size: clamp(19px, 7.25vw, 44px);
+  }
+  .handheld .weapon .silhouette {
+    height: 40%;
+    width: 61%;
+  }
+  .handheld .move-list {
+    gap: 0 5vw;
+  }
+  .handheld .move {
+    height: clamp(22px, 4.1vh, 42px);
+    min-height: 0;
+    white-space: nowrap;
+    font-size: clamp(11px, 3.24vw, 16px);
+  }
+  .handheld .move-icon {
+    display: flex;
+    width: 2.2em;
+    color: var(--kit);
+  }
+  .handheld .models {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    margin: 0;
+  }
+  .handheld .model-btn {
+    height: clamp(27px, 4.8vh, 42px);
+    font-size: clamp(10px, 2.95vw, 14px);
+    padding: 0 0.64em;
+  }
+  .handheld .stage-config {
+    height: var(--foot);
+    min-height: 0;
+    bottom: var(--bottom);
+    border-radius: 5px;
+  }
+  .handheld .select-cell {
+    font-size: clamp(10px, 2.82vw, 15px);
+  }
+  .handheld .deploy span {
+    font-size: clamp(15px, 4.6vw, 22px);
+  }
+}
+
+.arena-grid .stage3 {
+  --thumb: var(--map3, linear-gradient(164deg, #05081a, #232047 50%, #58b1fa 55%, #06132c 66%));
+}
+.net-entry {
+  color: var(--lime);
+  gap: 0;
+}
+.net-panel {
+  display: grid;
+  gap: 1em;
+}
+.net-panel p {
+  color: var(--light);
+  line-height: 1.5;
+}
+.net-panel h4 {
+  margin: 0;
+}
+.net-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75em;
+}
+.net-form label {
+  display: grid;
+  gap: 0.35em;
+}
+.net-form select,
+.net-panel input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #0a1725;
+  color: white;
+  padding: 0.6em;
+  font: inherit;
+  user-select: text;
+  touch-action: auto;
+}
+.net-form :is(select, input):focus,
+.net-panel input:focus {
+  outline: 2px solid var(--aqua);
+}
+.net-actions,
+.net-line,
+.net-members li {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+.net-actions {
+  grid-column: 1/-1;
+}
+.net-line,
+.net-members li {
+  justify-content: space-between;
+}
+.net-line input {
+  width: 9em;
+}
+.net-line + .net-line,
+.net-members li + li {
+  margin-top: 0.5em;
+}
+.net-members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-code {
+  font: 700 1.65em var(--b);
+  letter-spacing: 0.12em;
+  color: var(--lime);
+  user-select: all;
+}
+.net-panel .accent,
+.net-actions .accent {
+  padding: 0.65em 1.2em;
+}
+.net-panel [role='status']:empty {
+  display: none;
+}
+.net-panel [role='status'] {
+  color: #ffcc7b;
+}
+
+.move-list .move:nth-child(6) {
+  color: var(--lime);
+}
+.move-list .move:nth-child(5):not(:last-child) {
+  color: var(--kit);
+}
+.slots:has(.weapon:nth-child(6)) {
+  gap: 0.3em;
+}
+.lobby .slots:has(.weapon:nth-child(11)) .weapon {
+  padding-inline: 0;
+}
+.lobby .slots:has(.weapon:nth-child(11)) .weapon .sel-name {
+  font-size: clamp(9px, 0.76vw, 16px);
+  letter-spacing: -0.04em;
+}
+.slots:has(.weapon:nth-child(6)) .weapon .sel-name {
+  font-size: min(0.94em, 2.58vw);
+  letter-spacing: 0;
+}
+@media (max-width: 600px) {
+  .handheld .slots .weapon {
+    min-width: 0;
+  }
+  .handheld .move-list .move {
+    gap: 0.3em;
+  }
+}
+@media (orientation: portrait) {
+  .handheld .office-list + .models {
+    bottom: auto;
+    top: calc(clamp(32px, 4.8vh, 42px) + 0.5rem);
+  }
+  .handheld .office-list + .models .model-btn {
+    background: #07192699;
+  }
+}
+.slots .weapon:nth-child(7) .sel-name {
+  font-size: min(0.9em, 2.22vw);
+  letter-spacing: -0.025em;
+}
+@media (max-width: 1000px) {
+  .slots:has(.weapon:nth-child(7)) .weapon .sel-name {
+    font-size: min(0.83em, 2.12vw);
+  }
+}

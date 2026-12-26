@@ -1,0 +1,500 @@
+/* One sortie selector for the hangar and the spectator desk. */
+.lobby .mx-entry {
+  top: 13.8%;
+}
+.stage-config .select-cell:first-child {
+  background: linear-gradient(100deg, #134365ab, #18456726);
+  box-shadow: inset 3px 0 var(--aqua);
+}
+.stage-config .select-cell:first-child :is(small, .ico) {
+  color: var(--aqua);
+}
+#overlay .panel.sortie-hub {
+  width: min(94vw, 1180px, 153vh);
+  height: min(90vh, 748px);
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 1px solid #5984a0;
+  background: linear-gradient(125deg, #142a40, #081523 55%, #0c1d31);
+  font-size: clamp(12px, min(1.18vw, 1.92vh), 16px);
+}
+.sortie-hub .panel-head {
+  margin: 0;
+  padding: 1.05em 1.65em;
+  background: #08142380;
+  border-top: 2px solid #72e7ff;
+}
+.sortie-hub .panel-head h3 {
+  font-size: 1.56em;
+}
+.sortie-hub .panel-head span {
+  color: #87c6dd;
+  letter-spacing: 0.24em;
+  font-size: 0.92em;
+}
+.sortie-hub .panel-body {
+  display: grid;
+  grid-template-columns: 21% minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.hub-nav {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  border-right: 1px solid var(--line);
+  background: #030b1699;
+}
+#overlay .hub-nav button {
+  border: 0;
+  border-bottom: 1px solid #819cb627;
+  color: #aabcce;
+  display: flex;
+  gap: 1em;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0 1.2em;
+  background: none;
+  border-radius: 0;
+  font-size: 1em;
+}
+#overlay .hub-nav button.chosen {
+  background: linear-gradient(90deg, #13638990, #11436b33);
+  box-shadow: inset 4px 0 #6be7ff;
+  color: #8df2ff;
+}
+#overlay .hub-nav button:hover {
+  background-color: #25527566;
+  color: #fff;
+}
+.hub-nav button span {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 1.12em;
+}
+.hub-nav small {
+  font: 600 0.72em var(--a);
+  display: block;
+  margin-top: 0.45em;
+  letter-spacing: 0.13em;
+  opacity: 0.74;
+}
+.hub-nav .ico:first-child {
+  width: 1.6em;
+  height: 1.6em;
+}
+.hub-nav .ico:last-child {
+  width: 0.83em;
+  margin-left: auto;
+  opacity: 0.54;
+}
+.hub-main {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.hub-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #43708a #081627;
+  padding: 1.5em 1.9em;
+}
+.hub-intro,
+.hub-line,
+.hub-main footer,
+.hub-diff,
+.hub-size,
+.hub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.hub-intro {
+  gap: 0.9em;
+  min-height: 2.25em;
+}
+.hub-intro h2 {
+  font-size: 1.65em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.hub-intro b {
+  font: 700 1.5em var(--a);
+  color: var(--lime);
+  white-space: nowrap;
+}
+.hub-intro span {
+  margin-left: auto;
+  color: #b3c9dd;
+  font-size: 0.93em;
+  line-height: 1.52;
+  text-align: right;
+  max-width: 66%;
+}
+.hub-line {
+  margin: 1.25em 0 0.72em;
+  height: 2.22em;
+}
+.hub-line strong {
+  margin-right: auto;
+  letter-spacing: 0.08em;
+}
+.hub-line i {
+  font: 600 0.91em var(--a);
+  font-style: normal;
+  color: var(--aqua);
+  margin-right: 0.75em;
+}
+.hub-line :is(label, small) {
+  font-size: 0.9em;
+  color: #b0c6db;
+}
+.hub-main .arena-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#overlay .hub-main .arena-grid button {
+  height: 6.6em;
+  gap: 0.3em;
+  justify-content: flex-end;
+  padding: 0.84em;
+  border: 1px solid #6284a363;
+  font-size: 1em;
+  color: white;
+}
+#overlay .hub-main .arena-grid button:before {
+  background:
+    linear-gradient(0deg, #030c1ae6, transparent 95%),
+    var(--thumb) center/cover;
+  opacity: 0.92;
+}
+#overlay .hub-main .arena-grid .chosen {
+  border-color: var(--lime);
+  color: var(--lime);
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+.hub-main .arena-grid button.chosen:after {
+  content: '✓';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 1.55em;
+  height: 1.5em;
+  color: #12202c;
+  background: var(--lime);
+  text-shadow: none;
+}
+.hub-main .arena-grid em {
+  font-size: 0.8em;
+  letter-spacing: 0.085em;
+}
+.hub-orbit {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.52em;
+  padding: 1.25em;
+  height: 6.6em;
+  border: 1px solid #619fbc77;
+  background:
+    linear-gradient(90deg, #071426, #1636513b),
+    var(--map3) center 53% / cover;
+}
+.hub-orbit span {
+  font-size: 0.92em;
+  color: #bce7fc;
+}
+.hub-main footer {
+  padding: 0.92em 1.9em;
+  border-top: 1px solid var(--line);
+  background: #071320ce;
+}
+.hub-main footer .pt-estimate {
+  margin: 0 auto 0 0;
+  font-size: 0.93em;
+  color: #92d9e9;
+  font-weight: 600;
+}
+#overlay .hub-main footer button {
+  height: 2.85em;
+  padding: 0 1.65em;
+  font-size: 1em;
+  gap: 0.86em;
+}
+#overlay .hub-main footer .accent {
+  font-weight: 800;
+  font-size: 1.11em;
+  height: 2.6em;
+  min-width: 9em;
+}
+.hub-main footer .ico {
+  height: 1em;
+}
+.hub-teams,
+.hub-special {
+  display: grid;
+  gap: 1em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hub-team,
+.hub-special .hub-seat {
+  --side-color: #82e6ff;
+  --tone: #236d9138;
+  border-top: 2px solid var(--side-color);
+  background: #03112080;
+}
+.hub-team.red {
+  --side-color: #ff9c91;
+  --tone: #af484327;
+}
+.hub-size {
+  gap: 0.38em;
+  padding: 0.53em 0.75em;
+  background: var(--tone);
+  min-height: 3.1em;
+}
+.hub-size b {
+  margin-right: auto;
+  color: var(--side-color);
+  font-size: 1.02em;
+  letter-spacing: 0.09em;
+}
+#overlay .hub-size button,
+#overlay .hub-diff button,
+#overlay .hub-tabs button,
+#overlay .hub-shuffle {
+  height: 2.05em;
+  padding: 0 0.89em;
+  font-size: 0.96em;
+  gap: 0.45em;
+  font-weight: 650;
+}
+#overlay .hub-size button {
+  width: 2.55em;
+  font: 700 1em var(--a);
+}
+#overlay .hub-size .chosen {
+  background: var(--side-color);
+  color: #0c1c2f;
+  border-color: var(--side-color);
+}
+.hub-seat {
+  display: grid;
+  grid-template-columns: 1.55em 3em minmax(0, 1fr) 6.4em;
+  gap: 0.48em;
+  align-items: center;
+  padding: 0.45em 0.72em;
+  border-bottom: 1px solid #5b86ab39;
+  min-height: 3.33em;
+}
+.hub-seat > b {
+  font: 700 0.91em var(--a);
+  color: var(--side-color);
+}
+.hub-seat .ico {
+  width: 100%;
+  height: auto;
+  color: #b1c7de;
+}
+.hub-seat.own .ico {
+  color: var(--aqua);
+}
+.hub-seat.own span {
+  padding-left: 0.56em;
+  font-weight: 700;
+}
+.hub-seat.own small {
+  text-align: center;
+  letter-spacing: 0.08em;
+  color: var(--aqua);
+}
+.sortie-hub select {
+  border: 1px solid #6089ae54;
+  border-radius: 2px;
+  min-width: 0;
+  width: 100%;
+  padding: 0.39em 0.36em;
+  color: #edf7ff;
+  background: #102339;
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+.sortie-hub select:hover,
+.sortie-hub select:focus-visible {
+  border-color: var(--aqua);
+}
+.hub-seat select:last-child {
+  color: #accce1;
+  font-size: 0.9em;
+}
+.hub-tabs {
+  margin-top: 0.97em;
+  gap: 0.46em;
+}
+#overlay .hub-tabs button {
+  flex: 1;
+  font-size: 0.95em;
+  height: 2.45em;
+  padding: 0;
+}
+.hub-line select {
+  width: auto;
+  font-size: 0.88em;
+}
+.hub-shuffle .ico {
+  width: 1.1em;
+}
+.cast-seats:has(button:nth-child(5)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 68em;
+}
+@media (max-height: 780px) {
+  .sortie-hub .panel-head {
+    padding: 0.7em 1.4em;
+  }
+  .hub-main footer {
+    padding: 0.7em 1.6em;
+  }
+  .hub-scroll {
+    padding: 1em 1.6em;
+  }
+  .hub-line {
+    margin: 0.9em 0 0.54em;
+  }
+  #overlay .hub-main .arena-grid button {
+    height: 5.7em;
+  }
+  .hub-seat {
+    min-height: 3.1em;
+  }
+}
+@media (max-width: 900px) {
+  #overlay .panel.sortie-hub {
+    width: 96vw;
+  }
+  .hub-seat {
+    grid-template-columns: 1.6em minmax(0, 1fr) 5.9em;
+  }
+  .hub-seat .ico,
+  .hub-nav .ico:last-child {
+    display: none;
+  }
+  .hub-main .hub-scroll {
+    padding: 0.8em;
+  }
+  .hub-main footer {
+    padding: 0.8em;
+  }
+}
+@media (max-width: 720px) {
+  .sortie-hub .panel-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .hub-nav {
+    grid-template-rows: repeat(2, 2.8em);
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #overlay .hub-nav button {
+    padding: 0 0.6em;
+    gap: 0.52em;
+    justify-content: center;
+  }
+  .hub-nav small,
+  .hub-intro span,
+  .hub-main footer .pt-estimate {
+    display: none;
+  }
+  .hub-teams,
+  .hub-special {
+    grid-template-columns: 1fr;
+  }
+  .hub-main footer {
+    justify-content: flex-end;
+  }
+  .hub-line {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .hub-main .arena-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hub-tabs {
+    flex-wrap: wrap;
+  }
+  .hub-tabs button {
+    white-space: nowrap;
+  }
+}
+
+.hub-team {
+  align-self: start;
+}
+#overlay .hub-team .hub-add {
+  width: calc(100% - 1.5em);
+  height: 2.65em;
+  margin: 0.65em 0.75em;
+  border: 1px dashed #8faec15e;
+  background: transparent;
+  color: #9cb5ca;
+  font-size: 0.93em;
+  gap: 0.48em;
+}
+#overlay .hub-team .hub-add:hover {
+  color: var(--side-color);
+  border-color: var(--side-color);
+  background: var(--tone);
+}
+.hub-add .ico {
+  width: 1.14em;
+}
+@media (min-height: 650px) {
+  #overlay .hub-intro.relaxed ~ .arena-grid button,
+  .hub-intro.relaxed ~ .hub-orbit {
+    height: 9.5em;
+  }
+  .hub-intro.relaxed ~ .hub-line {
+    margin-top: 1.55em;
+  }
+  .hub-intro.relaxed ~ .hub-teams .hub-seat {
+    min-height: 4em;
+  }
+}
+
+@media (min-width: 901px) {
+  .sortie-hub .hub-line {
+    margin: 0.78em 0 0.52em;
+  }
+  .sortie-hub .hub-scroll {
+    padding-block: 1em;
+  }
+  .sortie-hub .hub-intro.relaxed ~ .hub-line {
+    margin-top: 1em;
+  }
+  #overlay .hub-intro.relaxed ~ .arena-grid button,
+  .hub-intro.relaxed ~ .hub-orbit {
+    height: 8em;
+  }
+  .hub-intro.relaxed ~ .hub-teams .hub-seat {
+    min-height: 3.7em;
+  }
+  .sortie-hub.cpu-room .hub-scroll {
+    padding-block: 0.72em;
+  }
+  .cpu-room .hub-tabs {
+    margin-top: 0.52em;
+  }
+  #overlay .cpu-room .hub-main .arena-grid button,
+  .cpu-room .hub-orbit {
+    height: 5.2em;
+  }
+  .cpu-room .hub-seat {
+    min-height: 3em;
+    padding-block: 0.32em;
+  }
+}

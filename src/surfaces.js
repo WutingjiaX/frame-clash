@@ -44,30 +44,7 @@ export function textureSurface(m,noise,mode,stage,mirror){
     #endif
     sPosition=(objectMatrix*vec4(position,1.)).xyz;sNormal=normalize(mat3(objectMatrix)*normal);`);
    let code='';
-   if(mode==='city'){
-      code=`
-       vec3 S=sPosition,N=abs(sNormal);
-       float dist=length(S.xz);
-       vec2 uv=vec2(N.x>.65?S.z:S.x,S.y);
-       vec2 tiles=uv/vec2(3.,3.36);
-       float pixelSpan=max(fwidth(tiles.x),fwidth(tiles.y));
-       if(N.y<.37&&dist>188.&&S.y>0.){
-         float band=hash1(vec2(uv.y*.003,floor(tiles.y)));
-         vec2 v=fract(tiles);vec2 group=floor(tiles);
-         float light=hash1(group+floor(vec2(S.x,S.z)*.043));
-         float shade=hash1(vec2(floor(tiles.x+.16),1.42));
-         float aperture=1.-smoothstep(.27,.71,pixelSpan);
-         float glass=smoothstep(.07,.156,v.x)*(1.-smoothstep(.84,.93,v.x))*smoothstep(.136,.199,v.y)*(1.-smoothstep(.59,.69,v.y));
-         diffuseColor.rgb*=.595+.36*shade+.133*band;
-         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.071,.116)+vec3(.11,.21,.296)*shade*(.63+.33*band),glass*.87);
-         vec3 office=mix(vec3(.28,.64,1.),vec3(1.,.58,.22),smoothstep(.38,.69,band*.74+.26*shade));
-         glass*=.74+.26*smoothstep(.15,.43,v.y);
-         glass*=mix(1.,.78+.22*step(.062,abs(v.x-.5)),aperture);
-         totalEmissiveRadiance+=office*(.72+.59*shade)*step(${stage===2?'.635':'.948'},light)*glass*${stage===2?'1.23':'.63'};
-       }
-       if(dist>139.)diffuseColor.rgb*=.68+.46*smoothstep(1.,56.,S.y);
-      `
-   }else if(mode==='stone'||mode==='hills'){
+   if(mode==='stone'||mode==='hills'){
       code=`
        vec3 S=sPosition,N=normalize(sNormal);
        vec2 uv=vec2(S.x*.79+S.z*.72,S.y);
@@ -161,9 +138,7 @@ export function textureSurface(m,noise,mode,stage,mirror){
      `;
      sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.74-.37*film;');
    }
-   if(mode!=='city'){
-     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief);
-   }
+   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief);
    sh.fragmentShader=noiseCode+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code);
  };
  return m

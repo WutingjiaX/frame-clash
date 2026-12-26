@@ -82,7 +82,13 @@ await page.addInitScript(
   Number(process.env.QUALITY ?? 1)
 );
 try {
-  for (const mode of (process.env.CASES || Object.keys(routes).join(',')).split(',')) {
+  for (const mode of (
+    process.env.CASES ||
+    Object.keys(routes)
+      .filter((name) => name !== 'pressure')
+      .join(',')
+  ).split(',')) {
+    assert.ok(Object.hasOwn(routes, mode), 'Unknown benchmark ' + mode);
     const battle = !mode.startsWith('hangar') && mode !== 'return';
     const r = await page.goto(new URL(routes[mode] || '/', url).href, { waitUntil: 'domcontentloaded' });
     assert.equal(r.status(), 200);

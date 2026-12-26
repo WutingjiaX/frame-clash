@@ -1,5 +1,7 @@
-import { compileRig, fieldKits } from './geometry.mjs';
+import { compileRig, fieldKits, compileHardware } from './geometry.mjs';
 import { build, transform } from 'esbuild';
+import { slots } from '../src/resources/catalog.js';
+import { defaultLineup } from '../src/formation.js';
 import { createHash } from 'node:crypto';
 import { probeCount, probeBytes } from '../src/resources/probes.js';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -42,7 +44,7 @@ export async function buildSite({ out, template, common, css, files }) {
       });
     }
   };
-  const meshes = {};
+  const meshes = { hardware: resource('hardware', 'mesh', await compileHardware()) };
   for (const kit of fieldKits) meshes[kit] = resource(kit, 'mesh', await compileRig(kit));
   const graph = {
     ...common,
@@ -110,10 +112,30 @@ export async function buildSite({ out, template, common, css, files }) {
     /^assets\/(dock\.glb|arsenal\.glb|salvage\.glb|coating\.rgba|light0)-/.test(path)
   );
   const links =
-    scripts + shared.map((path) => '<link rel="preload" as="fetch" crossorigin href="/' + path + '">').join('');
+    scripts +
+    shared
+      .map((path) => '<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="/' + path + '">')
+      .join('');
   // The small boot script also handles interrupted transfers before the game can
   // report an error. A failed load never clears local saves.
-  const init = resource('boot', 'js', readFileSync('build/boot.js', 'utf8').replace('ENTRY', url(entry)));
+  const choices = slots.map(({ model, ...unit }) => ({ ...unit, url: meshes[model] }));
+  const boot = await build({
+    ...common,
+    entryPoints: ['build/boot.js'],
+    external: ['/assets/*'],
+    define: {
+      __GAME__: JSON.stringify(url(entry)),
+      __HANGAR__: JSON.stringify(choices),
+      __START_SLOT__: String(defaultLineup.slot)
+    }
+  });
+  const init = resource('boot', 'js', boot.outputFiles[0].contents);
+  const head =
+    '<link rel="stylesheet" href="' +
+    theme +
+    '"><script type="module" fetchpriority="high" src="' +
+    init +
+    '"></script>';
   const page = template
     .replace('img-src data:', "img-src 'self' data:")
     .replace('font-src data:', "font-src 'self' data:")
@@ -121,8 +143,8 @@ export async function buildSite({ out, template, common, css, files }) {
     .replace("script-src 'unsafe-inline'", "script-src 'self'")
     .replace('worker-src blob:', "worker-src 'self' blob:")
     .replace('media-src blob:', "media-src 'self' blob:")
-    .replace('<style>/*STYLE*/</style>', links + '<link rel="stylesheet" href="' + theme + '">')
-    .replace('<script>/*CODE*/</script>', '<script type="module" src="' + init + '"></script>')
+    .replace('<style>/*STYLE*/</style>', head + links)
+    .replace('<script>/*CODE*/</script>', '')
     .replace('LOCAL / PVE', 'FRAME CLASH');
   writeFileSync(out + '/index.html', page);
   // Publish only this build's files, even in a directory used for multiple builds.

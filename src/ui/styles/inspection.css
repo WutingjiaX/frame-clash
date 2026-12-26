@@ -1,0 +1,185 @@
+/* Detached helmet, rendered on the same WebGL surface as the hangar. */
+body:has(.nu-studio) #view {
+  background: radial-gradient(ellipse at 50% 42%, #2c3f54 0, #152333 50%, #080f1b 100%);
+  cursor: grab;
+}
+body:has(.nu-studio) #view:active {
+  cursor: grabbing;
+}
+.nu-studio {
+  --inset: clamp(20px, 3.6vw, 84px);
+  font-size: clamp(14px, 1.65vh, 21px);
+}
+.nu-studio header,
+.nu-return {
+  position: absolute;
+  top: 5vh;
+}
+.nu-studio header {
+  left: var(--inset);
+  border-left: 3px solid var(--aqua);
+  padding-left: 1em;
+}
+.nu-studio small {
+  font: 700 1em var(--b);
+  color: var(--aqua);
+  letter-spacing: 0.16em;
+}
+.nu-studio h3 {
+  margin: 0.3em 0 0;
+  letter-spacing: 0.065em;
+  font-size: 1.3em;
+}
+.nu-studio h3 span {
+  color: #648198;
+  margin: 0 0.32em;
+}
+.nu-return {
+  right: var(--inset);
+  padding: 0.7em 1em;
+  border: 1px solid #badcf347;
+  color: #d2e5f6;
+}
+.nu-angles {
+  position: absolute;
+  bottom: 4.5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  background: #0e1b29d9;
+  border: 1px solid #bde6ff47;
+}
+.nu-angles button {
+  min-width: 5.2em;
+  padding: 0.83em 1.3em;
+  letter-spacing: 0.07em;
+}
+.nu-angles button + button {
+  border-left: 1px solid #bde6ff38;
+}
+.nu-studio p {
+  position: absolute;
+  bottom: 4.5vh;
+  left: var(--inset);
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--light);
+  font-size: 0.91em;
+}
+.nu-studio button:hover,
+.nu-studio button:focus-visible {
+  color: var(--aqua);
+  background: #18435e;
+}
+@media (max-width: 920px) {
+  .nu-studio p {
+    display: none;
+  }
+  .nu-studio h3 {
+    font-size: 1em;
+  }
+  .nu-angles button {
+    min-width: 4.65em;
+    padding: 0.68em 0.95em;
+  }
+}
+
+/* 30th inspection uses the same orbit controls as the hangar. */
+body:has(.pt-studio) #view {
+  background: radial-gradient(ellipse at 51% 40%, #64798d 0, #364859 34%, #172635 67%, #08101d 100%);
+}
+.pt-studies,
+.pt-mesh {
+  position: absolute;
+  display: flex;
+}
+.pt-studies {
+  top: 49%;
+  left: var(--inset);
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 0.42em;
+}
+.pt-studies button {
+  justify-content: start;
+  gap: 0.93em;
+  min-width: 10em;
+  padding: 0.87em 1.08em;
+  border-left: 2px solid #bbdef13a;
+  color: var(--light);
+  background: #101d2d77;
+}
+.pt-studies small {
+  font-size: 0.96em;
+  opacity: 0.74;
+}
+.pt-mesh {
+  bottom: 4.5vh;
+  right: var(--inset);
+  align-items: center;
+  color: var(--light);
+  gap: 1em;
+}
+.pt-mesh b {
+  font: 700 1.18em var(--a);
+  color: var(--aqua);
+  font-variant-numeric: tabular-nums;
+}
+.pt-mesh button {
+  border: 1px solid #bde6ff47;
+  padding: 0.83em 1.18em;
+  background: #0e1b29d9;
+}
+.pt-studio button[aria-pressed='true'] {
+  color: #c3faff;
+  border-color: var(--aqua);
+  background: #0d455a;
+}
+@media (max-width: 1020px) {
+  .pt-studio p {
+    display: none;
+  }
+  .pt-mesh {
+    flex-direction: column-reverse;
+    gap: 0.5em;
+    align-items: flex-end;
+  }
+  .pt-studies button {
+    min-width: 8em;
+    gap: 0.65em;
+    font-size: 0.87em;
+  }
+}
+@media (max-aspect-ratio: 112/100) {
+  .pt-studies {
+    top: 13%;
+    left: 0;
+    width: 100%;
+    flex-direction: row;
+    transform: none;
+    justify-content: center;
+    gap: 0.16em;
+  }
+  .pt-studies button {
+    min-width: 0;
+    padding: 0.6em 0.75em;
+  }
+  .pt-studies small {
+    display: none;
+  }
+  .pt-studio .nu-angles {
+    bottom: 8.5%;
+  }
+  .pt-mesh {
+    bottom: 1.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    flex-direction: row;
+    align-items: center;
+  }
+  .pt-mesh button {
+    padding: 0.41em 0.83em;
+  }
+}

@@ -1,0 +1,54 @@
+.move-list.sf-list {
+  gap: 0 0.7em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sf-list .move {
+  gap: 0.35em;
+  height: 5.25vh;
+  min-height: 36px;
+  font-size: 0.87em;
+}
+.sf-list .move span {
+  line-height: 1.12;
+  white-space: normal;
+}
+.sf-list .move span::first-line {
+  font-size: 0.83em;
+  letter-spacing: 0.04em;
+  color: #a0d2e9;
+}
+.sf-list .move .move-icon {
+  width: 2.2em;
+}
+
+/* Reserve the same footprint for units with a second bank of weapons. */
+.lobby:not(.handheld) .extended-list:not(.sf-list) .move {
+  height: 3.28vh;
+  min-height: 19px;
+  font-size: 0.87em;
+  gap: 0.5em;
+}
+.lobby:not(.handheld) .extended-list.sf-list .move {
+  height: 4.12vh;
+  min-height: 26px;
+}
+.extended-list .move.auxiliary-move {
+  color: #bfdcf0;
+}
+.extended-list .auxiliary-move kbd {
+  min-width: 3em;
+  white-space: nowrap;
+}
+.extended-list .move:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.sf-list .auxiliary-move span::first-line {
+  color: inherit;
+  font-size: 1em;
+}
+.nu-demo nav.many-takes button {
+  flex-direction: column;
+  gap: 0.22em;
+  padding: 0.25em;
+  font-size: clamp(10px, 1.04vw, 18px);
+}

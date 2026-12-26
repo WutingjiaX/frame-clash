@@ -4,7 +4,28 @@ import { readRigid } from '../rigid.js';
 import { platePool } from './plates.js';
 import { exportRig } from './geometry.js';
 
-const types = { Float32Array, Uint16Array, Uint32Array, Int8Array, Uint8Array, Int16Array };
+const types = { Float32Array, Uint16Array, Uint32Array, Int8Array, Uint8Array, Int16Array, Int32Array };
+
+function restoreField(stream, grid, palette) {
+  if (!grid && !palette) return stream;
+  const out = new Float32Array(stream.length);
+  if (palette) {
+    if (!(stream instanceof Uint8Array && palette instanceof Float32Array) || palette.length > 256)
+      throw Error('Invalid material palette');
+    for (let i = 0; i < stream.length; i++) {
+      const id = stream[i];
+      if (id >= palette.length) throw Error('Invalid material index');
+      out[i] = palette[id];
+    }
+  } else {
+    if (!((grid === 65536 && stream instanceof Int32Array) || (grid === 8192 && stream instanceof Int16Array)))
+      throw Error('Invalid geometry grid');
+    const negativeZero = grid === 65536 ? -2147483648 : -32768;
+    for (let i = 0; i < stream.length; i++) out[i] = stream[i] === negativeZero ? -0 : stream[i] / grid;
+  }
+  return out;
+}
+
 // Compiled assets and source GLBs use the same structured-clone contract.
 // No URL, external path or executable code is taken from the asset header.
 export async function decodePacket(bytes) {
@@ -40,12 +61,12 @@ export async function decodePacket(bytes) {
       // track or index table. Encoded streams already own their output.
       out = new Type(body.buffer, body.byteOffset + start + offset, count).slice();
     }
-    return out;
+    return restoreField(out, v.grid, v.palette);
   });
   if (data.shaped) data.pool = platePool(data.meshes.filter((m) => !m.separate));
   for (const m of data.meshes) {
     for (const [, [a]] of m.attributes) buffers.add(a.buffer);
-    for (const index of [m.index[0], ...m.lods]) if (index) buffers.add(index.buffer);
+    for (const index of [m.index[0], ...(m.lods || [])]) if (index) buffers.add(index.buffer);
   }
   if (data.pool) {
     for (const [, [a]] of data.pool.attributes) buffers.add(a.buffer);

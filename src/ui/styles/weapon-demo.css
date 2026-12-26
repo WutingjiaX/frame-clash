@@ -1,0 +1,168 @@
+/* Per-unit training replays. The stage stays draggable between controls. */
+.models .nu-launch {
+  white-space: nowrap;
+  gap: 0.55em;
+  color: #a4e6ff;
+  letter-spacing: 0.04em;
+  border-color: #71c8ff68;
+  background: #1c507e4a;
+}
+.models .nu-launch:hover {
+  background: #1977ad8c;
+  color: white;
+}
+.models .nu-launch svg.ico {
+  width: 1em;
+  margin: 0;
+}
+.nu-demo {
+  background: linear-gradient(#020a16bd, transparent 22%, transparent 66%, #020916df);
+  text-shadow: 0 2px 7px #00132680;
+}
+.nu-demo header,
+.nu-demo footer {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+}
+.nu-demo header,
+.nu-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.nu-demo header {
+  top: 4.7vh;
+  justify-content: space-between;
+}
+.nu-demo h2 {
+  display: flex;
+  align-items: center;
+  font-size: clamp(22px, 3.3vh, 40px);
+  letter-spacing: 0.06em;
+  transform: skewX(-8deg);
+  gap: 0.56em;
+  margin-top: 0.12em;
+}
+.nu-demo h2 span {
+  font-size: 0.52em;
+  font-weight: 500;
+  color: #dcf0ff;
+  letter-spacing: 0.13em;
+  border-left: 1px solid #d9eaff6e;
+  padding-left: 1em;
+}
+.nu-demo small,
+.nu-demo i {
+  font: 700 0.91em var(--b);
+  color: var(--aqua);
+  letter-spacing: 0.14em;
+}
+.nu-demo footer {
+  bottom: 4.6vh;
+}
+.nu-demo button {
+  height: 2.8em;
+  padding: 0 1em;
+  border-radius: 3px;
+  background: #061325b3;
+  border: 1px solid #bcdef94a;
+  white-space: nowrap;
+}
+.nu-demo button:hover {
+  background: #23486fcb;
+}
+.nu-demo kbd {
+  margin-left: 0.5em;
+}
+.nu-tools {
+  margin-bottom: 0.82em;
+}
+.nu-tools button {
+  width: 3.08em;
+}
+.nu-tools button:nth-child(2) {
+  width: 5.5em;
+  font: 700 0.98em var(--b);
+}
+.nu-tools span {
+  font-size: 0.9em;
+  margin-left: 1em;
+  color: #c7def4;
+}
+.nu-tools strong {
+  margin-left: auto;
+  margin-right: 0.3em;
+  letter-spacing: 0.094em;
+}
+.nu-demo nav {
+  display: grid;
+  grid-template-columns: repeat(var(--takes), minmax(0, 1fr));
+  gap: 0.38em;
+}
+.nu-demo nav button {
+  position: relative;
+  font-size: clamp(11px, 1.13vw, 21px);
+  gap: 0.53em;
+  font-weight: 600;
+  padding: 0 0.42em;
+  height: clamp(54px, 7.4vh, 84px);
+  background-color: #07172aeb;
+}
+.nu-demo nav button span {
+  white-space: normal;
+  line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.nu-demo nav i {
+  letter-spacing: 0.03em;
+  font-size: 1em;
+}
+.nu-demo nav button:hover {
+  border-color: var(--aqua);
+}
+.nu-demo nav button[aria-pressed='true'] {
+  color: var(--lime);
+  border-color: #d5fa428f;
+  background: #192820ea;
+}
+.nu-demo nav button[aria-pressed='true'] i {
+  color: inherit;
+}
+.nu-demo nav button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--lime);
+  transform-origin: left;
+  transform: scaleX(var(--played, 0));
+}
+@media (max-width: 1120px) {
+  .nu-demo nav button {
+    flex-direction: column;
+    gap: 0.22em;
+    height: 5.55em;
+    font-size: clamp(10px, 1.27vw, 13px);
+  }
+  .nu-demo nav i {
+    font-size: 0.93em;
+  }
+  .nu-tools span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .nu-demo nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nu-demo nav button {
+    height: 4.7em;
+  }
+  .nu-demo h2 span {
+    display: none;
+  }
+}

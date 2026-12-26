@@ -137,8 +137,8 @@ export class FX {
     this.fragments = pool(asset('salvage', 'Shard'), metal('tinted'), 272, 0);
     this.mxEvents = [];
     this.mxMarkers = [];
-    this.mines = pool(asset('modules', 'MXESlide'), metal('tinted'), 8, 0);
-    this.beacons = pool(asset('modules', 'MXJSlide'), metal('tinted'), 8, 0);
+    this.mines = pool(asset('hardware', 'MXESlide'), metal('tinted'), 8, 0);
+    this.beacons = pool(asset('hardware', 'MXJSlide'), metal('tinted'), 8, 0);
     this.tickets = pool(asset('salvage', 'Ticket'), metal('tinted'), 72, 0);
     this.cells = pool(asset('salvage', 'Cell'), metal('tinted'), 36, 0);
     this.impacts3D = new ImpactArt(pool);

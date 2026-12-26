@@ -1,21 +1,25 @@
 import { probeFor } from './probes.js';
 import { ARMADA, RAID } from '../content/modes.js';
-import { chassis } from '../content/roster.js';
+import { chassis, units, XFRAME } from '../content/roster.js';
 export { chassis };
 
 // One mapping for hangar selection, streaming, battle and the rig builder.
 // A null deck is intentional for a procedural, custom or dedicated rig.
 export const deckFor = (id) => chassis[id]?.deck;
-export function fromAlias(name) {
-  return name ? chassis.findIndex((c) => c.aliases?.includes(name.toLowerCase())) : -1;
-}
+export const slots = chassis.map((unit, id) => ({
+  aliases: unit.aliases,
+  code: units[id].code,
+  en: units[id].en,
+  custom: id === XFRAME,
+  model: unit.model || deckFor(id)
+}));
 function models(ids) {
-  return ids.map((id) => chassis[id]?.model || deckFor(id)).filter(Boolean);
+  return ids.map((id) => slots[id]?.model).filter(Boolean);
 }
 export function hangarAssets(id, mounted = false) {
   return ['dock', 'arsenal', 'salvage', ...models([id]), ...(mounted ? ['modules'] : [])];
 }
-export function battlefield({ ids, map, campaign = false, mode = 0, drill = false, boss = 0 }) {
+export function battlefield({ ids, map, campaign = false, mode = 0, drill = false, boss = 0, mounted = false }) {
   const pilots = new Set(ids);
   // Mission reinforcements and the live move viewer spawn after the first frame.
   if (campaign) for (const id of [0, 1, 2]) pilots.add(id);
@@ -23,7 +27,14 @@ export function battlefield({ ids, map, campaign = false, mode = 0, drill = fals
     pilots.add(0);
     pilots.add(1);
   }
-  const kits = new Set(['salvage', 'arsenal', 'cockpit', 'modules', 'armada', ...models([...pilots])]);
+  const kits = new Set([
+    'salvage',
+    'arsenal',
+    'cockpit',
+    mounted ? 'modules' : 'hardware',
+    'armada',
+    ...models([...pilots])
+  ]);
   if (map === 3 || campaign || mode === ARMADA) kits.add('fleet');
   if (map !== 3 || campaign) {
     kits.add('terrain');

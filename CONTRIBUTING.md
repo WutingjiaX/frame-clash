@@ -17,6 +17,7 @@
 | --- | --- | --- |
 | 机体数据、射击或近战 | `src/content/units/`、`src/simulation/`、`src/melee.js` | `node --test qa/melee.test.mjs qa/links.test.mjs` |
 | 网页加载、模型与缓存 | `build/`、`src/resources/`、`server/web.mjs` | `npm run test:architecture` 和 `npm run test:stream` |
+| 机库、菜单、指南、结算 | `src/screens.js`、`src/ui/`、`src/style.css` | `npm run test:stream` |
 | 动作、特效和 HUD | `src/rig/`、`src/fx/`、`src/hud/` | `npm run debug` 后执行 `node qa/melee-browser.mjs` 和 `node qa/contact.mjs` |
 | 画质和帧时间 | `src/render/`、`src/surfaces.js`、`src/geometry.js` | `npm run lookdev` 和 `npm run test:stream` |
 | 驾驶员、成长和结算 | `src/career.js`、`src/pilotHub.js`、`server/pilots.mjs` | `node --test qa/pilots.test.mjs` |

@@ -29,12 +29,15 @@ const inspect=name=>streaming&&masterKits.includes(name);
 const kits=new Map();
 const alloys=new Map();
 const pending=new Map();
-export const foundryReady=key=>kits.has(key);
+// A loaded workshop already contains the stock props. Portable builds only
+// need this one scene. Reuse it when opening a match from the workshop.
+const resolveKit=key=>key==='hardware' && kits.has('modules')?'modules':key;
+export const foundryReady=key=>kits.has(resolveKit(key));
 export const foundryNames=Object.keys(sources);
 function load(name){
- if(kits.has(name))return;
+ if(foundryReady(name))return;
  if(pending.has(name))return pending.get(name);
- const source=sources[name];
+ const source=name==='hardware'?sources.modules:sources[name];
  if(!source)throw Error('Unknown scene '+name);
  const task=loadFieldRig(name,source).then(lib=>{
     prepareShape(name,lib);
@@ -72,7 +75,7 @@ export async function prepareFoundry(names=foundryNames){
  for(const name of names)await load(name)
 }
 export function library(name){
- const kit=kits.get(name);
+ const kit=kits.get(resolveKit(name));
  if(!kit)throw Error('Unloaded Blender scene '+name);
  return kit
 }

@@ -1,0 +1,86 @@
+.battle .view-seat {
+  position: fixed;
+  left: 2.24vw;
+  top: calc(3.15vh + 3.1em);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  width: 2.62em;
+  height: 2.62em;
+  gap: 0.08em;
+  color: #e0fbff;
+  background: #061727ad;
+  border: 1px solid #c4e8f399;
+  border-radius: 3px;
+  line-height: 1;
+}
+.view-seat kbd {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  line-height: 1;
+  font: 700 0.67em oxanium;
+  padding: 0;
+  border: 0;
+}
+.view-seat span,
+.battle.mobile .view-seat {
+  display: none;
+}
+.battle .view-seat[aria-pressed='true'],
+.battle .view-seat:hover {
+  color: #86ffe4;
+  border-color: currentColor;
+  background: #07242ee8;
+}
+.battle .view-seat[aria-pressed='true'] {
+  top: 3.15vh;
+  left: calc(2.24vw + 3em);
+  width: auto;
+  gap: 0.5em;
+  padding: 0 0.7em;
+  flex-direction: row;
+}
+.view-seat[aria-pressed='true'] span {
+  display: inline;
+  font-size: 0.84em;
+}
+.view-seat[aria-pressed='true'] kbd {
+  font-size: 0.8em;
+}
+
+@media (min-width: 810px) and (min-height: 500px) {
+  .broadcast.from-seat .cast-head {
+    top: 1.2vh;
+    left: 5.5vw;
+    transform: none;
+  }
+  .broadcast.from-seat .cast-foot {
+    top: 1.2vh;
+    left: auto;
+    right: 5.5vw;
+    bottom: auto;
+    transform: none;
+  }
+  .broadcast.from-seat .cast-foot,
+  .broadcast.from-seat .cast-head {
+    font-size: clamp(11px, 1.22vw, 1em);
+  }
+  .broadcast.from-seat .cast-seats {
+    bottom: auto;
+    top: 8vh;
+    font-size: 0.84em;
+  }
+  .broadcast.from-seat .cast-seats button {
+    padding: 0.42em 0.58em;
+  }
+  .broadcast.from-seat .cast-seats small {
+    display: none;
+  }
+}
+@media (max-width: 809px), (max-height: 499px) {
+  .cast-seat-view {
+    display: none;
+  }
+}

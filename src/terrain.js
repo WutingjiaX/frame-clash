@@ -5,6 +5,7 @@ import {prop,mountBranch,metal,asset} from './foundry.js';
 import {getNoise,skyMesh,oceanMesh} from './render/sky.js';
 import {orbitScene} from './orbit.js';
 import {DeckMirror,atmosphere} from './weather.js';
+import {towerFacade} from './render/facade.js';
 import {textureSurface,contact} from './surfaces.js';
 import {T,V,rng,PI,TAU,sides,group,arenas} from './common.js';
 import {slipway,dockApron,dockLift} from './eclipseArt.js';
@@ -96,13 +97,13 @@ function installCover(root,idx,c,rockMat,mat,field){
  return g
 }
 
-function industrialMaterial(noise,mode,idx){
+function industrialMaterial(noise,mode,idx,lean){
  const m=nuSurface({value:0});
  m.name='Foundry / '+mode;m.userData.shared=false;m.envMapIntensity=mode==='stone'?.19:.365;
- return textureSurface(m,noise,mode,idx)
+ return mode==='city'?towerFacade(m,noise,idx,lean):textureSurface(m,noise,mode,idx)
 }
 function industrialHorizon(land,stone){
- const city=industrialMaterial(getNoise(),'city',land.idx);
+ const city=industrialMaterial(getNoise(),'city',land.idx,land.sky.material.uniforms.uLean);
  const {pivots,wheels}=stageGeometry(land.root,land.site,{stone,city});
  land.ring=pivots.Transit;land.bucketWheels=wheels
 }

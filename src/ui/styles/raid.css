@@ -1,0 +1,46 @@
+.raid-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65em;
+}
+#overlay .raid-list button {
+  height: 3.5em;
+  justify-content: flex-start;
+  gap: 0.8em;
+  padding: 0 1em;
+  background: linear-gradient(110deg, #36234980, #101d32);
+}
+#overlay .raid-list button + button {
+  background: linear-gradient(110deg, #64372c66, #101d32);
+}
+#overlay .raid-list button.chosen {
+  border-color: #d9fc46;
+  color: #d9fc46;
+  box-shadow: inset 3px 0 currentColor;
+}
+.raid-list small {
+  font: 700 1.35em var(--a);
+  opacity: 0.72;
+}
+.raid-list span {
+  margin-left: auto;
+  font-size: 0.85em;
+  color: #b5cada;
+}
+.raid-brief {
+  padding: 1em 1.2em;
+  border-left: 3px solid var(--flare);
+  background: #030d1d85;
+  line-height: 1.55;
+  color: #c3d9ed;
+}
+.raid-brief b {
+  color: var(--flare);
+  letter-spacing: 0.09em;
+}
+.raid-brief p {
+  margin: 0.36em 0;
+}
+.raid-brief small {
+  color: #8ceaff;
+}

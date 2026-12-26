@@ -13,6 +13,7 @@ import { RaidArt } from '../raidArt.js';
 import { FX } from '../effects.js';
 import { Chase } from '../chase.js';
 import { CampaignArt } from '../campaignArt.js';
+import { stock } from '../modules.js';
 import { battlefield } from '../resources/catalog.js';
 
 // Resolve all player, spectator and practice variants before touching a live scene.
@@ -118,7 +119,10 @@ export function planBattle(
         ? seats(config.watch, config).map((k) => config[k])
         : formation(config).map(({ key }) => config[key]);
   if (config.drill === 3) ids.push(config.ally, config.other);
-  const resources = battlefield({ ids, map, mode: config.mode, boss: config.boss, campaign });
+  // Include every seat's loadout. Online rooms can also hydrate another
+  // pilot's kit from the first authoritative snapshot.
+  const mounted = !!networkConfig || !!config.kits?.some((code) => code && code !== stock);
+  const resources = battlefield({ ids, map, mode: config.mode, boss: config.boss, campaign, mounted });
   return {
     config,
     resources,
