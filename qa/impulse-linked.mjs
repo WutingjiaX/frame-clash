@@ -3,7 +3,7 @@ import {start} from './base.mjs';
 import {SI} from '../src/common.js';
 import {Rooms} from '../server/matches.mjs';
 import {Battle} from '../src/battle.js';
-import {applyFrame} from '../src/online.js';
+import {applyFrame,smoothFrame} from '../src/online.js';
 
 const room=new Rooms(()=>1000);
 const {code}=room.change('one','create',{unit:SI,map:0,capacity:2}).room;
@@ -11,8 +11,9 @@ room.change('two','join',{unit:0,code});
 for(const id of ['one','two'])room.change(id,'ready',{code,ready:true});
 room.change('one','start',{code});
 const {sim}=room.rooms.get(code),[a,b]=sim.actors;
-sim.cover=[];sim.cd=0;a.p.setScalar(0);b.p.set(0,0,26);a.resolve=a.gauge=100;
+sim.cover=[];sim.cd=0;a.p.setScalar(0);b.p.set(0,0,84);a.resolve=a.gauge=100;
 const peer=new Battle(sim.cfg),forms=new Set();
+let chasing=false;
 for(let n=0;n<324;n++){
    if(!(n%3))room.sync('one',{code,input:{awaken:n===0,ult:n===12}});
    room.step();
@@ -20,9 +21,14 @@ for(let n=0;n<324;n++){
    const state=JSON.parse(JSON.stringify(room.sync('two',{code,after:0})));
    applyFrame(peer,state,2,n===0);
    const h=peer.actors[0].act;
+   if(h?.chaseLeft){
+      chasing=true;smoothFrame(peer,1/60);
+      assert.equal(h.poseT,0)
+   }
    if(h?.over)forms.add(h.form);
    assert.equal(peer.actors[1].hp,b.hp)
 }
+assert.ok(chasing);
 assert.deepEqual([...forms],['cross','rise','cleave']);
 assert.equal(a.highCombo,3);
 console.log('PvP',...forms,a.dealt);
@@ -115,7 +121,7 @@ try{
    }
    const ctrl=[25,['down','Control']],release=[180,['up','Control']];
    const heldK=await play([ctrl,[25,['down','KeyK']],release,[236,['up','KeyK']]],18);
-   const heldO=await play([ctrl,[110,['press','KeyO']],release]);
+   const heldO=await play([ctrl,[110,['press','KeyO']],release],84);
    const manual=await play([[25,['press','Control']],[110,['press','KeyU']],[148,['press','KeyI']],
       [225,['press','KeyK']],[273,['press','KeyL']],[322,['press','KeyO']]]);
    console.log('Keyboard',heldK,heldO,manual);

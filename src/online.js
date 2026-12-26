@@ -134,7 +134,7 @@ export function smoothFrame(sim,dt){
       actor.p.lerp(actor.netPos,weight);actor.yaw=angleLerp(actor.yaw,actor.netYaw,weight)
    }
    const h=actor.act;
-   if(h?.poseT!=null&&!actor.hitStop&&!sim.halt){
+   if(h?.poseT!=null&&!h.chaseLeft&&!actor.hitStop&&!sim.halt){
       // Advance at most one 50 ms packet. Don't swing through the opponent
       // until the server has decided whether the attack connected.
       const contact=h.kind==='bazooka'?h.len:h.len*contactPhase(h);

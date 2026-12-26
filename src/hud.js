@@ -14,7 +14,7 @@ import {statusText} from './auxiliary.js';
 import {landAt,fireAt,mountAt,releaseAt} from './support.js';
 import {updatePad} from './touch.js';
 import {impulseReach,V,T,clamp,sat,rand,damp,lerp,smoothstep,PI,TAU,units,arenas} from './common.js';
-import {canAim,facing,canTech,techCost,nearbyThreat,escapeCooldown,modes,centerOf,forward,right,dummies} from './battle.js';
+import {rushBlock,canAim,facing,canTech,techCost,nearbyThreat,escapeCooldown,modes,centerOf,forward,right,dummies} from './battle.js';
 import {auxiliaryMoves,barrier} from './showcase.js';
 import {fmtTime} from './icons.js';
 import {downLabel,total,liftCost,groundedPose} from './knockdown.js';
@@ -355,10 +355,12 @@ export class HUD{
        if(a.awake&&!swing&&!link)rows[1][2]='合刀 '+status;
        if(stroke&&!h.over&&!h.blocked)rows[1][2]=(h.step+1)+' '+stroke;
        if(a.act?.spin||a.act?.knife||a.act?.over){rows[1][2]=a.act.spin?'连结':a.act.knife?'短刀':'突贯';rows[1][4]=false}
-       if(ready&&(a.target?.down||distance>42)){
-          rows[4][2]=a.target?.down?'待起身':'42 m';rows[4][4]=false
+       if(ready&&a.target){
+          const blocked=rushBlock(app.sim,a,a.target);
+          if(blocked){rows[4][2]=blocked;rows[4][4]=false}
        }
-       if(h?.over){
+       if(h?.chaseLeft)rows[4][2]='追击';
+       else if(h?.over){
           const windup=h.dock?'蓄力':'回旋';
           rows[4][2]=h.form==='cleave'?(h.t>=h.contact*h.len?'纵劈':windup):stroke||'连斩'
        }

@@ -327,6 +327,58 @@ test('Impulse / chain U I K L O uses real contacts and a lethal-only split',()=>
       assert.equal(!!b.down,hp>2500)
    }
 });
+test('Impulse / one O tap closes on a moving lock before spending any strike frames',()=>{
+   for(const awake of [false,true])for(const reverse of [false,true]){
+      for(const [distance,height,yaw,move] of [
+         [41,0,.2,{x:1,dashHeld:true}],[84,0,Math.PI,{x:1}],
+         [92,43,0,{x:-1}],[80,-41,0,{up:true,x:1}],[0,50,0,{}],[105,0,0,{z:-1}]
+      ]){
+         const {a,b,step}=spar(impulse,0,reverse);
+         a.p.set(0,Math.max(-height,0),-distance/2);a.yaw=yaw;
+         b.p.set(0,Math.max(height,0),distance/2);b.yaw=Math.PI;
+         a.gauge=a.resolve=100;
+         let casts=0,chasing=0,hits=0;
+         for(let i=0;i<420&&!b.down;i++){
+            const prev=a.p.clone();
+            const events=step({ult:!i,awaken:!i&&awake},move);
+            if(a.act?.chaseLeft){
+               chasing++;
+               assert.equal(a.act.t,0);assert.equal(a.act.target,b);
+               assert.ok(a.p.distanceTo(prev)<2);
+               assert.ok(!events.some(e=>e.type==='swing'||e.type==='damage'))
+            }
+            for(const e of events)if(e.a===a){
+               if(e.type==='ult')casts++;
+               if(e.type==='damage'){
+                  assert.ok(e.over&&e.b===b);
+                  if(!hits)assert.ok(a.p.distanceTo(b.p)<9);
+                  hits++
+               }
+            }
+         }
+         assert.equal(casts,1);assert.ok(chasing>0);
+         assert.equal(hits,3);assert.ok(b.down)
+      }
+   }
+});
+test('Impulse / cover and failed sensors keep the gauge, a lost lock cannot redirect the rush',()=>{
+   for(const reason of ['遮挡','超距']){
+      const {a,b,s,step}=spar(impulse);a.gauge=100;
+      a.p.z=-52;b.p.z=52;
+      if(reason==='遮挡')s.cover=[{alive:true,left:-5,right:5,near:-2,far:2,h:20}];
+      else a.wear[0]=1000;
+      const events=step({ult:true});
+      assert.ok(events.some(e=>e.type==='arrayInfo'&&e.name.endsWith(reason)));
+      assert.equal(a.gauge,100);assert.ok(!a.act)
+   }
+   const {a,b,s,step}=spar(impulse);
+   const spare=s.spawn(0,1,30,0,true);
+   a.gauge=100;b.p.z=84;step({ult:true});
+   assert.ok(a.act.chaseLeft);
+   b.dead=true;b.hp=0;a.target=spare;
+   step({});
+   assert.ok(!a.act);assert.equal(spare.hp,spare.max)
+});
 test('Impulse / overhead finisher commits late in either form, escape still beats it',()=>{
    for(const awake of [false,true])for(const escaped of [false,true]){
       const {a,b,step}=spar(impulse);b.p.z=42;a.gauge=a.resolve=100;

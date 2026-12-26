@@ -147,7 +147,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
       if(a.st.sword&&aim&&mark&&level){
          if(h.knife&&h.step<3||h.assault&&!h.step)return;
          if(h.assault&&!a.gatling&&d<=impulseReach.knife&&!full&&skill){c.fire=c.assist=true;return}
-         if(full&&d<=40&&(h.spin||h.step>=1)){special('ult');return}
+         if(full&&(h.spin||h.step>=1)){special('ult');return}
          if(a.awake&&h.step>=1&&!h.spin&&d<10&&!a.rail&&skill){special('rail');return}
       }
       if(!h.assault&&!h.knife&&h.style!=='lift'&&h.step===0&&gun&&!a.cd&&level&&o.weave){
@@ -158,7 +158,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
    }
    if(a.act&&!(mark&&['gravity','cannon','unibeam','calidus','xiphias'].includes(a.act.kind)))return;
    if(a.st.sword&&aim){
-      if(full&&d<=41){special('ult');return}
+      if(full&&d<=a.st.range&&!b.down&&!b.retreat){special('ult');return}
       if(d<=impulseReach.knife&&!a.gatling&&(a.riposte||b.guard&&b.guardTime>.19)){c.fire=c.assist=true;return}
       if(d<10&&!a.rail&&skill){special('rail');return}
       if(melee){c.melee=true;return}

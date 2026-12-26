@@ -111,6 +111,11 @@ export const facing=(a,b)=>Math.abs(wrap(bearing(a,b)-a.yaw));
 const striking=a=>a.act?.kind==='slash'||a.act?.kind==='thrust';
 const aimCone=a=>a.id===1?.28:a.id===2?.59:.42;
 export const canAim=(a,b)=>facing(a,b)<=aimCone(a)&&(!!b.port||dist(a,b)<=tracking(a));
+export function rushBlock(sim,a,b){
+   if(b.down)return '待起身';
+   if(!b.port&&dist(a,b)>tracking(a))return '超距';
+   return sim.line(a,b)?'':'遮挡'
+}
 export const centerOf=(a,dy=4.1)=>a.p.clone().add(V(0,dy,0));
 export const forward=yaw=>V(Math.sin(yaw),0,Math.cos(yaw));
 export const right=yaw=>V(-Math.cos(yaw),0,Math.sin(yaw));
@@ -441,12 +446,17 @@ export class Battle{
    if(this.training&&(this.watching||a.isPlayer)&&!this.cfg.recoveryDrill&&this.cfg.meleeDrill==null&&!this.cfg.driveTest){a.energy=st.boost;a.hot=0;a.sub=Math.max(0,a.sub-2.2*dt);a.ex=Math.max(0,a.ex-2.2*dt)}
    if(hasTarget){
       // The camera can keep its lock even while the chassis is still braking into a turn.
-      const error=wrap(bearing(a,b)-a.yaw);
+      const h=a.act,trackingCut=st.sword&&h?.over&&h.catch&&active(h.target)&&h.t/h.len<contactPhase(h)-.06;
+      const error=wrap(bearing(a,trackingCut?h.target:b)-a.yaw);
       // Passing transversely at high speed is harder to track for every chassis.
       const sightRate=Math.abs((b.p.z-a.p.z)*(b.v.x-a.v.x)-(b.p.x-a.p.x)*(b.v.z-a.v.z))/Math.max(4,dxy*dxy);
       const tracking=clamp(1-(sightRate-1.9)*.16,.52,1);
       const authority=a.stun||a.fall?0:a.dash?.32:striking(a)?(a.act.t/a.act.len<.20?.44:a.act.connected&&a.act.t/a.act.len>.45?.55:.08):a.act?.kind==='cannon'?.15:supporting(a)?1:a.act?.kind==='ult'?.24:a.guard?.56:1;
-      steer(a,error,authority*tracking,dt);
+      if(trackingCut){
+         // Turn the chassis with its locked target, then commit the edge.
+         a.spin=clamp(error*32,-10,10);
+         a.yaw=wrap(a.yaw+a.spin*dt);h.heading=a.yaw
+      }else steer(a,error,authority*tracking,dt);
       const pitch=Math.atan2((b.p.y-a.p.y)-1.22,dxy);
       a.pitch+=clamp(pitch-a.pitch,-3.4*dt,3.4*dt)
    }else{a.spin=0;a.pitch=damp(a.pitch,0,5,dt)}
@@ -548,7 +558,9 @@ export class Battle{
    const knifeAim=aligned||switchKnife&&b?.impulseHold&&b.meleeSource===a&&facing(a,b)<.82;
    const switchSkill=hasTarget&&(switchKnife&&knifeAim||aligned&&(((st.sf||st.sword)&&c.rail&&!a.rail)||(c.sub&&!a.sub&&!a.nodes)||
       (c.ex&&!a.ex&&!a.hot&&a.energy>=st.cost&&(a.id!==2||d<=48))));
-   const superReady=c.ult&&(!st.sword||d<=42&&!b?.down)&&a.gauge>=99.99&&!a.overdrive&&hasTarget&&(aligned||a.id===2||a.id===MARK42||a.nodes);
+   const ultRequested=c.ult&&a.gauge>=99.99&&!a.overdrive&&hasTarget;
+   const blockedRush=ultRequested&&st.sword&&rushBlock(this,a,b);
+   const superReady=ultRequested&&!blockedRush&&(st.sword||aligned||a.id===2||a.id===MARK42||a.nodes);
    const finishCancel=superReady&&!st.sword&&a.act?.heavy&&a.act.target===b&&b.down;
    const change=canPilot(a)&&(link||finishCancel)&&!locked&&!c.block&&!c.dash&&
       (switchGun||switchSkill||superReady);
@@ -608,12 +620,14 @@ export class Battle{
       this.slash(a,null,Infinity,c)
    }
    if(free&&!a.guard&&hasTarget){
-      if(!st.pt30&&c.ult&&a.gauge>=99.99&&!a.overdrive&&(aligned||a.id===2||a.id===MARK42||a.nodes)){
+      if(blockedRush){
+         a.request='';
+         this.emit('arrayInfo',{a,name:'对舰刀全力突贯 · '+blockedRush})
+      }else if(!st.pt30&&superReady){
          a.request='';a.gauge=0;
          if(st.sword){
-            if(b.down){a.gauge=100;return}
-            if(d>42){a.gauge=100;this.emit('arrayInfo',{a,name:'对舰刀全力突贯 · 42 米内启动'});return}
-            rushStep(a,b,0);a.inv=Math.max(a.inv,.28);a.chain=a.comboWait=a.meleeBuf=0
+            rushStep(a,b,0);a.inv=Math.max(a.inv,.28);a.chain=a.comboWait=a.meleeBuf=0;
+            if(d>10)this.emit('rush',{a,pos:centerOf(a)})
          }else if(st.sf)freedom.burst(this,a,b);
          else if(a.desk)stamp(this,a,b);
          else if(a.id===2){
@@ -740,6 +754,18 @@ export class Battle{
        }
        if(!active(tar)){
           goal.copy(dir).multiplyScalar(st.speed*.62)
+       }else if(st.sword&&a.act.over){
+          const h=a.act;
+          if(h.catch&&!tar.down&&(h.chaseLeft||!tar.retreat&&!tar.tech)&&u<contactPhase(h)-.06){
+             // Match the target's velocity at blade distance, including altitude.
+             // Lead from the live bearing, never by relocating either body.
+             const gap=h.form?6.25:5.25;
+             const heading=hori(a,tar)>.1?bearing(a,tar):a.yaw;
+             goal.subVectors(tar.p,a.p).addScaledVector(forward(heading),-gap).multiplyScalar(24);
+             if(tar.v)goal.add(tar.v);
+             goal.clampLength(0,194)
+          }
+          a.v.y=damp(a.v.y,goal.y,54,dt)
        }else{
           const toward=tar.p.clone().sub(a.p),distance=toward.length();
           const fast=a.act.kind==='thrust';
@@ -1106,7 +1132,24 @@ export class Battle{
     if(blocked||u>=1){a.act=null;a.v.clampLength(0,8);if(blocked){a.inv=0;a.recovery=.15}}
  }
  updateAction(a,b,h,dt,c={}){
-    h.t+=dt;const u=h.t/h.len,target=h.target;
+    const target=h.target;
+    // Later hits follow small displacements only. A real escape breaks the string.
+    if(a.st.sword&&h.over&&h.step&&(!active(target)||dist(a,target)>15))h.catch=false;
+    if(h.chaseLeft){
+       const gap=active(target)?dist(a,target):Infinity;
+       h.chaseLeft-=dt;
+       if(gap<h.bestGap-.5){h.stalled=0;h.bestGap=gap}
+       else h.stalled+=dt;
+       if(!active(target)||target.down||!h.catch||h.chaseLeft<=0||h.stalled>.58){
+          a.act=null;a.brace=0;a.recovery=.16;return
+       }
+       // Do not advance animation, hit tests or follow-up timers in transit.
+       a.brace=h.len*.79;
+       if(gap>10||Math.abs(a.p.y-target.p.y)>3||facing(a,target)>.32||
+          target.retreat||target.tech||!this.line(a,target))return;
+       h.chaseLeft=0;h.heading=a.yaw
+    }
+    h.t+=dt;const u=h.t/h.len;
     if(a.st.sf&&['xiphias','calidus','ult'].includes(h.kind))return freedom.action(this,a,h,c);
     if(h.kind==='bazooka')return;
     if(h.kind==='gravity'||h.kind==='collapse'||h.kind==='overdriveCut')return gravityStep(this,a,h);

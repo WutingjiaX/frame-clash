@@ -141,12 +141,18 @@ export class WeaponDemo{
       case 'cleave':{
         const chain=lens==='sunset',plain=lens==='cleave';
         const u=smoothstep(t,chain?.82:.54,chain?1.55:1.15);
-        const time=t-(chain?3.48:take.liftAt??1.43);
+        const time=t-(chain?3.48:take.liftAt??1.54);
         const raise=lens==='pole'?0:smoothstep(time,-.05,.29)*(1-smoothstep(time,.62,1.03));
         const after=lens==='pole'?0:smoothstep(time,.65,1.07);
         az=-.32-1.25*u-.43*smoothstep(t,1.32,3.85)-.73*after;
         d=(plain?35:28)+4*u+raise*6-6*after;
         mix=.35*u+.58*after;tilt=.083+.18*u-.32*raise+.26*after;
+        if(plain){
+           // Start over the shoulder so the player can see the gap close.
+           const chase=1-smoothstep(time,-.93,-.38);
+           az=lerp(az,-2.84,chase);tilt=lerp(tilt,.19,chase);
+           mix=lerp(mix,.16,chase)
+        }
         h=4.59+2.4*raise;break
       }
       case 'blade':

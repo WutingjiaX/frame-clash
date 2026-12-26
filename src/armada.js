@@ -147,7 +147,7 @@ export class Armada extends Battle{
     // Only the all-computer fleet can spend the team's shared salvo.
     if(d<128&&!this.fleet.flag(a.team).salvo&&!this.actors.some(q=>q.team===a.team&&q.isPlayer))c.salvo=true;
     if(d<92&&!a.act&&a.resolve>=100&&!a.awake&&!a.fatigue)c.awaken=true;
-    if(a.st.sword&&!a.act&&a.gauge>=100&&d<=42)c.ult=true;
+    if(a.st.sword&&!a.act&&a.gauge>=100&&d<=a.st.range&&!b.down&&!b.retreat)c.ult=true;
     else if(a.st.sword&&!a.act&&d<10&&!a.rail)c.rail=true;
     else if(a.st.sword&&d<=a.st.reach||d<14)o.melee=c.melee=true;
     else if(!a.act&&this.t>=o.skill){

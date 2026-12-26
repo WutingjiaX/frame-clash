@@ -96,13 +96,16 @@ export function beginFinisher(sim,a,b,sword){
  sim.emit('ult',{a,pos:centerOf(a),name:a.st.moves[sword?5:4]})
 }
 export function rushStep(a,b,step){
- const d=a.p.distanceTo(b.p);
- a.act={kind:'slash',over:true,heading:a.yaw,step,heavy:step===2,t:-clamp((d-12)/153,0,a.st.sword?.21:.14),
-   len:(a.st.sword?[.365,.382,.64]:[.283,.27,.477])[step],catch:d<=(a.st.sword?42:33)&&!b.retreat,target:b,connected:false,style:'normal',velocity:151,side:step===1?-1:1};
+ const d=a.p.distanceTo(b.p),sword=a.st.sword;
+ a.act={kind:'slash',over:true,heading:a.yaw,step,heavy:step===2,t:sword?0:-clamp((d-12)/153,0,.14),
+   len:(sword?[.365,.382,.64]:[.283,.27,.477])[step],catch:sword?!step||!b.retreat:d<=33&&!b.retreat,
+   target:b,connected:false,style:'normal',velocity:151,side:step===1?-1:1};
  if(a.st.sword){
     const motion=step===2?cleave:a.awake?poleOver[step]:null;
     if(motion)Object.assign(a.act,motion);
-    a.act.dock=step===2&&!a.awake
+    a.act.dock=step===2&&!a.awake;
+    // Only the opener has a chase phase. Allow for the larger fleet arena.
+    if(!step){a.act.chaseLeft=.65+d/112;a.act.bestGap=d;a.act.stalled=0}
  }
  a.attackNum++;a.aim=0;a.brace=a.act.len*.79
 }

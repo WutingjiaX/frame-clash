@@ -159,7 +159,7 @@ export class Raid extends Battle {
     }
     if(!canAim(a,b))return c;
     if(!a.act&&a.resolve>=100&&!a.fatigue&&!a.awake)c.awaken=true;
-    if(!a.act&&a.gauge>=100&&!a.overdrive&&d<(close?32:96))c.ult=true;
+    if(!a.act&&a.gauge>=100&&!a.overdrive&&d<(a.st.sword?a.st.range:close?32:96))c.ult=true;
     else if(d<14||a.st.sword&&d<a.st.reach)c.melee=true;
     else if(!a.act&&this.t>=(a.bot.skill||0)){
        if(a.st.sword&&!a.ex&&d<=impulseReach.thrust)c.ex=true;

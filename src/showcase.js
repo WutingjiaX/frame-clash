@@ -68,7 +68,7 @@ export function showcase(slot){
       break;
     case 4:
       if(flank)add('blade',420,19,n=>({ult:n===42,fire:n>=80&&n<165,fireTap:n===80,melee:n>=200&&n<350,meleeTap:n===200}),'O　→　J　→　长按 K');
-      else if(u.sword)add('cleave',398,30,n=>({ult:n===52}),'O　双刀突进 → 合刀纵劈');
+      else if(u.sword)add('cleave',414,84,n=>({ult:n===52}),'O　84 米自动追击 → 双刀连斩 → 合刀纵劈');
       else add(nu?'print':u.sf?'burst':comet?'swarm':hammer||u.office?'rain':'beam',
         nu?492:u.sf?590:comet?586:hammer?505:405,nu?20:u.sf?39:30,n=>({ult:n===52}));
       break;
@@ -89,8 +89,8 @@ export function showcase(slot){
     takes.push({name:'短刀追击',key:'I → .+J → K',variant:'',camera:'pursuit',frames:618,range:impulseReach.thrust,
        hint:'I 突刺上挑 → . + J 短刀四连 → 长按 K',
        input:n=>({ex:n===52,assist:n===145,fire:n===145,melee:n>=225&&n<498})});
-    takes.push({name:u.moves[4],key:'O',variant:'觉醒',camera:'cleave',frames:456,range:30,liftAt:2.06,
-       hint:'点按 Ctrl → O　合刀斜斩 → 反刃上挑 → 回旋纵劈',
+    takes.push({name:u.moves[4],key:'O',variant:'觉醒',camera:'cleave',frames:472,range:84,liftAt:2.18,
+       hint:'点按 Ctrl → O　自动追击 → 合刀斜斩 → 反刃上挑 → 回旋纵劈',
        input:n=>({awaken:n===25,ult:n===110})})
  }
  return takes
