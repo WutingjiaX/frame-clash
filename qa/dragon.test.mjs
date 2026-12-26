@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle,centerOf} from '../src/battle.js';
-import {WATARU,units,V} from '../src/common.js';
+import {T,WATARU,units,V} from '../src/common.js';
+import {DragonRig} from '../src/dragonRig.js';
 import {earn} from '../src/awakening.js';
 import {formOf,impactAt} from '../src/dragon.js';
 import {showcase} from '../src/showcase.js';
@@ -127,3 +128,42 @@ test('four spectator CPUs can transform, awaken and use the finisher without pla
       if(seen.has(a.key))assert.equal(formOf(a),'super')
    }
 })
+
+test('dragon forms keep a single visible loadout and share geometry across instances',()=>{
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   const other=new DragonRig(new T.Group(),WATARU,1);
+   const checked=new Set();
+   const original=other.shell.map(({mesh})=>mesh.geometry);
+   const poses=[
+      ['base',{}],
+      ['lion',{fired:.27}],
+      ['king',{act:{kind:'slash',style:'cross',step:0,len:.63,t:.28}}],
+      ...skills.slice(2).map(([,form],j)=>[form,{act:{kind:form==='toryu'?'ult':'dragon',dragon:j+2,len:1,t:.25}}]),
+      ['super',{awake:12}],
+      ['base',{}]
+   ];
+   for(const [form,state] of poses){
+      rig.pose(state,0,1,true);
+      rig.root.updateMatrixWorld(true);
+      assert.equal(rig.form,form);
+      assert.equal(rig.sheath.visible,form==='base'||form==='lion');
+      assert.equal(rig.arms[0].blade.visible,['king','tiger','toryu','thunder','super'].includes(form));
+      assert.equal(rig.tail[0].visible,['tiger','thunder','super'].includes(form));
+      assert.equal(rig.halo.visible,form==='moon');
+      let triangles=0;
+      rig.root.traverseVisible(node=>{
+         if(!node.isMesh)return;
+         const g=node.geometry;
+         assert.ok(node.matrixWorld.elements.every(Number.isFinite),form+' '+node.name);
+         triangles+=g.index.count/3;
+         if(checked.has(g))return;
+         checked.add(g);
+         for(const attr of Object.values(g.attributes))assert.ok(attr.array.every(Number.isFinite),form+' '+node.name);
+         assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+      });
+      assert.ok(triangles>=180000&&triangles<=220000,form+' '+triangles);
+      if(form==='base')rig.shell.forEach(({mesh},i)=>assert.equal(mesh.geometry,original[i]));
+      assert.equal(other.form,'base');
+   }
+   rig.destroy();other.destroy()
+});
