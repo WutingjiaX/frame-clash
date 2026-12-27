@@ -45,6 +45,26 @@ try{
  assert.deepEqual(await p.evaluate(()=>[game.sim.player.target.shipId,game.sim.player.target.section]),[1,1]);
  assert.equal((await tick('n')).section,5);
  await tick('Tab');
+ // A hit gives the pilot a choice without moving the sight. Turning the
+ // camera away must keep both the ship and the selected device identified.
+ const response=await p.evaluate(()=>{
+    const {sim:s,hud:h,camera}=game,a=s.player,shot=s.actors[3],ship=s.fleet.flag(1);
+    s.lock(a,ship.ports[1]);
+    s.damage(shot,a,35,'bolt',a.p.clone());
+    const text=h.text,labels=[];
+    h.text=function(label,...args){labels.push(String(label));return text.call(this,label,...args)};
+    try{
+       h.draw(s,camera,0);
+       const away=camera.clone();
+       away.position.copy(a.p);away.lookAt(a.p.clone().multiplyScalar(2).sub(a.target.p));away.updateMatrixWorld();
+       h.marker(a,a.target,s,away);
+       return {held:a.target===ship.ports[1],edge:labels.some(t=>t.includes('锁定')&&t.includes(ship.name)&&t.includes('主炮阵列')),
+          shortcut:labels.includes('反锁'),key:shot.key}
+    }finally{h.text=text}
+ });
+ assert.ok(response.held&&response.edge&&response.shortcut,JSON.stringify(response));
+ await p.mouse.click(720,410,{button:'middle'});
+ assert.equal(await p.evaluate(()=>{game.updateSim(.0334);return game.sim.player.target.key}),response.key);
  await p.evaluate(()=>{
     const g=game,s=g.sim;s.reset(110);s.cd=0;g.input.clear();g.acc=0;
     window.sortie=kind=>{

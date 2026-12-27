@@ -94,9 +94,10 @@ try {
     game.cfg.mode = 6;
     return game.launch();
   });
-  await line('armada');
+  await line('contact');
   await verifyBank('escort');
   await shot('armada');
+  await line('copyTwo');
   const result = await page.evaluate(() => {
     const { radio } = game.audio;
     game.home();

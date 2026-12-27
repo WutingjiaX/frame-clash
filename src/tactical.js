@@ -172,7 +172,7 @@ export function fleetHUD(h,sim,cam){
    const pad=h.app.input.usingPad,bind=(name,k)=>pad?h.app.input.xbox.label(name):k;
    const supply=sim.nearbyShip(a),nav=b?.section===DOCK;
    const boarder=sim.actors.find(q=>q.team&&!q.dead&&q.deck===home.index);
-   const counter=!sim.watching&&!supporting(a)&&sim.counterTarget(a);
+   const counter=a.deck<0&&!a.dead&&!sim.watching&&!supporting(a)&&sim.counterTarget(a);
    if(!a.dead&&boarder){
       h.bar(mid-365,81,253,36,bg,9);
       ink(h,'敌军登舰   /   核心 '+pct(home.ports[REACTOR])+'%   '+bind('home','N')+' 回防',mid-349,96,14,coral,'left',224);
@@ -191,20 +191,23 @@ export function fleetHUD(h,sim,cam){
    else if(a.breakthroughUntil>sim.t){cue='已突破掩护   /   对舰全伤害  '+Math.ceil(a.breakthroughUntil-sim.t)+' s';tone=mint}
    else if(target&&target.team&&!target.ports[0].hp)cue='已破盾  /  距登舰区 '+Math.ceil(Math.max(0,approach(a.p,target)-boardingRange))+' m';
    else if(sim.t<9)cue='先击落掩护敌机，再突击护航舰';
-   if(cue&&!a.dead&&!a.down&&!a.escapeWindow&&!a.riposte){
-      h.bar(mid-186,base-110,366,32,bg,6);
-      ink(h,cue,mid,base-94,16,tone,'center',342);
-      if(a.service)tape(h,mid-175,base-79,350,a.service/serviceTime,tone,3)
+   // Keep the return lock visible on the shortcut strip during a recovery
+   // or pursuit. The larger prompt shares its row with those actions.
+   if(cue&&!a.dead&&!a.down&&!a.escapeWindow&&!a.riposte&&!a.pursueTime&&!a.bindTime){
+      const row=h.app.cockpit?.active?base-94:h.h-148;
+      h.bar(mid-186,row-16,366,32,bg,6);
+      ink(h,cue,mid,row,16,tone,'center',342);
+      if(a.service)tape(h,mid-175,row+15,350,a.service/serviceTime,tone,3)
    }
    h.bar(mid-(pad?354:289),base,pad?700:570,33,bg,8);
-   const shortcuts=[['T','切换任务'],['Tab','换锁'],['Z',b?.port?'选设备':'选部位'],['Y',assist],['N','返航'],['B','登舰 / 补给']];
+   const shortcuts=[['T','切换任务'],['Tab',counter?'反锁':'换锁'],['Z',b?.port?'选设备':'选部位'],['Y',assist],['N','返航'],['B','登舰 / 补给']];
    for(const [i,[label,action]] of shortcuts.entries()){
       const key=bind(['dummy','lock','part','salvo','home','board'][i],label);
       const k=mid+(pad?-342+[0,121,217,321,456,553][i]:-276+[0,99,180,259,371,446][i]),w=pad?43:i===1?31:20;
-      const c=i===3&&(!gunsReady(home)||home.salvo)?dim:ice;
+      const c=i===1&&counter?coral:i===3&&(!gunsReady(home)||home.salvo)?dim:ice;
       h.rect(k,base+8,w,20,'#add8ff24');
       h.text(key,k+w*.5,base+19,13,c,'center',font,700,0,w-2);
-      ink(h,action,k+w+6,base+19,13,white)
+      ink(h,action,k+w+6,base+19,13,i===1&&counter?coral:white)
    }
    // Mark the one or two pilots actually making an attack pass. Do not
    // flood the target cycle or paint all 72 patrol machines on the HUD.

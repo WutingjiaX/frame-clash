@@ -197,11 +197,30 @@ try {
   assert.equal(await page.evaluate(async () => !!(await game.testDrive(0, 0)) && !!game.sim), true);
   assert.equal(physicsURLs.length, 2, physicsURLs.join(','));
   assert.equal(physicsURLs[1], physicsURLs[0] + '?retry=1');
+  console.log('PASS physics import recovered after a reset');
+  // Several fleet pilots can share the same cut-in. A dropped image should
+  // be retried once on the existing element, even after the scene launches.
+  const films = [];
+  await page.route(/\/assets\/shinn-awake-.*\.webp/, (route) => {
+    films.push(route.request().url());
+    return films.length === 1 ? route.abort('connectionreset') : route.continue();
+  });
+  await boot();
+  await page.evaluate(async () => {
+    const config = { ...game.cfg, mode: 6, map: 3, blue: 8, red: 8, slot: 9, enemy: 9, watch: 'fleet' };
+    if (!(await game.launch({ watchConfig: config })) || game.sim.actors.length !== 16)
+      throw Error('Fleet launch failed');
+  });
+  await page.waitForFunction(() =>
+    [...game.portraits.films].some(([film, img]) => film.label === 'SHINN ASUKA' && img.complete && img.naturalWidth)
+  );
+  assert.equal(films.length, 2);
+  assert.equal(films[0], films[1]);
   assert.deepEqual(
     errors.filter((e) => !/net::ERR_CONNECTION_RESET/.test(e)),
     []
   );
-  console.log('PASS physics import recovered after a reset');
+  console.log('PASS 16-pilot fleet recovered a shared cut-in after a reset');
   console.log(
     'PASS HTTP assets, worker and fallback, 8 pilots at once, raids, fleet and ' + operations.length + ' missions'
   );

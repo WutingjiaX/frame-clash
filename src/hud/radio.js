@@ -24,7 +24,8 @@ export function transmission(hud, sim) {
     const top = Math.max(82, 79 / hud.scale);
     y = sim.raid ? top + 127 : briefing || hud.alertT > 0 || p.act?.support ? top + 80 : top;
   } else if (p.down || p.escapeWindow || p.riposte || p.bindTime || p.pursueTime) y = hud.h * .255;
-  else if (sim.armada || p.guard) y = hud.h - 165;
+  else if (sim.armada) y = hud.h - 186;
+  else if (p.guard) y = hud.h - 165;
   const x = center - span / 2;
   c.save();
   c.globalAlpha = Math.min(1, (time - start) * 14, (end - time) * 9);

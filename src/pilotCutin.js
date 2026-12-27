@@ -30,7 +30,17 @@ const pilots={
 };
 
 const storageKey=id=>'local-arena-cutin-'+id;
-const image=src=>{const el=new Image();el.src=src;return el};
+function image(src){
+   const el=new Image();
+   // A large fleet shares the same portrait or animation across several
+   // seats. Recover a dropped transfer on that image in the background,
+   // without making launch wait for another download or retrying imports.
+   if(!/^(data:|blob:)/.test(src)){
+      el.addEventListener('error',()=>{el.src=src},{once:true})
+   }
+   el.src=src;
+   return el
+}
 const ready=img=>img?.complete&&img.naturalWidth>0;
 const clamp=v=>Math.min(1,Math.max(0,v));
 
