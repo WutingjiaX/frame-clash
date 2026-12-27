@@ -254,7 +254,9 @@ test('White Tiger launches three interleaved fans, with an independent cooldown 
    const mag=a.mag;
    tick(1,iceInput);tick(66);
    assert.equal(formOf(a),'tiger');
-   assert.deepEqual(events.filter(e=>e.iceWave!=null).map(e=>e.iceWave),[0,1,2]);
+   const waves=events.filter(e=>e.iceWave!=null);
+   assert.deepEqual(waves.map(e=>e.iceWave),[0,1,2]);
+   assert.ok(waves.every(e=>e.name==='白虎冰牙弹'));
    const shards=s.shots.filter(o=>o.type==='iceShard');
    assert.equal(new Set(shards.map(o=>o.key)).size,57);
    const rows=Map.groupBy(shards,o=>o.age);

@@ -113,7 +113,7 @@ function iceVolley(sim,a,h){
    const {half,speed}=barrage, wave=h.tick++;
    const origin=chest(a,4.4);
    if(!wave)h.fan=live(h.target)?sim.aimAt(a,h.target,origin,speed,.38):h.lock.clone().sub(origin).normalize();
-   sim.emit('ex',{a,pos:origin.clone(),iceWave:wave});
+   sim.emit('ex',{a,pos:origin.clone(),iceWave:wave,name:dragonWeapon(a,'iceShard')});
    const forward=h.fan;
    const side=V(forward.z,0,-forward.x);
    if(side.lengthSq()<1e-6)side.set(Math.cos(a.yaw),0,-Math.sin(a.yaw));
