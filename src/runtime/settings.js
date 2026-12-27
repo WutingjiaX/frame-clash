@@ -1,5 +1,5 @@
 import { units, clamp } from '../common.js';
-import { defaultLineup, validCount } from '../formation.js';
+import { defaultLineup, extraUnits, validCount, validFleetCount, switchTeamSizes } from '../formation.js';
 import { VERSUS, SQUAD, TRAINING, modes, ARMADA, RAID } from '../content/modes.js';
 import { slots } from '../resources/catalog.js';
 import { readSettings as load, selectedSlot } from './selection.js';
@@ -26,10 +26,9 @@ const config = {
   boss: 0,
   blue: 0,
   red: 0,
-  fit_blue3: 0,
-  fit_blue4: 0,
-  fit_red3: 0,
-  fit_red4: 0,
+  alternate_blue: 0,
+  alternate_red: 0,
+  ...Object.fromEntries(Object.keys(extraUnits).map((key) => ['fit_' + key, 0])),
   mode: VERSUS,
   diff: 1,
   map: 0,
@@ -68,8 +67,13 @@ export function initialSettings(params) {
   const tier = params.get('quality');
   if (tier === 'low' || tier === 'high') s.quality = tier === 'low' ? 0 : 2;
   if (!modes[cfg.mode] || modes[cfg.mode].retired) cfg.mode = 0;
-  for (const k of ['blue', 'red'])
-    if (!validCount(cfg[k]) || cfg.mode === VERSUS) cfg[k] = cfg.mode === SQUAD ? 2 : 1;
+  for (const k of ['blue', 'red']) {
+    if (cfg.mode === ARMADA) {
+      // Older saves used the free-match counts even though fleets were always 2v2.
+      if (!cfg['alternate_' + k] || !validFleetCount(cfg[k])) cfg[k] = 2;
+      if (!validCount(cfg['alternate_' + k])) cfg['alternate_' + k] = 1;
+    } else if (!validCount(cfg[k]) || cfg.mode === VERSUS) cfg[k] = cfg.mode === SQUAD ? 2 : 1;
+  }
   if (cfg.mode === SQUAD && cfg.blue + cfg.red === 2) cfg.mode = 0;
   if (params.get('view') === 'raid')
     Object.assign(cfg, {
@@ -77,7 +81,11 @@ export function initialSettings(params) {
       boss: params.get('boss') === '1' ? 1 : 0,
       blue: validCount(+params.get('blue')) ? +params.get('blue') : 1
     });
-  if (params.get('view') === 'armada') cfg.mode = ARMADA;
+  if (params.get('view') === 'armada') {
+    switchTeamSizes(cfg, ARMADA);
+    cfg.mode = ARMADA;
+    for (const k of ['blue', 'red']) if (validFleetCount(+params.get(k))) cfg[k] = +params.get(k);
+  }
   if (params.get('view') === 'xframe') Object.assign(cfg, { mode: TRAINING, enemy: 1, map: 0 });
   if (params.get('view') === 'damage')
     Object.assign(cfg, { mode: TRAINING, enemy: 3, map: params.get('map') === 'orbit' ? 3 : 0 });

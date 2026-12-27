@@ -450,6 +450,7 @@ export function updateAction(sim, a, b, h, dt, c = {}) {
 
 export function supportStep(sim, a, h) {
   // Keep the original lock unless the marked unit has been destroyed.
+  if (sim.armada && !active(h.target) && !active(a.target)) sim.findTarget(a);
   if (!active(h.target)) h.target = active(a.target) ? a.target : sim.opponents(a)[0];
   const b = h.target;
   if (b) {

@@ -2,6 +2,7 @@ import { HINU } from '../content/roster.js';
 import { dragonWeapon } from '../dragon.js';
 import { modules } from '../modules.js';
 import { formation } from '../formation.js';
+import { ARMADA } from '../content/modes.js';
 
 export { modes, difficulties, dummies, watchFormats } from '../content/modes.js';
 
@@ -81,6 +82,7 @@ export function seatInfo(format, i) {
   return { team, badge, tint: ['#64e4ff', '#ff7669', '#ffcc52', '#c594ff'][team] };
 }
 export function seats(format, c) {
+  if (format === 'fleet') return formation({ ...c, mode: ARMADA }).map((s) => s.key);
   if (format === 'free' || format === 'raid') return formation(c).map((s) => s.key);
   return format === 'campaign'
     ? ['slot']

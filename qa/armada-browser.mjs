@@ -38,16 +38,28 @@ try{
  };
  assert.equal((await tick('t')).ship,1);
  assert.equal((await tick('z')).section,1);
+ await p.keyboard.down('Period');
+ await p.evaluate(()=>game.updateSim(.0334));
+ await p.keyboard.up('Period');
+ await p.evaluate(()=>game.updateSim(.0334));
+ assert.deepEqual(await p.evaluate(()=>[game.sim.player.target.shipId,game.sim.player.target.section]),[1,1]);
  assert.equal((await tick('n')).section,5);
  await tick('Tab');
  await p.evaluate(()=>{
     const g=game,s=g.sim;s.reset(110);s.cd=0;g.input.clear();g.acc=0;
     window.sortie=kind=>{
        const s=g.sim,a=s.player,home=s.fleet.flag(0);
-       while(!s.result&&s.t<150){
+       while(!s.result&&s.t<300){
           const b=a.target,d=a.p.distanceTo(b.p),dy=b.p.y-a.p.y,aboard=a.deck>=0;
-          const c={z:d>(aboard?6:19)?1:0,dashHeld:d>108&&!aboard,fire:d<a.st.range-4,sub:!aboard&&d<90&&!a.sub,
-            up:!aboard&&dy>4,down:!aboard&&dy< -3,salvo:!aboard&&!home.salvo,board:true,melee:d<12};
+          const enemy=s.fleet.flag(1),exposed=!s.fleet.guards(enemy);
+          const board=!aboard&&b.shipId===enemy.index&&!enemy.ports[0].hp;
+          const c={z:d>(aboard?6:board?7:15)?1:0,dashHeld:d>52&&!aboard,fire:d<a.st.range-4&&!board,
+            sub:!aboard&&d<90&&!a.sub,ex:!aboard&&!a.ex&&!a.act&&d<110,
+            awaken:!aboard&&a.resolve>=100&&!a.awake&&!a.fatigue&&!a.act,
+            ult:!aboard&&!a.act&&a.gauge>=100&&d<115&&!b.port&&!b.down,
+            up:!aboard&&dy>4,down:!aboard&&dy< -3,salvo:!aboard&&!home.salvo,board,melee:d<(aboard?12:b.port?15:21),
+            lock:!aboard&&!exposed&&!!b.port&&!!s.counterTarget(a)&&!(a.breakthroughUntil>s.t),
+            order:!aboard&&((exposed&&b.shipId!==enemy.index)||(a.breakthroughUntil>s.t&&!b.port))};
           s.step(1/120,c);g.lastCmd=c;
           const batch=s.drain();
           g.battleEvents(batch);

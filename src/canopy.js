@@ -4,7 +4,7 @@ import {canAim,centerOf,facing} from './simulation/rules.js';
 import {modes,dummies} from './simulation/match.js';
 import {groundedPose,downLabel} from './knockdown.js';
 import {tracking} from './wear.js';
-import {shipSight,targetPart,fleetHUD,damagePanel} from './tactical.js';
+import {shipSight,targetPart,fleetHUD,damagePanel,fleetLockName} from './tactical.js';
 import {fmtTime} from './icons.js';
 import {instruments} from './instruments.js';
 import {center} from './warfleet.js';
@@ -107,7 +107,8 @@ function target(h,a,b,sim,cam){
       c.save();c.translate(X,Y);c.rotate(t);
       h.poly([13,0,-9,-12,-4,0,-9,12],shadow,true,5);
       h.poly([13,0,-9,-12,-4,0,-9,12],col);c.restore();
-      label(h,(local.z>0?'视野后方  ':'目标  ')+Math.round(d)+' m',X,Y+22,14,col);
+      const name=sim.armada?fleetLockName(sim,b)+'  ':'';
+      label(h,(local.z>0?'视野后方  ':'目标  ')+name+Math.round(d)+' m',X,Y+22,14,col);
       const radial=radialLabel(a,b);
       if(radial)label(h,radial,X,Y+40,13,white);
       return
@@ -117,7 +118,7 @@ function target(h,a,b,sim,cam){
    if(!lock){
       const y1=clamp(y-11-2250/(d+4),H*.18,H*.67);
       h.poly([x-6,y1-3,x,y1+3,x+6,y1-3],col,true,2);
-      if(!b.breed)label(h,b.pilot||h.app.ui.name(b.id),x,y1-14,13,col);
+      if(!b.breed&&(!sim.armada||sim.actors.length<=6))label(h,b.pilot||h.app.ui.name(b.id),x,y1-14,13,col);
       return
    }
    const rotating=!canAim(a,b),cover=!sim.line(a,b),melee=d<=a.st.reach;

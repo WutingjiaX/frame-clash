@@ -174,18 +174,18 @@ test('prime starts on sortie without playing, reuses the decoded banks and respe
 
 test('a warm raid or fleet scene plays both opening voices before the other recordings arrive', async () => {
   for (const [mode, flag, command, answer] of [
-    ['raid', 'raid', 'raid', 'big'], ['escort', 'armada', 'armada', 'support']
+    ['raid', 'raid', 'raid', 'big'], ['escort', 'armada', 'contact', 'copyTwo']
   ]) {
     const { radio, ctx, sim, tick } = station(mode);
     sim[flag] = true;
     const { promise, resolve } = Promise.withResolvers();
     const decode = ctx.decodeAudioData;
     ctx.decodeAudioData = async data => {
-      if (new Uint8Array(data)[0] <= 3) await promise;
+      if (new Uint8Array(data)[0] !== (mode === 'raid' ? 5 : 1)) await promise;
       return decode(data);
     };
     radio.update(true, settings, false);
-    await radio.cache.get(mode).ready;
+    await radio.cache.get(cues[command].bank).ready;
     assert.equal(radio.cache.get('ops').buffer, undefined);
     tick(0);
     assert.equal(radio.voice.id, command);
@@ -269,6 +269,9 @@ test('master, radio mute, pause, hidden tab and listener switch clear current an
 
 test('enemy and friendly fleet calls follow the selected team, raid warnings take precedence over damage', async () => {
   const sim = createMatch({ mode: 6, slot: 0, watch: 'fleet' }, 40);
+  const foe = sim.actors.find(x => x.team !== sim.player.team);
+  assert.deepEqual(opening(sim, 0), ['contact', 'copyTwo']);
+  assert.deepEqual(callFor({ type: 'kill', a: sim.player, b: foe }, sim, 0), ['armada', combat]);
   const own = sim.fleet.ships.find(x => x.team === sim.player.team && !x.flag);
   const event = { type: 'sunk', ship: own.index };
   assert.equal(callFor(event, sim)[0], 'lostShip');

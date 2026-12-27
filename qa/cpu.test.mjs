@@ -192,7 +192,12 @@ test('dragon gets an opening before lifting and chains a confirmed slash into th
 });
 test('dragon pilots keep their weapons against both warships and boss parts',()=>{
    for(const s of [new Armada({watch:'fleet',slot:WATARU},518),new Raid({watch:'raid',slot:WATARU},518)]){
-      const a=s.actors[0],b=a.target;
+      const a=s.actors[0];
+      if(s.armada){
+         assert.ok(!a.target.port);
+         s.lock(a,s.objective(a),false)
+      }
+      const b=a.target;
       assert.ok(b.port);
       s.t=3;s.cd=0;s.rand=()=>.35;
       a.bot.assign=10;a.yaw=0;a.p.copy(b.p);a.p.z-=38;

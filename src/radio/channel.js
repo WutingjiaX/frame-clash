@@ -7,7 +7,7 @@ import { opening, callFor, threat, routine, order, urgent, critical } from './or
 const banks = {
   comms: ['dispatch', 'comms'],
   raid: ['raid', 'ops', 'comms'],
-  escort: ['escort', 'ops', 'comms'],
+  escort: ['comms', 'escort', 'ops'],
   mission: ['mission', 'comms', 'escort']
 };
 

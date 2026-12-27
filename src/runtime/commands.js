@@ -1,4 +1,4 @@
-import { validCount } from '../formation.js';
+import { validCount, validFleetCount, switchTeamSizes } from '../formation.js';
 import { debrief } from '../campaignUI.js';
 import { setup, camera } from '../spectator.js';
 import { RAID } from '../raidData.js';
@@ -55,7 +55,10 @@ export function command(app, act, v, t) {
     case 'watchMap':
     case 'watchDiff': {
       const w = app.watchConfig;
-      if (act === 'watchSize') w[v] = +t;
+      if (act === 'watchSize') {
+        if ((v === 'blue' || v === 'red') && !(w.mode === ARMADA ? validFleetCount : validCount)(+t)) break;
+        w[v] = +t;
+      }
       else w[act === 'watchMap' ? 'map' : 'diff'] = +v;
       setup(ui);
       break;
@@ -154,9 +157,10 @@ export function command(app, act, v, t) {
       break;
     case 'config': {
       if (v === 'mode' && ![0, 3, ARMADA, RAID].includes(+t)) break;
-      if ((v === 'blue' || v === 'red') && !validCount(+t)) break;
+      if ((v === 'blue' || v === 'red') && !(c.mode === ARMADA ? validFleetCount : validCount)(+t)) break;
+      if (v === 'mode') switchTeamSizes(c, +t);
       c[v] = +t;
-      if (c.mode !== RAID && (v === 'blue' || v === 'red' || (v === 'mode' && +t === 0)))
+      if (c.mode !== RAID && c.mode !== ARMADA && (v === 'blue' || v === 'red' || (v === 'mode' && +t === 0)))
         c.mode = c.blue > 1 || c.red > 1 ? 1 : 0;
       save('config', c);
       ui.match();

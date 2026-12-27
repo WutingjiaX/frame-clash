@@ -57,7 +57,7 @@ export function opening(sim, variation) {
   }
   if (sim.training) return ['practice', 'signOn'];
   if (sim.raid) return ['raid', 'big'];
-  if (sim.armada) return ['armada', 'support'];
+  if (sim.armada) return ['contact', 'copyTwo'];
   if (sim.actors.some(a => a !== sim.player && a.team === sim.player.team))
     return variation % 2 ? ['group', 'cover'] : ['contact', 'support'];
   return variation % 2 ? ['contact', 'copyTwo'] : ['launch', 'copy'];
@@ -130,6 +130,7 @@ export function callFor(e, sim, variation) {
         if (a?.team === p.team && b.target === p) return ['assist', routine];
         break;
       }
+      if (sim.armada && sim.fleet.guards(sim.fleet.flag(1 - p.team))) return ['armada', combat];
       if (!sim.mission && !sim.armada && !sim.raid && !e.respawn &&
           !sim.reserves?.some(Boolean) && sim.actors.filter(x => !x.dead && x.team !== p.team).length === 1)
         return ['duel', combat];

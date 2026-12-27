@@ -39,7 +39,7 @@ export class Rooms{
   if(action==='create'){
    requireState(this.rooms.size<128,503,'房间已达上限');
    requireState(typeof raid==='boolean'&&(!raid||!armada&&map===raidMap&&Number.isInteger(boss)&&!!raidBosses[boss]),400,'讨伐目标无效');
-   requireState(validCount(blue)&&(raid?red===0:validCount(red))&&blue+red===capacity&&(!armada||blue===red&&blue<=2)&&Number.isInteger(map)&&map>=0&&map<arenas.length,400,'模式或战场无效');
+   requireState(validCount(blue)&&(raid?red===0:validCount(red))&&blue+red===capacity&&(!armada||blue===red)&&Number.isInteger(map)&&map>=0&&map<arenas.length,400,'模式或战场无效');
    do{code=randomBytes(3).toString('hex').toUpperCase()}while(this.rooms.has(code));
    requireState(typeof armada==='boolean'&&(!armada||map===3),400,'舰队决战仅支持轨道战场');
    requireState(typeof fair==='boolean',400,'驾驶员规则无效');

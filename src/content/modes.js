@@ -4,6 +4,7 @@ export const VERSUS = 0,
   TRAINING = 3,
   ARMADA = 6,
   RAID = 7;
+export const fleetRespawn = 15;
 export const modes = [
   { name: '自由对战', tag: '1v1', en: 'VERSUS', desc: '击破敌机，超时比较剩余耐久比例。', seconds: 150 },
   {
@@ -28,7 +29,7 @@ export const modes = [
     name: '舰队决战',
     tag: 'ARMADA',
     en: 'ARMADA',
-    desc: '击沉全部 7 艘护航舰，解除旗舰无敌。破盾后可登舰引爆反应堆。旗舰存活期间机体会重新出击，超时比较旗舰剩余耐久。',
+    desc: `先击落掩护战舰的主力机，利用 ${fleetRespawn} 秒复活间隔攻舰。击沉 7 艘护航舰解除旗舰无敌，破盾后可登舰。超时比较旗舰剩余耐久。`,
     seconds: 300
   },
   {

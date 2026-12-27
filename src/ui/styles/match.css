@@ -276,6 +276,14 @@
   width: 2.55em;
   font: 700 1em var(--a);
 }
+#overlay .hub-size.fleet-size button {
+  flex: 0 1 2.45em;
+  min-width: 0;
+  padding: 0;
+}
+.hub-size.fleet-size b {
+  white-space: nowrap;
+}
 #overlay .hub-size .chosen {
   background: var(--side-color);
   color: #0c1c2f;
@@ -352,6 +360,18 @@
 .cast-seats:has(button:nth-child(5)) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 68em;
+}
+@media (min-width: 1100px) {
+  .broadcast .cast-seats.cast-large {
+    width: min(96vw, calc(13em * var(--count)));
+    max-width: none;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    font-size: clamp(12px, 1vw, 15px);
+  }
+  .cast-large button {
+    grid-row: var(--side);
+    grid-column: var(--slot);
+  }
 }
 @media (max-height: 780px) {
   .sortie-hub .panel-head {
@@ -496,5 +516,39 @@
   .cpu-room .hub-seat {
     min-height: 3em;
     padding-block: 0.32em;
+  }
+}
+
+/* Keep both teams and their loadouts in view when the roster grows.
+   Fleet maps are fixed, so the orbit preview can share one strip. */
+@media (min-width: 901px) {
+  .sortie-hub.large-fleet .hub-scroll {
+    padding-block: 0.65em;
+  }
+  .large-fleet .hub-map-title,
+  .large-fleet .hub-line i {
+    display: none;
+  }
+  .large-fleet .hub-scroll .hub-orbit {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 2.65em;
+    padding: 0 1em;
+    margin-top: 0.56em;
+  }
+  .large-fleet .hub-scroll .hub-line {
+    margin-block: 0.42em;
+  }
+  .large-fleet .hub-teams .hub-size {
+    padding-block: 0.25em;
+    min-height: 2.6em;
+  }
+  .large-fleet .hub-teams .hub-seat {
+    min-height: 2.46em;
+    padding-block: 0.18em;
+  }
+  .large-fleet .hub-teams select {
+    padding-block: 0.24em;
   }
 }

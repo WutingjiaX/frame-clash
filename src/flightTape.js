@@ -1,4 +1,4 @@
-import {SQUAD,RAID} from './content/modes.js';
+import {SQUAD,RAID,ARMADA} from './content/modes.js';
 import {squadData} from './formation.js';
 // Only gameplay commands enter the tape. It never sees browser events, chat,
 // credentials, camera motion, local models or an XP amount.
@@ -33,7 +33,7 @@ export const maxFrame=4*awakeBit;
 export function launchData(sim){
  const {cfg,seed}=sim;
  const {mode,slot,enemy,ally,other,map,diff,kits}=cfg;
- return {mode,slot,enemy,ally,other,map,diff,kits,seed,intro:sim.cd>0,...(mode===SQUAD||mode===RAID?squadData(cfg):null),...(mode===RAID?{boss:cfg.boss}:null),
+ return {mode,slot,enemy,ally,other,map,diff,kits,seed,intro:sim.cd>0,...(mode===SQUAD||mode===RAID||mode===ARMADA?squadData(cfg):null),...(mode===RAID?{boss:cfg.boss}:null),
     ...(sim.mission?{mission:sim.mission.id,support:!!cfg.support}:null)}
 }
 

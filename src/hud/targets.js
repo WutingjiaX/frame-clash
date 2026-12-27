@@ -1,5 +1,5 @@
 import { sector } from '../flightData.js';
-import { shipSight, shipsRadar, targetPart } from '../tactical.js';
+import { fleetEdge, shipSight, shipsRadar, targetPart } from '../tactical.js';
 import { tracking } from '../wear.js';
 import { V, clamp, sat, TAU } from '../common.js';
 import { canAim, facing, centerOf } from '../simulation/rules.js';
@@ -92,6 +92,7 @@ export function marker(hud, a, b, sim, cam) {
     { x, y, behind } = hud.project(centerOf(b, 4.1 - height * 1.99), cam),
     d = a.p.distanceTo(b.p);
   if (behind || x < 15 || x > hud.w - 15 || y < 12 || y > hud.h - 20) {
+    if (lock && sim.armada) return fleetEdge(hud, a, b, sim, cam);
     const dx = x - hud.w / 2,
       dy = y - hud.h / 2;
     const u = clamp(1 / Math.max(Math.abs(dx) / (hud.w * 0.459), Math.abs(dy) / (hud.h * 0.381)), 0.000001, 1);
@@ -114,6 +115,15 @@ export function marker(hud, a, b, sim, cam) {
     melee = d <= a.st.reach * (a.st.sword && a.awake ? 1.35 : 1);
   const rotating = lock && !canAim(a, b);
   const color = b.tint || (!b.team ? cyan : rotating ? '#b5cbe0' : obstructed ? '#e5dacc' : melee ? orange : red);
+  if (sim.armada && !lock && !sim.wide && sim.actors.length > 6) {
+    // Keep the current sight prominent in a crowd. A short colored bar
+    // still shows the side and health of every other visible pilot.
+    const y1 = clamp(top.y - 12, 68, hud.h - 86);
+    hud.bar(x - 18, y1 - 2, 36, 7, dark);
+    hud.rect(x - 16, y1, 32 * sat(b.hp / b.max), 3, color);
+    if (b.badge) hud.text(b.badge, x, y1 - 10, 12, color, 'center', type, 700, 3);
+    return;
+  }
   const near = px > 109;
   const radius = clamp(px * 0.97 + 13, 42, 122) + hud.lockT * 123;
   if (lock) {

@@ -3,7 +3,7 @@ import {VERSUS,SQUAD,watchMode,watchFormats} from './content/modes.js';
 import {seats,weaponResults} from './simulation/match.js';
 import {icon,escapeHTML as esc,fmtTime} from './icons.js';
 import {modeHub} from './modeHub.js';
-import {extraUnits,formatSize} from './formation.js';
+import {extraUnits,formatSize,sizes,switchTeamSizes} from './formation.js';
 
 const btn=(action,text,cls='')=>`<button data-act="${action}" class="${cls}">${text}</button>`;
 const name=(ui,a)=>esc(ui.name(a.id));
@@ -11,15 +11,22 @@ const label=(ui,a)=>`<b style="color:${a.tint}">${a.badge}</b> ${name(ui,a)}`;
 
 export function setup(ui,format,random=false){
  const app=ui.app;
- const c=app.watchConfig??={...extraUnits,...app.cfg,mode:VERSUS,blue:1,red:1,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
- if(format==='1v1'||format==='2v2'){c.blue=c.red=+format[0];format='free'}
+ const c=app.watchConfig??={...extraUnits,...app.cfg,mode:VERSUS,blue:1,red:1,alternate_blue:0,alternate_red:0,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
+ if(format==='1v1'||format==='2v2'){
+    switchTeamSizes(c,VERSUS);c.mode=VERSUS;
+    c.blue=c.red=+format[0];format='free'
+ }
  if(Object.hasOwn(watchFormats,format))c.watch=format;
  if(c.watch!=='campaign')c.diff=Math.min(2,c.diff);
+ switchTeamSizes(c,watchMode(c));
  c.mode=watchMode(c);
  const keys=seats(c.watch,c);
  if(random){
-    const pool=units.map((_,i)=>i);
-    for(const key of keys)c[key]=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+    const pool=[];
+    for(const key of keys){
+       if(!pool.length)pool.push(...units.keys());
+       c[key]=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
+    }
  }
  modeHub(ui,true);
  ui.layer.querySelectorAll('[data-watch]').forEach(select=>select.onchange=()=>{
@@ -28,13 +35,13 @@ export function setup(ui,format,random=false){
  })
 }
 const roster=sim=>sim.mission?[sim.player]:sim.actors;
-const titleOf=c=>['free','2v2'].includes(c.watch)?'自由对战  '+formatSize(c):watchFormats[c.watch];
+const titleOf=c=>c.watch==='fleet'?watchFormats.fleet+'  '+formatSize(sizes(c)):['free','2v2'].includes(c.watch)?'自由对战  '+formatSize(c):watchFormats[c.watch];
 export function broadcast(ui,sim){
  const list=ui.castList=roster(sim);
  ui.close();ui.main.className='broadcast';ui.main.scrollTop=0;
  ui.main.innerHTML=`<div class="cast-head"><small title="ECLIPSE-09 / 2026.12.22-r2">E/09</small><span>●　${titleOf(sim.cfg)}${sim.armada?' · '+sim.orbitName:''}</span><strong></strong>${btn('pause',icon('pause')+'暂停')}</div>
-   <div class="cast-seats" style="--count:${list.length}">
-   ${list.map((a,i)=>`<button data-act="camera:${i}" style="--seat:${a.tint}" title="跟随 ${a.badge}（${i+1}）">
+   <div class="cast-seats${list.length>8?' cast-large':''}" style="--count:${list.length>8?Math.max(...Object.values(sizes(sim.cfg))):list.length}">
+   ${list.map((a,i)=>`<button data-act="camera:${i}" style="--seat:${a.tint};--side:${a.team+1};--slot:${(a.flightIndex??i)+1}" title="跟随 ${a.badge}（${i+1}）">
      <span>${label(ui,a)}</span><em></em><i></i><small></small></button>`).join('')}</div>
    <div class="cast-foot">${btn('camera:wide','全景')+btn('cockpit','驾驶舱 F2','cast-seat-view')+btn('camera:next','切换跟随')+btn('rate','1×')+btn('lineup','改阵容')}</div>`;
  ui.cards=Array.from(ui.main.querySelectorAll('.cast-seats button'));
@@ -52,9 +59,9 @@ export function updateBoard(ui,sim){
     const a=ui.castList[i];
     card.classList.toggle('on',!sim.wide&&sim.player===a);
     if(card.disabled!==a.dead)card.disabled=a.dead;
-    if(card.health!==a.hp){
+    if(card.health!==a.hp||a.dead){
        card.health=a.hp;
-       setText(card.querySelector('em'),a.dead?a.respawn>0?'待出击':'出局':String(a.hp));
+       setText(card.querySelector('em'),a.dead?a.respawn>0?Math.ceil(a.respawn)+'s':'出局':String(a.hp));
        card.querySelector('i').style.transform='scaleX('+a.hp/a.max+')'
     }
     setText(card.querySelector('small'),'输出 '+a.dealt+'　击破 '+a.kills)

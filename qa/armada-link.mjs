@@ -41,6 +41,7 @@ try{
  await one.keyboard.press('t');await one.waitForFunction(()=>!game.sim.player.target?.port);
  await one.keyboard.press('t');await one.waitForFunction(()=>game.sim.player.target?.shipId>1);
  await one.keyboard.press('y');
+ await two.keyboard.press('t');await two.waitForFunction(()=>game.sim.player.target?.shipId===0);
  await two.keyboard.press('z');
  await one.waitForFunction(()=>game.sim.player.target?.shipId>1&&game.sim.player.shipDamage>0);
  await two.waitForFunction(()=>game.sim.actors[0].shipDamage>0&&game.sim.player.target?.section===1);

@@ -17,7 +17,7 @@ import {Raid} from '../src/raid.js';
 import {Armada} from '../src/armada.js';
 import {units} from '../src/common.js';
 import {tickRack} from '../src/auxiliary.js';
-import {modules} from '../src/modules.js';
+import {modules,stock} from '../src/modules.js';
 
 const full=[10,10,10,10,10,10],blank=fresh().points,near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' != '+y);
 test('XP rolls over, including multiple levels. A full career keeps counting XP and never overspends',()=>{
@@ -250,4 +250,21 @@ test('a pre-existing account and session survive an additive migration, restart 
  const logged=await rpc('login',credentials,200,'');
  assert.equal(logged.profile.revision,2);assert.deepEqual(logged.profile.history[0],r1.receipt);
  assert.equal(logged.profile.name,credentials.name)
+});
+
+test('fleet tickets preserve 16 pilots and reject invalid teams, kits or maps before replay',t=>{
+ const accounts=new Accounts(':memory:'),pilots=new Pilots(accounts.db,()=>1500);
+ t.after(()=>{pilots.close();accounts.db.close()});
+ accounts.db.prepare('INSERT INTO users VALUES(?,?,?)').run('wing','fixture','fixture');
+ const sim=new Armada({blue:8,red:8,blue7:10,red8:9,kits:Array(16).fill(stock)},352);
+ const body={...launchData(sim),points:blank},{id}=pilots.launch('wing',body);
+ const stored=JSON.parse(accounts.db.prepare('SELECT config FROM pilot_flights WHERE id=?').get(id).config);
+ const restored=new Armada(stored,stored.seed);
+ assert.equal(stored.kits.length,16);
+ assert.deepEqual(restored.actors.map(q=>[q.id,q.team]),sim.actors.map(q=>[q.id,q.team]));
+ for(const altered of [{blue:9},{red:0},{red8:units.length},{blue5:undefined},{map:2},{kits:body.kits.slice(1)},{mode:1}])
+   assert.throws(()=>pilots.launch('wing',{...body,...altered}),/无效/);
+ const old=launchData(new Armada({kits:Array(4).fill(stock)},453));
+ delete old.blue;delete old.red;old.points=blank;
+ assert.ok(pilots.launch('wing',old).id)
 });

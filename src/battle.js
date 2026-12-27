@@ -350,6 +350,12 @@ export class Battle {
         cmd = a.bladeBind || a.bindTime ? {} : { ...input };
       }
       if (a.hitStop > 0) {
+        // Lock is camera/aim intent. Apply it on the contact frame without
+        // replaying the same button a second time when weapons unfreeze.
+        if (this.armada && a.isPlayer && cmd?.lock && !supporting(a)) {
+          this.findTarget(a, true);
+          cmd = { ...cmd, lock: false };
+        }
         // Freeze in deck coordinates. The support keeps moving even while
         // a blade and its target share a contact pause.
         if (a.deck >= 0) {

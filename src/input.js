@@ -269,8 +269,12 @@ export class Controls{
     dash:hit('dash'),dashHeld:!!(this.hold.dash||this.touchHold.dash||this.pad.dash),lock:hit('lock'),block:on('block'),sub:hit('sub'),subHeld:on('sub'),assist:on('assist'),vulcan:on('vulcan')||on('legacyVulcan'),ex:hit('ex'),ult:hit('ult'),
     awaken:hit('awaken'),aux1:hit('aux1'),aux2:hit('aux2'),aux3:hit('aux3'),part:hit('part'),board:on('board'),home:hit('home'),salvo:hit('salvo'),order:hit('dummy'),dummy:hit('dummy'),reload:hit('reload'),skip:hit('skip')
    };
+   // In fleet matches the auxiliary trigger is never an implicit lock tap.
+   // Pressing it before a shot, or abandoning a chord, must leave the sight alone.
+   const fleet=this.app.sim?.armada;
    if(this.app.sim?.player.id===HINU){
-     if(on('assist')){this.qDown=true;if(result.fire)this.qUsed=true}
+     if(fleet)this.qDown=this.qUsed=false;
+     else if(on('assist')){this.qDown=true;if(result.fire)this.qUsed=true}
      else if(this.qDown){if(!this.qUsed)result.lock=true;this.qDown=this.qUsed=false}
      // Encode dedicated pad actions in the same commands as keyboard and replays.
      if(hit('barrier')){result.block=result.sub=true;result.subHeld=false}
@@ -283,7 +287,7 @@ export class Controls{
    }else if(this.app.sim?.player?.st?.sword){
       if(on('gatling'))result.fire=result.assist=true;
       result.rail=hit('rail')
-   }else if(hit('assist'))result.lock=true;
+   }else if(!fleet&&hit('assist'))result.lock=true;
    if(this.app.sim?.player?.st?.pt30){
       result.rail=hit('cut')||result.block&&result.ult;
       if(result.rail)result.block=result.ult=false;

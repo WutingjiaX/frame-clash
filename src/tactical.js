@@ -1,7 +1,8 @@
 import {V,clamp,sat,PI} from './common.js';
 import {faults,partName,broken,tracking,focusPoint,MOUNT,DRIVE} from './wear.js';
 import {stationNames,GENERATOR,BATTERY,ENGINE,HULL,REACTOR,DOCK,gunsReady,approach,active,center} from './warfleet.js';
-import {boardingRange,serviceTime} from './armada.js';
+import {boardingRange,serviceTime,screenReduction} from './armada.js';
+import {supporting} from './support.js';
 
 const ice='#75ebff',mint='#79ffd4',coral='#ff735c',gold='#ffc367',dim='#b6cce1',white='#f2faff';
 const bg='rgba(3,14,29,.87)',face='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
@@ -60,10 +61,33 @@ export function damagePanel(h,a,sim){
    }
 }
 
+export function fleetLockName(sim,b){
+   return b.port?sim.fleet.ships[b.shipId].name+' · '+stationNames[b.section]:b.st.name
+}
+// An off-camera lock must be distinct from the small arrows for other
+// contacts. Work in camera space so a target directly behind stays finite.
+export function fleetEdge(h,a,b,sim,cam){
+   const v=center(b).applyMatrix4(cam.matrixWorldInverse);
+   const dx=Math.atan2(v.x,-v.z),dy=-Math.atan2(v.y,Math.hypot(v.x,v.z));
+   const t=Math.atan2(dy,dx),ux=Math.cos(t),uy=Math.sin(t);
+   const r=Math.min((h.w*.5-115)/Math.max(.001,Math.abs(ux)),h.h*.31/Math.max(.001,Math.abs(uy)));
+   const x=h.w*.5+r*ux,y=h.h*.5+r*uy;
+   const c=b.team===a.team?mint:gold;
+   h.ctx.save();h.ctx.translate(x,y);h.ctx.rotate(t);
+   h.poly([15,0,-9,-12,-4,0,-9,12],bg,true,5);
+   h.poly([15,0,-9,-12,-4,0,-9,12],c);
+   h.ctx.restore();
+   const top=y+(uy>.5?-44:16);
+   h.bar(x-101,top,202,27,bg,5);
+   ink(h,'锁定  '+fleetLockName(sim,b)+'  '+Math.round(a.p.distanceTo(b.p))+' m',x,top+13,14,c,'center',186)
+}
 export function shipSight(h,a,b,sim,cam,radial=''){
    const u=sim.fleet.ships[b.shipId],p=center(b),d=p.distanceTo(a.p);
    const pos=h.project(p,cam);
-   if(pos.behind||pos.x<-5||pos.x>h.w+5)return;
+   if(pos.behind||pos.x<14||pos.x>h.w-14||pos.y<14||pos.y>h.h-14){
+      if(!sim.wide&&b===a.target)fleetEdge(h,a,b,sim,cam);
+      return
+   }
    const x=pos.x,y=pos.y,s=b.section,ally=isAlly(b),c=ally?mint:s===REACTOR?gold:coral;
    const g=u.ports[GENERATOR],ratio=b.hp/b.max;
    const radius=clamp(11+910/(d+12),18,74)+h.lockT*62;
@@ -141,12 +165,14 @@ export function fleetHUD(h,sim,cam){
          ink(h,device.hp?name:'瘫痪',left,y+39,13,c);tape(h,left,y+54,51,device.hp/device.max,c)
       }
       if(n)ink(h,'旗舰无敌   /   剩余 '+n+' 艘护航舰',x+8,y+94,14,gold,'left',219,3)
+      else if(sim.screened(a,target))ink(h,'敌机掩护   /   对舰伤害 −'+screenReduction+'%',x+8,y+94,14,gold,'left',219,3)
    }
    if(sim.cd>0)return;
    const mid=h.w/2,base=h.app.cockpit?.active?h.h*.744:h.h-34;
    const pad=h.app.input.usingPad,bind=(name,k)=>pad?h.app.input.xbox.label(name):k;
    const supply=sim.nearbyShip(a),nav=b?.section===DOCK;
    const boarder=sim.actors.find(q=>q.team&&!q.dead&&q.deck===home.index);
+   const counter=!sim.watching&&!supporting(a)&&sim.counterTarget(a);
    if(!a.dead&&boarder){
       h.bar(mid-365,81,253,36,bg,9);
       ink(h,'敌军登舰   /   核心 '+pct(home.ports[REACTOR])+'%   '+bind('home','N')+' 回防',mid-349,96,14,coral,'left',224);
@@ -155,13 +181,16 @@ export function fleetHUD(h,sim,cam){
    const assist=target?.team&&f.guards(target)?'目标无敌':!gunsReady(home)?'主炮瘫痪':home.salvo?'齐射 '+Math.ceil(home.salvo)+'s':'旗舰齐射';
    let cue='',tone=gold;
    if(a.deck>=0)cue=a.latch<1?'磁力锚接入  /  正在登舰':'反应堆暴露    '+bind('fire','J')+' / '+bind('melee','K')+' 攻击    '+Math.ceil(a.stay)+' s    '+bind('up','空格')+'脱离';
-   else if(supply&&supply.team===a.team&&supply.flag){
+   else if(counter&&!a.service){
+      cue=bind('lock','Tab')+'  反锁来袭敌机   /   '+counter.st.name;tone=coral
+   }else if(supply&&supply.team===a.team&&supply.flag){
       cue=a.supplyCD?'补给冷却  '+Math.ceil(a.supplyCD)+' s':'按住 '+bind('board','B')+'   修复部件 · 补充弹药和耐久';tone=mint
    }else if(target?.team&&f.guards(target))cue='先击沉所有护航舰    '+bind('lock','Tab')+' 切换目标';
    else if(supply?.team&&!f.guards(supply)&&supply.ports[0].hp===0)cue=bind('board','B')+'   登舰突袭    /    摧毁反应堆';
    else if(nav){cue=(pad?'前推 + '+bind('dash'):'W + Shift')+'  返航     距补给区 '+Math.ceil(Math.max(0,approach(a.p,home)-boardingRange))+' m';tone=mint}
+   else if(a.breakthroughUntil>sim.t){cue='已突破掩护   /   对舰全伤害  '+Math.ceil(a.breakthroughUntil-sim.t)+' s';tone=mint}
    else if(target&&target.team&&!target.ports[0].hp)cue='已破盾  /  距登舰区 '+Math.ceil(Math.max(0,approach(a.p,target)-boardingRange))+' m';
-   else if(sim.t<9)cue='先击沉 7 艘护航舰，解除旗舰无敌';
+   else if(sim.t<9)cue='先击落掩护敌机，再突击护航舰';
    if(cue&&!a.dead&&!a.down&&!a.escapeWindow&&!a.riposte){
       h.bar(mid-186,base-110,366,32,bg,6);
       ink(h,cue,mid,base-94,16,tone,'center',342);

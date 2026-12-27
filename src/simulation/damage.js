@@ -1,4 +1,5 @@
 import { RAPTOR, SIEGE } from '../content/roster.js';
+import { fleetRespawn } from '../content/modes.js';
 import { V, wrap, gainBurst, clamp } from '../common.js';
 import { active, centerOf, right, forward, facing, dist, stopPair, stopActor } from './rules.js';
 import { charging, supporting } from '../support.js';
@@ -332,7 +333,7 @@ export function damage(
     b.guard = false;
     b.v.set(0, 0, 0);
     b.respawn = 0;
-    if (sim.armada) b.respawn = 6;
+    if (sim.armada) b.respawn = fleetRespawn;
     else if (sim.training) b.respawn = 1.691;
     else if (sim.reserves[b.team] > 0) {
       sim.reserves[b.team]--;

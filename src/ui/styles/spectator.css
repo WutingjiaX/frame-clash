@@ -173,6 +173,13 @@
     inset 3px 0 var(--seat),
     0 0 0 1px #031224;
 }
+.cast-seats.cast-large button {
+  padding: 0.32em 0.45em;
+  gap: 0.2em;
+}
+.cast-seats.cast-large small {
+  display: none;
+}
 .cast-seats button:disabled {
   opacity: 0.66;
 }
