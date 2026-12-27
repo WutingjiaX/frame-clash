@@ -1,7 +1,6 @@
 import {fitPole,posePole} from './impulsePole.js';
 import {fitKnife} from './impulseKnife.js';
 import {impulseArms,hold,raiseShield,markSword} from './impulseArms.js';
-import {fitImpulseShell} from './impulseShell.js';
 import {T,V,UP,PI,sat,smoothstep} from './common.js';
 
 // A single mesh for each sword, in chest space on the rack and driven
@@ -32,7 +31,8 @@ export function fitImpulse(r){
       armour(leg,.95,-knee.position.y/1.834,.967);
       armour(knee,.946,-ankle.position.y/2.104,.95);
       links['greave'+side].scale.set(.946,-ankle.position.y/2.104,.95);
-      fitImpulseShell(links,side);
+      links['skirt'+side].scale.set(1.055,1.026,1.022);
+      links['pauldron'+side].scale.set(.762,.862,.924);
       ankle.scale.set(1.02,1,1.154)
    }
    for(const b of r.blades){

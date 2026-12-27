@@ -73,9 +73,12 @@ export function hardMaterial(options={}){
    }
    if(options.plating){
      shader.uniforms.grit={value:grainMap()};shader.uniforms.markings={value:stencils()};
+     // Stencil U = -2 marks a squad stripe. Change colour without cloning the link.
+     shader.uniforms.squadColor={value:new T.Color(options.livery??0xffffff)};
      const common='varying vec2 faceUV,vService;varying vec4 vInset;\n';
-     shader.vertexShader='attribute vec4 inset;attribute vec2 serviceUV;'+common+shader.vertexShader.replace('vFinish=finish;',`vFinish=finish;
+     shader.vertexShader='uniform vec3 squadColor;attribute vec4 inset;attribute vec2 serviceUV;'+common+shader.vertexShader.replace('vFinish=finish;',`vFinish=finish;
        vService=serviceUV;vInset=inset;
+       if(serviceUV.x < -1.5)vColor.rgb=squadColor;
        vec3 n=abs(normal);
        faceUV=n.y>max(n.x,n.z)?position.xz:n.x>n.z?position.zy:position.xy;`);
      shader.fragmentShader='uniform sampler2D grit,markings;'+common+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>

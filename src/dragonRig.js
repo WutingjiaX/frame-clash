@@ -2,12 +2,25 @@ import {T,PI,V,UP,group,sides,clamp,sat,smoothstep as ease} from './common.js';
 import {hardMaterial} from './geometry.js';
 import {installCradle,poseRecovery,settleRecovery} from './recoveryMotion.js';
 import {contactPhase} from './melee.js';
-import {formOf,forms} from './dragon.js';
+import {formOf} from './dragon.js';
 import {dragonMotion} from './dragonMotion.js';
 import {SwingBlend,swingProgress} from './swingMotion.js';
-import {armor,warmForms} from './dragonArmor.js';
+import {library,asset} from './resources/library.js';
 
-const down=V(0,-1,0);
+function place(target, link){
+   target.position.copy(link.position);
+   target.quaternion.copy(link.quaternion);
+   target.scale.copy(link.scale);
+   // Blender may encode a mirror-X as three negative axes and a half turn.
+   // Recover the signed X axis before the arm solver stretches local Y.
+   if(target.scale.y<0 && target.scale.z<0){
+      target.scale.y*=-1;target.scale.z*=-1;
+      target.quaternion.multiply(halfTurn)
+   }
+   return target
+}
+
+const down=V(0,-1,0),halfTurn=new T.Quaternion(1,0,0,0);
 function armPose({arm,elbow,wrist,s},p,bladeAxis){
    // Solve in chest space, elbow out and behind the grip. Even the second
    // hand is driven by a point on the shaft, not an independent animation.
@@ -42,48 +55,41 @@ function clearFloor(rig,grip,axis,length){
 }
 export class DragonRig{
  constructor(parent,id,team){
-    this.id=id;this.team=team;this.root=group(parent);this.baseH=2.81;
+    this.id=id;this.team=team;this.root=group(parent);
     this.mat=hardMaterial({env:1.02});this.bones=[];this.shell=[];this.parts={};
     this.arms=[];this.legs=[];this.nozzles=[];this.guns=[];this.tail=[];this.tailBasis=new T.Quaternion();
-    const piece=(parent,key,name,x,y,z,s=0)=>{
-       const bone=group(parent,x,y,z),mesh=new T.Mesh(armor('base',key),this.mat);
-       bone.name=name+(s<0?'R':s?'L':'');mesh.name='Dragon_'+bone.name;
+    // The collections are spaced out on the Blender workbench. Bind the
+    // common skeleton below its display root, then resolve skin swaps by joint.
+    const {nodes}=library('dragon');
+    const piece=name=>{
+       if(this.parts[name])return this.parts[name];
+       const link=nodes.get('base_'+name),skin=nodes.get('base_'+name+'_skin');
+       const parent=link.parent==='base'?this.root:piece(link.parent.slice(5));
+       const bone=place(group(parent),link);
+       const mesh=place(new T.Mesh(skin.geometry,this.mat),skin);
+       bone.name=name;mesh.name='Dragon_'+name;
        mesh.castShadow=mesh.receiveShadow=true;
-       if(s)mesh.scale.x=s;
-       bone.add(mesh);this.shell.push({mesh,key});
-       this.parts[bone.name]=bone;this.bones.push(bone);return bone
+       mesh.userData.switchable=true;
+       bone.add(mesh);this.shell.push({mesh,key:name});
+       this.parts[name]=bone;this.bones.push(bone);return bone
     };
-    this.hip=piece(this.root,'hip','pelvis',0,this.baseH,0);
-    this.body=piece(this.hip,'body','chest',0,1.47,0);
-    this.head=piece(this.body,'head','head',0,1.93,.17);
-    this.crest=piece(this.head,'thunderCrest','thunderCrest',0,0,0);
+    this.hip=piece('pelvis');this.baseH=this.hip.position.y;
+    this.body=piece('chest');this.head=piece('head');
+    this.crest=piece('thunderCrest');
     this.eye=group(this.head,0,-.17,1.46);
     this.reactor=group(this.body,0,.024,2.07);
-    this.shield=piece(this.body,'disc','moonShield',0,1.3,-1.77);
-    this.halo=piece(this.body,'halo','halo',0,1.22,-1.95);
+    this.shield=piece('moonShield');this.halo=piece('halo');
     for(const s of sides){
-       const leg=piece(this.hip,'leg','thigh',1.52*s,.04,0,s);
-       const knee=piece(leg,'shin','shin',0,-1.09,0,s);
-       const ankle=piece(knee,'boot','foot',0,-1.15,0,s);
-       this.legs.push({leg,knee,ankle,s});
-       const arm=piece(this.body,'arm','upperArm',s*2.03,.63,0,s);
-       const elbow=piece(arm,'elbow','forearm',0,-1.52,0,s);
-       const wrist=piece(elbow,'hand','hand',0,-1.52,0,s);
-       const pauldron=piece(this.body,'shoulder','shoulder',2.06*s,.86,-.01,s);
-       const wing=piece(this.body,'wing','wing',s*1.96,.83,-1.16,s);
-       this.arms.push({s,arm,elbow,wrist,pauldron,wing});
+       const side=s<0?'R':'L';
+       this.legs.push({leg:piece('thigh'+side),knee:piece('shin'+side),ankle:piece('foot'+side),s});
+       this.arms.push({s,arm:piece('upperArm'+side),elbow:piece('forearm'+side),
+          wrist:piece('hand'+side),pauldron:piece('shoulder'+side),wing:piece('wing'+side)});
        this.nozzles.push({s,thrust:group(this.body,s,-.07,-1.68)})
     }
-    const blade=this.arms[0].blade=piece(this.arms[0].wrist,'sword','sword',0,0,0);
+    const blade=this.arms[0].blade=piece('sword');
     this.blades=[{node:blade,s:-1,base:group(blade,0,.47,0),tip:group(blade,0,8.55,0),edgeColor:0xffcb46}];
-    this.sheath=piece(this.hip,'sword','sheath',0,.41,-1.56);
-    this.sheath.rotation.z=-2.24;this.sheath.position.set(-1.69,3.68,-2.18);this.sheath.scale.setScalar(1.01);
-    let parentTail=this.hip;
-    for(let i=0;i<12;i++){
-       const joint=piece(parentTail,i===11?'tip':'tail','tail'+i,0,i?0:-.19,-.91);
-       joint.scale.setScalar(.991);this.tail.push(joint);parentTail=joint
-    }
-    warmForms([...forms,'super'],[...new Set(this.shell.map(({key})=>key))]);
+    this.sheath=piece('sheath');
+    for(let i=0;i<12;i++)this.tail.push(piece('tail'+i));
     installCradle(this);
     this.carry=new SwingBlend([this.hip,this.body,this.head,blade,
        ...this.arms.flatMap(({arm,elbow,wrist,pauldron})=>[arm,elbow,wrist,pauldron])]);
@@ -98,7 +104,10 @@ export class DragonRig{
     if(f!==this.form){
        this.summon=asc&&this.form&&!park?1:0;
        this.form=f;
-       for(const {mesh,key} of this.shell)mesh.geometry=armor(f,key);
+       for(const {mesh,key} of this.shell){
+          const skin=library('dragon').nodes.get(f+'_'+key+'_skin');
+          place(mesh,skin).geometry=skin.geometry
+       }
        this.flare=park?0:.2
     }
     this.flare=Math.max(0,this.flare-dt);
@@ -140,7 +149,7 @@ export class DragonRig{
     if(f==='tiger'){
        for(const {wrist,s} of this.arms){
           const palm=wrist.children[0];
-          palm.geometry=armor(f,i===7?'openPalm':'hand');
+          palm.geometry=asset('dragon',f+'_'+wrist.name+(i===7?'_open':'_skin'));
           palm.rotation.y=i===7?-s*(1.11-.64*ease(time,.21,.32)):0
        }
     }else for(const {wrist} of this.arms)wrist.children[0].rotation.y=0;

@@ -1,8 +1,8 @@
 import {T,PI,TAU,sides,rng} from './common.js';
-import {Parts,paint,steel,al,gun,ink,chrome} from './geometry.js';
+import {Parts,paint,steel,al,gun,ink} from './geometry.js';
 
 const primer=paint(0xac6039,.68,.38),ceramic=paint(0xb4afa0,.64,.35),glass=paint(0x233c4d,.19,.74);
-const brass=paint(0xbc8d53,.42,.7),boot=paint(0x26282a,.83,.16),lamp=paint(0xf4c397,.39,.25,.48);
+const brass=paint(0xbc8d53,.42,.7),lamp=paint(0xf4c397,.39,.25,.48);
 
 let footprint;
 export function footContact(){
@@ -15,21 +15,6 @@ export function footContact(){
    pen.fillStyle=shade;pen.fillRect(-1,-1,2,2);pen.restore()
  }
  footprint=new T.CanvasTexture(sheet);footprint.userData.shared=true;return footprint
-}
-
-export function serviceJoint(parts,tint){
- const stripe=paint(tint,.5,.36,.14);
- parts.cyl(.51,-.05,-.09,.31,.23,boot,'x',12);
- parts.cyl(.646,-.05,-.09,.263,.09,brass,'x',12);
- parts.cyl(.709,-.05,-.09,.16,.052,gun,'x',8);
- parts.cyl(.74,-.05,-.09,.077,.025,al,'x',6);
- for(const offset of [-.25,.25]){
-   parts.rod([offset,-.14,-.47],[offset,-1.15,-.72],.081,chrome,8);
-   parts.rod([offset,-.59,-.58],[offset,-1.22,-.74],.143,boot,8);
-   parts.rod([offset,-.57,-.576],[offset,-.67,-.601],.15,brass,8)
- }
- parts.box(0,-1.04,-.725,.77,.34,.15,gun,.04);
- for(const side of sides)parts.box(side*.19,-1.04,-.811,.24,.11,.032,stripe,0,[0,0,-.28]);
 }
 
 export function serviceBay(parts,width,depth,height){

@@ -14,7 +14,7 @@ import {
   NumberKeyframeTrack
 } from 'three';
 const trackTypes = { vector: VectorKeyframeTrack, quaternion: QuaternionKeyframeTrack, number: NumberKeyframeTrack };
-export function exportRig({ nodes, animations, shaped = false }) {
+export function exportRig({ nodes, animations, batchable = false }) {
   const buffers = new Set(),
     ids = new Map(),
     meshes = [];
@@ -54,9 +54,9 @@ export function exportRig({ nodes, animations, shaped = false }) {
     c.duration,
     c.tracks.map((t) => [t.ValueTypeName, t.name, transfer(t.times), transfer(t.values), t.getInterpolation()])
   ]);
-  return { data: { links, meshes, clips, shaped }, buffers: Array.from(buffers) };
+  return { data: { links, meshes, clips, batchable }, buffers: Array.from(buffers) };
 }
-export function importRig({ links, meshes, clips, shaped = false, pool = null }) {
+export function importRig({ links, meshes, clips, batchable = false, pool = null }) {
   const vec = (v) => new Vector3().fromArray(v);
   let plates = null;
   if (pool) {
@@ -108,5 +108,5 @@ export function importRig({ links, meshes, clips, shaped = false, pool = null })
         tracks.map(([type, ...args]) => new trackTypes[type](...args))
       )
   );
-  return { nodes, animations, shaped };
+  return { nodes, animations, batchable };
 }

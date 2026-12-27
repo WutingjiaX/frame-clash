@@ -17,6 +17,8 @@ npm run test:hinu
 
 导出只写到 `out/`，可用 `HINU_OUT` 改位置。`Hi-Nu.glb` 可以直接用于其他 glTF 查看器。`assets/hi-nu.glb.gz` 会随 `npm run build` 内嵌到单个 HTML 文件中。日常网页构建不调用 Blender。
 
+头雕的最终网格保存在 `Hi-Nu.blend`。颈部的两节伸缩件是 `arsenal.blend` 中的 `NeckBearing` 和 `NeckSleeve`，装配到胸甲后由 `src/nuMotion.js` 逐帧驱动。调整颈部后运行 `npm run art:export -- arsenal`。`nu_reserve.blend` 用于本地替换机体的外挂和离线加载失败时的备用模型。
+
 ## 只更新头部
 
 机库选「海牛高达」的原装外观，打开「机体装配台 → 头部特写」，或在游戏地址后加 `?unit=hinu&view=head`。可以切换正面、斜侧、侧面、背面，拖动旋转，滚轮缩放，Esc 返回机库。查看器复用实战模型、顶点遮蔽和表面材质，按安装面裁去伸进胸甲的轴。已装配本地替代模型时仍打开原装配台，避免改动本地文件。
@@ -34,7 +36,7 @@ cp art/hi-nu/out/hi-nu.glb.gz assets/
 npm run test:hinu
 ```
 
-可选的逐帧复验从调试版录制实机动作。检查时使用与调试版同一次导出的 Blender 文件，只有机械轴能进入胸口轴座。六段演示覆盖冲刺、连斩、浮游炮攻击和防御、火箭筒及空投炮。录制和几何检查可以分开运行，跨机器时复制 `shots/nu-poses.json` 到同一相对路径。
+可选的逐帧复验从调试版录制实机动作。检查时使用与调试版同一次导出的 Blender 文件，只有机械轴能进入胸口轴座。六段演示覆盖冲刺、连斩、浮游炮攻击和防御、火箭筒及投影炮。录制和几何检查可以分开运行，跨机器时复制 `shots/nu-poses.json` 到同一相对路径。
 
 ```sh
 npm run debug
@@ -54,7 +56,7 @@ HINU_RAYS=28 bash art/hi-nu/export.sh --generate
 - `forge.py` 提供坐标转换、形体工具、材质和短距离遮蔽烘焙。设计坐标为 Y 向上、机头朝 +Z，内部转换为 Blender 的 Z 向上。
 - `chassis.py` 包含躯干、肩甲和四肢，调用 `helmet.py` 装配头部。`hardware.py` 包含背包、翼架和六枚浮游炮。`weapons.py` 包含步枪、盾、喷口与推进罐。
 - `clips.py` 存放 60 Hz 关键帧。`Hover`、`Boost`、`Brake`、`Settle` 对应悬停、推进、制动、落地。`Fire`、`Siege`、`Guard`、`Stagger` 对应射击、重炮、格挡、受击。`Release`、`Unfold` 对应放飞和开翼。`Cross`、`Reverse`、`Breaker`、`Rising`、`Pierce` 分别用于正斩、反斩、重劈、上挑、突刺。
-- 火箭筒与外部空投炮共用 `art/foundry/arsenal.py` 导出的独立部件。`src/bazooka.js` 控制炮架、伸缩节和尾喷，`src/shoulderLauncher.js` 同步发射时刻和炮口，`src/supportRig.js` 对齐空投炮的持炮动作。光剑刃、喷焰、屏障、弹道和特效在运行时生成。
+- 火箭筒与外部投影炮共用 `art/foundry/scenes/arsenal.blend` 导出的独立部件。`src/bazooka.js` 控制炮架、伸缩节和尾喷，`src/shoulderLauncher.js` 同步发射时刻和炮口，`src/supportRig.js` 对齐投影炮的持炮动作。光剑刃、喷焰、屏障、弹道和特效在运行时生成。
 
 ## 验证
 

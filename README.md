@@ -189,9 +189,12 @@ GitHub 自动生成的 `Source code` 压缩包提供源文件。若下载了它�
 | 武装工坊 | [配装规则](src/modules.js) · [战斗效果](src/auxiliary.js) · [工坊界面](src/outfit.js) |
 | 战役与舰队 | [任务](src/campaigns.js) · [战役逻辑](src/campaign.js) · [舰队](src/armada.js) |
 | 渲染、操作与镜头 | [入口](src/main.js) · [运行时](src/runtime/) · [渲染管线](src/render/) · [键鼠](src/input.js) · [手柄](src/gamepad.js) · [驾驶舱](src/cockpit.js) |
-| 讨伐战 | [目标与武装](src/raidData.js) · [战斗判定](src/raid.js) · [模型命中](src/raidHull.js) · [机体建模](src/raidModels) · [动作与弹幕](src/raidArt.js) · [驾驶员演出](src/raidCutin.js) · [状态显示](src/raidHUD.js) |
+| 讨伐战 | [目标与武装](src/raidData.js) · [战斗判定](src/raid.js) · [模型命中](src/raidHull.js) · [关节](src/raidRig.js) · [模型](art/foundry/scenes/) · [动作与弹幕](src/raidArt.js) · [驾驶员演出](src/raidCutin.js) · [状态显示](src/raidHUD.js) |
 | 联机和账号 | [HTTP 服务](server/http.mjs) · [房间](server/matches.mjs) · [驾驶员](server/pilots.mjs) |
+| 碰撞与特效 | [Rapier 查询](src/physics/queries.js) · [光束](src/beamFx.js) · [粒子](src/fx/particleField.js) · [GPU 实例绘制](src/render/quadStream.js) |
 | 3D 美术 | [Blender 工程与导出](art/foundry/README.md) · [海牛工程](art/hi-nu/README.md) · [运行资源](assets/) |
+
+11 台可驾驶机体和两台讨伐战 Boss 的原装模型都能在 Blender 中编辑。修改外形时一并导出对应的游戏资源。Three.js 负责浏览器渲染，着色器处理光束和爆炸粒子，Rapier 提供碰撞查询。战斗模拟负责判定伤害与连段，调画质不改变命中规则。具体流程见[从模型到命中](docs/architecture.md#从模型到命中)。
 
 准备提交改动前，请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。遇到问题可以[提交 Issue](https://github.com/WutingjiaX/frame-clash/issues)，请附操作步骤、浏览器、机体、地图和复现条件。
 

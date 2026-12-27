@@ -172,7 +172,7 @@ export function thrusters(fx, rec, a, c, t, dt, poseDT) {
     !a.airborne &&
     a.speed > a.st.speed * 0.86 &&
     poseDT > 0 &&
-    fx.particles.length < 550 &&
+    fx.particleCount < 550 &&
     Math.random() < poseDT * (boost ? 60 : 22)
   ) {
     const skid = a.p.clone().addScaledVector(right(a.yaw), Math.random() < 0.5 ? -1.12 : 1.12);
@@ -191,7 +191,7 @@ export function thrusters(fx, rec, a, c, t, dt, poseDT) {
     );
     if (boost) fx.chunk(skid, V(0, 0.9, 0), 0xaaa9a6, 1.75, 0.24, 'smoke', -0.2);
   }
-  if ((boost || a.rising) && poseDT > 0 && fx.particles.length < 620) {
+  if ((boost || a.rising) && poseDT > 0 && fx.particleCount < 620) {
     const v = (accel?.lengthSq() > 100 ? accel : a.v).clone().normalize();
     for (const nozzle of rig.nozzles) {
       const p = nozzle.thrust.getWorldPosition(V());

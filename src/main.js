@@ -302,8 +302,8 @@ class Game {
   assignGroup(index, slot) {
     return workshop.assignGroup(this, index, slot);
   }
-  importer() {
-    return workshop.importer(this);
+  importer(slot = this.cfg.slot) {
+    return workshop.importer(this, slot);
   }
   equipGroup() {
     return workshop.equipGroup(this);

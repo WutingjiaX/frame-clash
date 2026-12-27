@@ -137,11 +137,11 @@ try{
       const sim=g.sim,a=sim.player,gl=g.renderer.getContext();
       for(let j=0;j<3;j++)g.updateSim(1/60);
       const rig=g.fx.rigs.get(a.key).rig;
-      const procedural=slot===7||slot===10;
-      if(!procedural&&!(rig.motion||rig.studio||rig.clips))throw Error('Missing animation controller '+slot);
+      const directPose=rig.viewfinder||rig.shell;
+      if(!directPose&&!(rig.motion||rig.studio||rig.clips))throw Error('Missing animation controller '+slot);
       const links=[];
       rig.root.traverse(o=>{
-         if(o.isMesh&&o.geometry?.attributes[procedural?'position':'finish'])links.push(o.name);
+         if(o.isMesh&&o.geometry?.attributes.finish)links.push(o.name);
          if(!o.matrixWorld.elements.every(Number.isFinite))throw Error('Invalid link '+o.name)
       });
       if(links.length<12)throw Error('Incomplete rig '+slot+' '+links);

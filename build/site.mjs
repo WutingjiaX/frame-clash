@@ -1,5 +1,6 @@
 import { compileRig, fieldKits, compileHardware } from './geometry.mjs';
 import { build, transform } from 'esbuild';
+import { checkRaidModels } from './raidModels.mjs';
 import { slots } from '../src/resources/catalog.js';
 import { defaultLineup } from '../src/formation.js';
 import { createHash } from 'node:crypto';
@@ -44,6 +45,7 @@ export async function buildSite({ out, template, common, css, files }) {
       });
     }
   };
+  await checkRaidModels();
   const meshes = { hardware: resource('hardware', 'mesh', await compileHardware()) };
   for (const kit of fieldKits) meshes[kit] = resource(kit, 'mesh', await compileRig(kit));
   const graph = {

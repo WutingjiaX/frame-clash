@@ -63,7 +63,7 @@ export async function decodePacket(bytes) {
     }
     return restoreField(out, v.grid, v.palette);
   });
-  if (data.shaped) data.pool = platePool(data.meshes.filter((m) => !m.separate));
+  if (data.batchable) data.pool = platePool(data.meshes.filter((m) => !m.separate));
   for (const m of data.meshes) {
     for (const [, [a]] of m.attributes) buffers.add(a.buffer);
     for (const index of [m.index[0], ...(m.lods || [])]) if (index) buffers.add(index.buffer);

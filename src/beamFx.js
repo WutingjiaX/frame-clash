@@ -192,6 +192,17 @@ export class BeamFX{
  guide(a,b,width,hex,gain=1,sight=false){
     if(a.distanceToSquared(b)>.01)this.rays.put(a,b,width,sight?SIGHT:GUIDE,colour(hex),gain,0,this.time)
  }
+ // Raid emitters share the pilot optics, but their endpoints and age
+ // are supplied by the attack pattern, never by client-side targeting.
+ salvo(a,b,width,hex,age,ultimate){
+    if(a.distanceToSquared(b)<.01||width<=0)return;
+    const ink=colour(hex),u=sat(age*2.84),power=(1.-u*u)*(ultimate?1.19:.96);
+    const seed=a.x*.53+a.z*.29;
+    this.rays.put(a,b,width,ultimate?TORRENT:RAY,ink,power,u,this.time,seed);
+    axis.subVectors(b,a).normalize();
+    this.flares.put(a,axis,Math.min(16,width*4.2),0,ink,power,u,age,seed);
+    this.illuminate(a,b,ink,power,Math.min(15,width*3.6),ultimate?1:.5)
+ }
  arc(a,b,dir,len,time,seed,power,main=0xffdb05,fork=0xffcf08,spread=.79){
     const side=V(-dir.z,0,dir.x).normalize(),up=V().crossVectors(side,dir);
     const steps=Math.min(42,Math.max(6,Math.ceil(len/1.68)));

@@ -1,5 +1,5 @@
 import { unit as ranger } from './ranger.js';
-export const art = { aliases: ['x'] };
+export const art = { model: 'viewfinder', aliases: ['x'] };
 export const tactics = { range: 43, rush: 0.34, sub: 127, ex: 31, campaignRush: 0.27, campaignGap: 48 };
 export const handling = { muzzleReach: 5.62, retreatSpeed: 123 };
 export const pose = { eye: 6, armOffset: 1.43, barrel: 0.34, recoil: 0.07, readyWeight: 0.43, stance: 0.18 };

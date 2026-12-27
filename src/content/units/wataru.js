@@ -1,4 +1,4 @@
-export const art = { aliases: ['wataru'] };
+export const art = { model: 'dragon', field: true, skins: true, aliases: ['wataru'] };
 export const tactics = { range: 22, rush: 0.7, sub: 111, ex: 35, campaignRush: 0.27, campaignGap: 48 };
 export const handling = { muzzleReach: 5.62, retreatSpeed: 123 };
 export const pose = { eye: 6, armOffset: 0, barrel: 0, recoil: 0, readyWeight: 0, stance: 0 };

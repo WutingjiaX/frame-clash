@@ -9,6 +9,9 @@ import {Rooms} from '../server/matches.mjs';
 import {launchData,FlightTape} from '../src/flightTape.js';
 import {applyFrame,smoothFrame} from '../src/online.js';
 import {replay} from '../server/verify.mjs';
+import {installSource} from './rig-sources.mjs';
+import {raidKits} from '../src/raidKits.js';
+await Promise.all(raidKits.map(installSource));
 const run=(s,n)=>{for(let i=0;i<n&&!s.result;i++){s.step(1/120);s.drain()}};
 test('raid formation, shared lives, spectator and threat scaling',()=>{
  for(const boss of [0,1])for(let blue=1;blue<=4;blue++){
@@ -252,8 +255,9 @@ test('raid hit surfaces follow the animated joints and vanish on part destructio
        const mesh=joint.children.find(o=>o.isMesh),position=mesh.geometry.attributes.position;
        // Shoot across a rendered triangle at the joint, independent of the lock points.
        const tri=new T.Triangle();
-       for(let k=0;k<position.count;k+=3){
-          tri.setFromAttributeAndIndices(position,k,k+1,k+2);
+       const indices=mesh.geometry.index.array;
+       for(let k=0;k<indices.length;k+=3){
+          tri.setFromAttributeAndIndices(position,indices[k],indices[k+1],indices[k+2]);
           if(tri.getArea()>4)break
        }
        const p=tri.getMidpoint(V()).applyMatrix4(mesh.matrixWorld);

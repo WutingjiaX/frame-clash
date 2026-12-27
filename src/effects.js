@@ -21,10 +21,12 @@ import { white, colorOf, plain } from './fx/palette.js';
 import { combatEvent } from './fx/events.js';
 import { animatePilots } from './fx/pilots.js';
 import { zones, drones, shots } from './fx/ordnance.js';
+import { ParticleField } from './fx/particleField.js';
 import { particles } from './fx/particles.js';
 
 export class FX {
-  constructor(land, bindings = {}) {
+  constructor(land, bindings = {}, raidArt = null) {
+    this.raidArt = raidArt;
     this.land = land;
     this.scene = land.scene;
     this.bindings = bindings;
@@ -37,7 +39,8 @@ export class FX {
     this.pool = [];
     this.rigs = new Map();
     this.bits = new Map();
-    this.particles = [];
+    this.shards = [];
+    this.field = new ParticleField(this.root, dustMap());
     this.waves = [];
     this.rays = [];
     this.impacts = [];
@@ -92,39 +95,6 @@ export class FX {
       800,
       7
     );
-    this.dust = pool(
-      new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({
-        color: white,
-        map: dustMap(),
-        transparent: true,
-        opacity: 0.46,
-        depthWrite: false,
-        toneMapped: false,
-        blending: T.CustomBlending,
-        blendSrc: T.OneFactor,
-        blendDst: T.OneMinusSrcAlphaFactor,
-        premultipliedAlpha: true
-      }),
-      500,
-      2
-    );
-    const dust = this.dust.mesh;
-    dust.geometry.setAttribute(
-      'fade',
-      new T.InstancedBufferAttribute(new Float32Array(500), 1).setUsage(T.DynamicDrawUsage)
-    );
-    dust.material.onBeforeCompile = (sh) => {
-      sh.vertexShader =
-        'attribute float fade; varying float opacityScale;\n' +
-        sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nopacityScale=fade;');
-      sh.fragmentShader =
-        'varying float opacityScale;\n' +
-        sh.fragmentShader.replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\ndiffuseColor.a*=opacityScale;'
-        );
-    };
     this.burns = [];
     this.scars = pool(
       new T.PlaneGeometry(),
@@ -207,10 +177,17 @@ export class FX {
       rot: new T.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().normalize())
     });
   }
+  get particleCount() {
+    return this.shards.length + this.field.count;
+  }
   chunk(pos, vel, c, s, life, kind = 'spark', g = 0) {
     if ((kind === 'plate' || kind === 'metal') && this.debris.add(pos, vel, c, s, life, kind === 'plate')) return;
-    if (this.particles.length > 1300) this.particles.shift();
-    this.particles.push({ p: pos.clone(), v: vel, c, s, life, t: 0, kind, g, rot: rand(0, 6.28) });
+    const rot = rand(0, 6.28);
+    if (this.field.emit(pos, vel, c, s, life, kind, g, rot)) return;
+    // Only the solid fragments and paper need a world-space orientation.
+    if (this.shards.length < 512) {
+      this.shards.push({ p: pos.clone(), v: vel, c, s, life, t: 0, kind, g, rot });
+    }
   }
   boom(pos, power = 1, metal = false) {
     const k = power;
@@ -329,6 +306,7 @@ export class FX {
     this.impacts3D.update(this, sim, dt);
     this.echoes.update(dt, deck ? pilot.key : null);
     this.lightPaths.begin(dt, cam);
+    this.raidArt?.update(sim, this.lightPaths);
     this.t += dt;
     const t = visualTime ?? this.t;
     for (const c of sim.cover) this.land.objects[c.id].visible = c.alive;

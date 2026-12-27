@@ -1,4 +1,5 @@
 import {T,V,clamp,PI,rng} from './common.js';
+import {ellipsoidHit} from './physics/queries.js';
 import {physicsReady} from './rapier.js';
 import {CEILING} from './layout.js';
 import {Fleet,cruisers} from './fleet.js';
@@ -51,15 +52,6 @@ function syncShip(u){
 export const nextPort=u=>u.ports[GENERATOR].hp>0?u.ports[GENERATOR]:u.ports[HULL];
 export const gunsReady=u=>active(u)&&u.ports[BATTERY].hp>0;
 const forward=V(0,0,1);
-function sweepSphere(start,end,x,y,z,rx,ry,rz){
-   const dx=(end.x-start.x)/rx,dy=(end.y-start.y)/ry,dz=(end.z-start.z)/rz;
-   const ox=(start.x-x)/rx,oy=(start.y-y)/ry,oz=(start.z-z)/rz;
-   const a=dx*dx+dy*dy+dz*dz,b=ox*dx+oy*dy+oz*dz,c=ox*ox+oy*oy+oz*oz-1;
-   if(c<=0)return 0;
-   if(b>=0||a===0||b*b<a*c)return Infinity;
-   const t=(-b-Math.sqrt(b*b-a*c))/a;
-   return t<=1?t:Infinity
-}
 // One set of contours for pilots and projectiles. Starboard (+X) holds
 // the narrow boarding deck. Flagships carry a port hangar and two aft fins.
 const hulls=[[0,0,-21,18,8,26],[0,0,9,10,6.1,34],[0,0,34,5.7,4.35,17],
@@ -123,7 +115,7 @@ export function avoidHull(a,u,prev=a.p,dt=0){
 export function clearDeck(u,from,end){
    const s=u.size;
    for(const [x,y,z,w,h,l] of u.flag?flagHulls:hulls){
-      if(sweepSphere(from,end,x*s*u.face,y*s-4.1,z*s*u.face,w*s+2.17,h*s+4.47,l*s+2.27)<=1)return false
+      if(ellipsoidHit(from,end,x*s*u.face,y*s-4.1,z*s*u.face,w*s+2.17,h*s+4.47,l*s+2.27)<=1)return false
    }
    return true
 }
@@ -243,13 +235,13 @@ export class WarFleet extends Fleet{
        if(u.p.x<Math.min(from.x,to.x)-26*s-r||u.p.x>Math.max(from.x,to.x)+26*s+r||
           u.p.z<Math.min(from.z,to.z)-53*s-r||u.p.z>Math.max(from.z,to.z)+53*s+r)continue;
        for(const [x,y,z,w,h,l] of u.flag?flagHulls:hulls){
-          const q=sweepSphere(from,to,u.p.x+x*s*u.face,u.p.y+y*s,u.p.z+z*s*u.face,w*s+r,h*s+r,l*s+r);
+          const q=ellipsoidHit(from,to,u.p.x+x*s*u.face,u.p.y+y*s,u.p.z+z*s*u.face,w*s+r,h*s+r,l*s+r);
           if(q<t){t=q;target=u.ports[HULL];cover=null}
        }
        for(const b of u.ports){
           if(b.section===DOCK||!active(b)||b.section===REACTOR&&!u.open)continue;
           const radius=sizes[b.section]*s+r;
-          const q=sweepSphere(from,to,b.p.x,b.p.y+4.1,b.p.z,radius,radius,radius);
+          const q=ellipsoidHit(from,to,b.p.x,b.p.y+4.1,b.p.z,radius,radius,radius);
           if(q<t){t=q;target=b;cover=null}
        }
     }

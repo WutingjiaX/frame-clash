@@ -59,7 +59,7 @@ node qa/foundry.mjs --data
 npm run build
 ```
 
-手工修改现有工程时优先执行导出。`--generate` 会从生成脚本重建并覆盖对应的 Blender 文件。提交时一并包含有变化的源工程、生成脚本和游戏实际读取的资源。具体参数见[工坊说明](art/foundry/README.md)。
+手工修改现有工程后执行 `npm run art:export -- 模型库名`。`--generate` 会覆盖仍由生成脚本维护的工程，只在明确需要重新生成时使用。提交源工程和对应的游戏资源，修改过生成脚本时也一并提交。讨伐战使用同一份模型生成画面和部位碰撞，运行 `npm run test:architecture` 和 `npm run build:web` 可核对浏览器与服务端的关节、顶点和索引。具体参数见[工坊说明](art/foundry/README.md)。
 
 ## 服务配置
 

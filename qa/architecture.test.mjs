@@ -209,7 +209,7 @@ test('compiled packets round-trip animation, hardpoints and shared vertex views'
       ['b', { ...part('b'), parent: 'a' }]
     ]),
     animations: [new T.AnimationClip('move', 1, [track])],
-    shaped: true
+    batchable: true
   };
   const { data } = exportRig(input);
   assert.equal(data.meshes.length, 1);

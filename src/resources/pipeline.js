@@ -43,6 +43,7 @@ export class SceneResources {
         await load('hi-nu');
       } catch (e) {
         console.warn('海牛资源无法读取，启用备用机体', e);
+        await load('nu_reserve');
       }
       await Promise.all([prepareFoundry(foundryNames), detailReady]);
       return;

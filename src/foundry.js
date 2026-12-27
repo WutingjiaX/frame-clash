@@ -1,6 +1,9 @@
 import {streaming} from './resources/bytes.js';
 import {T,group} from './common.js';
-import {prepareShape,masterKits} from './resources/fit.js';
+import {masterKits} from './resources/masters.js';
+import {installRig,library,asset,foundryReady} from './resources/library.js';
+import {bindRaidKit,raidKits} from './raidKits.js';
+export {library,asset,foundryReady};
 import {loadRig,loadFieldRig} from './resources/decode.js';
 import {nuSurface} from './nuSurface.js';
 import chronicle from '../assets/foundry/chronicle.glb.gz';
@@ -24,29 +27,24 @@ import salvage from '../assets/foundry/salvage.glb.gz';
 
 import freedom from '../assets/foundry/freedom.glb.gz';
 import impulse from '../assets/foundry/impulse.glb.gz';
-const sources={impulse,freedom,reentry,odessa,chronicle,cockpit,armada,modules,salvage,arsenal,clerk,dock,port,terrain,fleet,pilot_ranger,pilot_siege,pilot_raptor,pilot_30th,pilot_comet};
+import nu_reserve from '../assets/foundry/nu_reserve.glb.gz';
+import dragon from '../assets/foundry/dragon.glb.gz';
+import viewfinder from '../assets/foundry/viewfinder.glb.gz';
+import raid_psycho from '../assets/foundry/raid_psycho.glb.gz';
+import raid_destroy from '../assets/foundry/raid_destroy.glb.gz';
+const sources={nu_reserve,dragon,viewfinder,raid_psycho,raid_destroy,impulse,freedom,reentry,odessa,chronicle,cockpit,armada,modules,salvage,arsenal,clerk,dock,port,terrain,fleet,pilot_ranger,pilot_siege,pilot_raptor,pilot_30th,pilot_comet};
 const inspect=name=>streaming&&masterKits.includes(name);
-const kits=new Map();
 const alloys=new Map();
 const pending=new Map();
-// A loaded workshop already contains the stock props. Portable builds only
-// need this one scene. Reuse it when opening a match from the workshop.
-const resolveKit=key=>key==='hardware' && kits.has('modules')?'modules':key;
-export const foundryReady=key=>kits.has(resolveKit(key));
-export const foundryNames=Object.keys(sources);
+export const foundryNames=Object.keys(sources).filter(name=>name!=='nu_reserve');
 function load(name){
  if(foundryReady(name))return;
  if(pending.has(name))return pending.get(name);
  const source=name==='hardware'?sources.modules:sources[name];
  if(!source)throw Error('Unknown scene '+name);
  const task=loadFieldRig(name,source).then(lib=>{
-    prepareShape(name,lib);
-    for(const node of lib.nodes.values()){
-       if(!node.geometry)continue;
-       node.geometry.userData.foundry=name;
-       if(!node.geometry.boundingBox)node.geometry.computeBoundingBox()
-    }
-    kits.set(name,lib);
+    if(raidKits.includes(name))bindRaidKit(name,lib.nodes);
+    installRig(name,lib);
     if(!inspect(name))delete sources[name]
  }).finally(()=>pending.delete(name));
  pending.set(name,task);return task
@@ -59,7 +57,7 @@ const inspecting=new Map();
 export async function inspectRig(rig,name,active){
  if(!inspect(name)||!rig?.studio)return;
  if(!inspecting.has(name))inspecting.set(name,loadRig(sources[name]).finally(()=>inspecting.delete(name)));
- const {nodes}=prepareShape(name,await inspecting.get(name));
+ const {nodes}=await inspecting.get(name);
  if(!active())return;
  for(const [id,{geometry}] of nodes){
     if(!geometry)continue;
@@ -73,16 +71,6 @@ export async function prepareFoundry(names=foundryNames){
  // The portable build already contains every file. Decode it sequentially to
  // avoid holding dozens of uncompressed GLBs at once.
  for(const name of names)await load(name)
-}
-export function library(name){
- const kit=kits.get(resolveKit(name));
- if(!kit)throw Error('Unloaded Blender scene '+name);
- return kit
-}
-export function asset(kit,key){
- const geo=library(kit).nodes.get(key)?.geometry;
- if(!geo)throw Error('Missing Blender mesh '+kit+'/'+key);
- return geo
 }
 // Three tracks the last program on each material. Keep ordinary draws,
 // instanced hulls and individually tinted debris on their own variants.

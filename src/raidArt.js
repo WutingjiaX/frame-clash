@@ -2,12 +2,23 @@ import {T,UP,group,PI,clamp} from './common.js';
 import {chargeTime} from './raidData.js';
 import {flushInstances} from './render/instances.js';
 import {raidRig} from './raidRig.js';
+import {raidKits} from './raidKits.js';
+import {asset} from './resources/library.js';
 
 export class RaidArt {
  constructor(scene,sim){
     this.root=group(scene);this.body=group(this.root);
     this.rig=raidRig(this.body,sim);
     this.parts=this.rig.parts;
+    const plating=new T.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.26});
+    const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+    this.surfaces=[plating,light];
+    for(const {name,node} of this.rig.plates){
+       const lit=name.endsWith('_lights');
+       const mesh=new T.Mesh(asset(raidKits[sim.cfg.boss],name),lit?light:plating);
+       mesh.name=name;mesh.castShadow=mesh.receiveShadow=!lit;
+       node.add(mesh)
+    }
     // Soft contact under the two soles even on the low shadow preset.
     const patch=new T.RingGeometry(.01,1,32,6).rotateX(-PI/2);
     const positions=patch.attributes.position,rgba=[];
@@ -28,11 +39,9 @@ export class RaidArt {
           blending:T.AdditiveBlending,opacity,side:T.DoubleSide,forceSinglePass:true,toneMapped:false}),n);
        m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(m);return m
     };
-    this.rays=batch(new T.CylinderGeometry(1,1,1,7),192,.93);
-    this.halos=batch(new T.CylinderGeometry(1,1,1,8),192,.2);
     this.rings=batch(new T.RingGeometry(.94,1,56).rotateX(-PI/2),96,.92);
     this.flare=batch(new T.OctahedronGeometry(),192,.94);
-    this.batches=[this.rays,this.halos,this.rings,this.flare];
+    this.batches=[this.rings,this.flare];
     this.update(sim)
  }
  draw(batch,p,d,r,h,c){
@@ -42,14 +51,7 @@ export class RaidArt {
     if(d)m.quaternion.setFromUnitVectors(UP,d);else m.quaternion.identity();
     m.updateMatrix();batch.setMatrixAt(batch.count,m.matrix);batch.setColorAt(batch.count++,this.color.set(c))
  }
- line(from,to,width,c){
-    const dir=to.clone().sub(from),len=dir.length(),mid=from.clone().lerp(to,.5);
-    if(len<.01)return;
-    dir.normalize();
-    this.draw(this.rays,mid,dir,width,len,c);
-    this.draw(this.halos,mid,dir,width*2.3,len,c)
- }
- update(sim){
+ update(sim,paths){
     const {t,pattern}=sim,siege=!!sim.cfg.boss;
     this.rig.pose(sim);
     this.rig.legs.forEach(({ankle},i)=>{
@@ -75,13 +77,13 @@ export class RaidArt {
           }else if(q.kind==='rocket'){
              const point=s=>q.from.clone().lerp(q.to,s).addScaledVector(UP,72*s*(1-s));
              const p=point(u);
-             this.line(point(Math.max(0,u-.14)),p,.21,0xff732b);this.draw(this.flare,p,null,.6,.73,0xfff6af)
+             paths?.guide(point(Math.max(0,u-.14)),p,.21,0xff732b);this.draw(this.flare,p,null,.6,.73,0xfff6af)
           }else this.draw(this.rings,q.to,null,q.width*u,1,0xff602a);
           continue
        }
        if(q.part===3&&!sim.cfg.boss){
           this.draw(this.flare,q.from,null,1.35,2.5,0x60bfff);
-          this.line(centerOfRack,q.from,.085,0x755ffc)
+          paths?.guide(centerOfRack,q.from,.085,0x755ffc)
        }
        if(ultimate&&!live){
           const glow=.4+u*u*1.25;
@@ -89,8 +91,8 @@ export class RaidArt {
           this.draw(this.flare,q.from,null,glow*.52,glow*1.85,0xfff3b5)
        }
        const r=live?q.width*Math.max(.03,1-age*2.84):.042+.032*u;
-       this.line(q.from,q.to,r,live?color:0xfa4027);
-       if(live)this.line(q.from,q.to,r*.38,0xfff5d8);
+       if(live)paths?.salvo(q.from,q.to,r,color,age,ultimate);
+       else paths?.guide(q.from,q.to,r,0xfa4027,1.05+.35*u,true);
        const s=live?r*2.6:u*(q.kind==='lance'?1.38:.84);
        this.draw(this.flare,q.from,null,s,s,live?0xffffff:color)
     }
@@ -98,6 +100,11 @@ export class RaidArt {
  }
  destroy(){
     this.root.removeFromParent();
-    this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})
+    this.root.traverse(o=>{
+       if(o.isInstancedMesh)o.dispose();
+       if(o.geometry?.userData.shared)return;
+       o.geometry?.dispose();o.material?.dispose()
+    });
+    for(const surface of this.surfaces)surface.dispose()
  }
 }

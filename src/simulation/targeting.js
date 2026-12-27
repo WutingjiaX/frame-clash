@@ -60,12 +60,8 @@ export function line(sim, a, b) {
 }
 
 export function collide(sim, from, to, team, r = 0, pass = false) {
-  let { cover, t } = sim.coverHit(from, to, r),
+  let { cover, t } = pass ? { cover: null, t: Infinity } : sim.coverHit(from, to, r),
     target = null;
-  if (pass) {
-    t = Infinity;
-    cover = null;
-  }
   for (const a of sim.actors)
     if (a.team !== team && active(a)) {
       const u = Math.min(fieldHit(a, from, to, r), actorHit(from, to, a, r));

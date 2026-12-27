@@ -1,13 +1,13 @@
 export {RAID} from './content/modes.js';
 export const raidBosses=[
- {name:'精神力高达 Mk-II',code:'MRX-010',color:'#edaaff',hp:49000,scale:1,
+ {name:'精神力高达 Mk-II',code:'MRX-010',model:'raid_psycho',color:'#edaaff',hp:49000,scale:1,
   pilots:['罗莎米娅·巴达姆','普露二号'],ultimate:'全方位米加粒子炮',
   parts:['躯干','左炮臂','右炮臂','反射背包','腰部炮组'],skills:['米加粒子炮','指部光束炮','反射浮游炮','脉冲震荡'],
   tactic:'先摧毁反射背包，切断交叉火网。击破炮臂可减少指部光束，击破腰炮可削弱齐射。',
   speed:8.6,range:26,flank:.32,turnRate:.96,clearance:12,stepTime:.49,lift:1.75,ankle:[140,699,2],
   floor:798,sockets:[[0,164,58,3.1],[-169,263,39,2.35],[169,263,39,2.35],[0,75,-84,2.9],[0,280,75,2.46]],
   arm:[128,126,0],elbow:[151,218,6]},
- {name:'毁灭高达',code:'GFAS-X1',color:'#ff966c',hp:57000,scale:1,
+ {name:'毁灭高达',code:'GFAS-X1',model:'raid_destroy',color:'#ff966c',hp:57000,scale:1,
   pilots:['史黛拉·露西耶','斯汀·奥克雷'],ultimate:'热离子炮全火力齐射',
   parts:['躯干','左炮臂','右炮臂','背部圆盘','腰部装甲'],skills:['三联热离子炮','集束导弹雨','圆盘扫射','脉冲震荡'],
   tactic:'优先打掉背部圆盘，封锁四门长炮和环形扫射。胸口三联炮仍可独立发射。',

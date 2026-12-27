@@ -1,6 +1,6 @@
 import { SIEGE, RAPTOR } from '../content/roster.js';
 import { focusPoint, tracking } from '../wear.js';
-import { wrap, V, sat, clamp } from '../common.js';
+import { wrap, V } from '../common.js';
 
 // Shared spatial tests and timers. No dependency on Battle or rendering.
 export const techCost = 16;
@@ -164,50 +164,7 @@ export const timers = [
   'escapeCD',
   'retreat'
 ];
-export const axes = ['x', 'y', 'z'];
-export function boxHit(a, b, c, r = 0) {
-  let tmin = 0,
-    tmax = 1;
-  for (const k of axes) {
-    const min = (k === 'x' ? c.left : k === 'z' ? c.near : -0.22) - r;
-    const max = (k === 'x' ? c.right : k === 'z' ? c.far : c.h) + r;
-    const v = b[k] - a[k];
-    if (Math.abs(v) < 1e-7) {
-      if (a[k] < min || a[k] > max) return Infinity;
-      continue;
-    }
-    let t0 = (min - a[k]) / v,
-      t1 = (max - a[k]) / v;
-    if (t0 > t1) {
-      const k = t1;
-      t1 = t0;
-      t0 = k;
-    }
-    tmin = Math.max(tmin, t0);
-    tmax = Math.min(tmax, t1);
-    if (tmax < tmin) return Infinity;
-  }
-  return tmin;
-}
-export function actorHit(from, to, a, r) {
-  // Closest point against the standing capsule, plus the two small end caps.
-  const vx = to.x - from.x,
-    vy = to.y - from.y,
-    vz = to.z - from.z,
-    dx = from.x - a.p.x,
-    dy = from.y - a.p.y,
-    dz = from.z - a.p.z;
-  const l = vx * vx + vz * vz,
-    m = l + vy * vy,
-    lo = a.fall > 0.08 ? 0.72 : 1.62,
-    hi = a.fall > 0.08 ? 3.82 : 6.32;
-  const t = sat(-(dx * vx + dz * vz) / (l || 1)),
-    y = dy + vy * t;
-  const u = y < lo || y > hi ? sat(-(dx * vx + dz * vz + (dy - (y < lo ? lo : hi)) * vy) / (m || 1)) : t;
-  const h = dy + vy * u,
-    dd = (dx + vx * u) ** 2 + (dz + vz * u) ** 2 + (h - clamp(h, lo, hi)) ** 2;
-  return dd < (r + 1.78) ** 2 ? u : Infinity;
-}
+export { boxHit, actorHit } from '../physics/queries.js';
 export function active(a) {
   return a && !a.dead && a.hp > 0;
 }

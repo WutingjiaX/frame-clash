@@ -7,41 +7,19 @@ import { driveEquipment } from './rig/attachments.js';
 import { fitImpulse } from './impulseRig.js';
 import * as freedom from './freedomRig.js';
 import * as pt from './thirtyRig.js';
-import { serviceJoint } from './keelArt.js';
-import { dorsalPack, mantle } from './eclipseArt.js';
-import { asset, prop, mountBranch } from './foundry.js';
+import { asset, prop, mountBranch, library } from './foundry.js';
 import { Employee } from './employee.js';
-import { xArmor, xPalette } from './xArt.js';
 import { installBazooka } from './bazooka.js';
 import { installSupport } from './supportRig.js';
-import * as hi from './hinu.js';
 import { readyNu, mountNu } from './nuModel.js';
 import { mountStudio, studioSlot } from './studioRig.js';
 import { arrayRig } from './halo.js';
-import { Chassis, armor, equipment, booster, shoulder } from './armor.js';
 import { SwingBlend } from './swingMotion.js';
 import { installCradle } from './recoveryMotion.js';
 import { T, PI, sides, group, units, MARK42 } from './common.js';
-import { hardMaterial, emitter, sprite, glowTexture } from './geometry.js';
+import { hardMaterial, sprite, glowTexture } from './geometry.js';
 import { DragonRig } from './dragonRig.js';
 
-// All dimensions in common rig space, y up, +z forward.
-const geomCache = new Map();
-function built(key, g, m, build, shadow = true) {
-  let geo = geomCache.get(key);
-  if (!geo) {
-    const b = new Chassis();
-    build(b);
-    geo = b.geo();
-    geo.userData.shared = true;
-    geomCache.set(key, geo);
-  }
-  const mesh = new T.Mesh(geo, m);
-  mesh.castShadow = shadow;
-  mesh.receiveShadow = shadow;
-  g.add(mesh);
-  return mesh;
-}
 function glowTube(parent, light, outer, radius, length, alpha = 1) {
   const mat = new T.MeshBasicMaterial({
     color: light,
@@ -125,42 +103,37 @@ export class Frame {
     const nu = (this.nu = id === HINU && !custom),
       x = (this.viewfinder = units[id].code === 'X' && !custom);
     const studio = !custom && studioSlot(id);
-    const authored = (this.authored = studio || (nu && readyNu()));
+    const authored = (this.authored = x || studio || (nu && readyNu()));
+    const xLink = (g, name) => {
+      const key = (team ? 'red_' : 'blue_') + name;
+      const link = library('viewfinder').nodes.get(key);
+      g.position.copy(link.position);
+      prop(g, 'viewfinder', key, 0, 0, 0, this.mat);
+    };
     const mark = id === MARK42,
       original = mark && !custom;
     this.baseH = sf ? 4.5 : bird ? 4.696 : nu ? 4.89 : 4.214;
-    this.mat = hardMaterial({ plating: !original, enamel: original, field: true, env: nu ? 0.72 : 0.98 });
+    const color = (this.color = team ? 0xff493a : units[id].glow);
+    this.mat = hardMaterial({
+      plating: !original, enamel: original, field: true, env: nu ? 0.72 : 0.98, livery: options.livery ?? color
+    });
     this.nozzles = [];
     this.arms = [];
     this.legs = [];
     this.guns = [];
     this.blades = [];
-    const color = team ? 0xff493a : units[id].glow,
-      light = emitter(color);
-    this.color = color;
     const link = (parent, k, offsetX, y, z, s = 0) => {
       const name = k + (s < 0 ? 'R' : s > 0 ? 'L' : '');
       const g = group(parent, offsetX, y, z);
       g.name = name;
       this.parts[name] = g;
       this.bones.push(g);
-      if (!custom && !authored)
-        built('rig/' + id + '/' + color + '/' + name, g, this.mat, (b) =>
-          b.flip(s || 1, () => {
-            if (x && xArmor(b, k, s)) return;
-            nu ? hi.armor(b, k, s) : armor(b, k, x ? 0 : id, team, light, s, x ? xPalette : undefined);
-          })
-        );
-      const joint = k === 'shin' && !original,
-        band = options.livery ?? color;
-      if (!custom && id !== HINU && (joint || (k === 'chest' && id < 3))) {
-        built('keel/' + id + '/' + name + '/' + band, g, this.mat, (b) =>
-          b.flip(s || 1, () => {
-            if (joint) serviceJoint(b, band);
-            else dorsalPack(b, id);
-          })
-        );
-      }
+      if (x) xLink(g, name);
+      if (nu && !authored) prop(g, 'nu_reserve', name, 0, 0, 0, this.mat);
+      if (!custom && !nu && !original && k === 'shin')
+        prop(g, 'arsenal', s < 0 ? 'HydraulicsR' : 'HydraulicsL', 0, 0, 0, this.mat);
+      if (!custom && id < 3 && k === 'chest')
+        prop(g, 'arsenal', 'Intake' + id, 0, 0, 0, this.mat);
       return g;
     };
     this.hip = link(this.root, 'pelvis', 0, this.baseH, 0);
@@ -178,10 +151,6 @@ export class Frame {
     if (!custom && !nu && !mark && !bird && !x && !sf)
       for (const side of sides) {
         const hinge = group(base, side * 0.83, 1.04, -1.29);
-        if (!authored)
-          built('kit/' + id + '/' + side + '/' + color, hinge, this.mat, (b) =>
-            b.flip(side, () => b.at(-0.83, -1.04, 1.29, null, () => equipment(b, id, team, light, side)))
-          );
         this.mounts.push({ side, hinge });
       }
     if (mark) {
@@ -247,8 +216,8 @@ export class Frame {
       } else if (hasGun) {
         gunRoot = group(mount);
         if (!authored) {
-          if (id === HINU) built('caster/' + color + '/' + id, gunRoot, this.mat, hi.rifle);
-          else if (!x) {
+          if (id === HINU) prop(gunRoot, 'nu_reserve', 'rifle', 0, 0, 0, this.mat);
+          else {
             const kit =
               id === SIEGE
                 ? 'pilot_siege'
@@ -285,34 +254,22 @@ export class Frame {
       let pauldron;
       if (!custom) {
         pauldron = group(base, ...arm.position.toArray());
-        if (!authored)
-          built('shield/' + id + '/' + color + '/' + s, pauldron, this.mat, (b) =>
-            b.flip(s, () =>
-              x
-                ? b.box(0.05, 0.03, -0.03, 1.01, 0.47, 1.1, xPalette[0], 0.17)
-                : nu
-                  ? hi.shoulder(b)
-                  : shoulder(b, id, s, team, light)
-            )
-          );
-        const band = options.livery ?? color;
+        if (x) xLink(pauldron, s < 0 ? 'pauldronR' : 'pauldronL');
+        const side = s < 0 ? 'R' : 'L';
+        if (nu && !authored) prop(pauldron, 'nu_reserve', 'pauldron' + side, 0, 0, 0, this.mat);
         if (id < 3)
-          built('eclipse/' + id + '/' + team + '/' + s + '/' + band, pauldron, this.mat, (b) =>
-            b.flip(s, () => mantle(b, s, id, team, band))
-          );
+          prop(pauldron, 'arsenal', 'Mantle' + id + (team ? 'Red' : 'Blue') + side, 0, 0, 0, this.mat);
       }
       if (nu && s > 0) {
         this.buckler = group(elbow, 1.031, -0.534, -0.321);
-        if (!authored) built('nuShield', this.buckler, this.mat, hi.shield);
+        if (!authored) prop(this.buckler, 'nu_reserve', 'shield', 0, 0, 0, this.mat);
       }
       this.arms.push({ s, arm, elbow, wrist, mount, gunRoot, blade, pauldron });
       const jet = mark
         ? group(ankle, 0, -0.37, 0.02)
         : group(base, s * (nu ? 0.32 : 0.527), nu ? 0.915 : 1.05, nu ? -1.931 : -1.361);
-      if (!custom && !mark && !authored)
-        built('drive/' + id + '/' + color, jet, this.mat, (b) =>
-          nu ? hi.booster(b) : booster(b, x ? 0 : id, team, light)
-        );
+      if (x) xLink(jet, s < 0 ? 'jetR' : 'jetL');
+      if (nu && !authored) prop(jet, 'nu_reserve', 'jet', 0, 0, 0, this.mat);
       const thrust = group(jet, 0, mark || nu ? 0 : -0.398, mark ? 0 : custom ? -0.49 : nu ? -0.53 : -1.027),
         exhaust = group(thrust);
       exhaust.rotation.x = -PI * 0.5;
@@ -321,7 +278,7 @@ export class Frame {
       this.nozzles.push({ jet, thrust, exhaust, halo, s, phase });
     }
     if (id === HINU) {
-      arrayRig(this, built);
+      arrayRig(this);
       if (!options.display) {
         installSupport(this);
         if (nu) installBazooka(this);

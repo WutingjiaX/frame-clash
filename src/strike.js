@@ -2,6 +2,7 @@ import {MARK42,CLERK,PT30} from './content/roster.js';
 import {poleKey,spinWindow} from './impulseForm.js';
 import {SI,SF,WATARU,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
+import {standing} from './physics/queries.js';
 import {R,physicsReady} from './rapier.js';
 import paths from './strikePaths.json' with {type:'json'};
 
@@ -11,7 +12,7 @@ const identity=new T.Quaternion(),stations=new Map();
 export const stationRadius=3.65;
 let hull,station,tools;
 physicsReady(api=>{
-   hull=new api.Capsule(2.35,1.78);
+   hull=new api.Capsule(standing.halfHeight,standing.radius);
    station=new api.Ball(stationRadius);
    tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new api.Ball(r));
    tools[WATARU]=new api.Ball(.5);
@@ -82,7 +83,7 @@ export function sweepEdge(id,old,now,from,to,port=false,radius=0){
    if(radius&&!stations.has(radius))stations.set(radius,new R.Ball(radius));
    const sphere=tools[id],body=port?(stations.get(radius)||station):hull;
    const start=from.clone(),end=to.clone();
-   start.y+=port?4.1:3.97;end.y+=port?4.1:3.97;
+   start.y+=port?4.1:standing.center;end.y+=port?4.1:standing.center;
    const axis=old.tip.clone().sub(old.base),next=now.tip.clone().sub(now.base);
    const len=axis.length(),last=next.length();
    const steps=Math.max(1,Math.ceil(axis.angleTo(next)/.16));

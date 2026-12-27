@@ -221,7 +221,7 @@ export function enterBattle(app, plan) {
   if (!app.land) app.land = new Terrain(app.renderer, map, false, sector, !!(app.sim.odessa || app.sim.story));
   app.setShadows(app.land);
   if (app.sim.raid) app.raidArt = new RaidArt(app.land.scene, app.sim);
-  app.fx = new FX(app.land, networkConfig ? {} : app.models);
+  app.fx = new FX(app.land, networkConfig ? {} : app.models, app.raidArt);
   app.fx.quality = app.s.quality;
   app.chase = new Chase(app.camera, app.s);
   if (sortie || autoMission) app.campaignArt = new CampaignArt(app.land, app.sim);

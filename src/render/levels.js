@@ -38,16 +38,16 @@ function bind(rig) {
   const list = [];
   rig.root.traverse((o) => {
     const variants = levels.get(o.geometry);
-    if (!variants) return;
-    list.push({ mesh: o, variants });
+    if (!variants && !o.userData.switchable) return;
+    list.push({ mesh: o, variants: o.userData.switchable ? null : variants });
     if (o.castShadow) {
       // WebGLShadowMap draws synchronously between these two public hooks.
       // Only the index range changes. The renderer uploads each buffer once.
-      const shadow = variants[2].index;
+      // Transforming suits can replace a complete mesh between two draws.
       let saved;
       o.onBeforeShadow = (_r, _o, _c, _s, g) => {
         saved = g.index;
-        g.index = shadow;
+        g.index = levels.get(g)?.[2].index ?? saved;
       };
       o.onAfterShadow = (_r, _o, _c, _s, g) => {
         g.index = saved;
@@ -61,7 +61,10 @@ function select(rec, level) {
     rec.batch.select(level);
     return;
   }
-  for (const part of rec.partsLOD) part.mesh.geometry = part.variants[level];
+  for (const { mesh, variants } of rec.partsLOD) {
+    const tiers = variants ?? levels.get(mesh.geometry);
+    if (tiers) mesh.geometry = tiers[level];
+  }
 }
 export function preparePilots(rigs, camera, pixels, quality, mirror, scene, cabin) {
   const focal = pixels * Math.abs(camera.projectionMatrix.elements[5]) * 0.5;

@@ -6,25 +6,23 @@ import {raidRig} from './raidRig.js';
 // No WebGL scene, shadows or effects on the server. Only the joint transforms
 // change during a fight, so rooms can reuse the same two Rapier worlds.
 const models=[],zero=V(),identity=new T.Quaternion();
+// Simultaneous overlaps (e.g. a sword already inside the waist and chest)
+// use the original joint priority, independent of Blender's node ordering.
+const jointOrder=['chassis','head','pack','guns','hoist','belt',
+ 'armR','elbowR','hipR','kneeR','ankleR','armL','elbowL','hipL','kneeL','ankleL'];
+const rank=({node,name})=>2*jointOrder.indexOf(node.name)+Number(name.endsWith('_lights'));
 function build(sim){
  const body=new T.Group(),rig=raidRig(body,sim),world=new R.World(zero),pieces=[];
- const visit=(node,section)=>{
-    const index=rig.parts.indexOf(node);
-    if(index>=0)section=index;
-    if(node===rig.hoist)section=3;
-    if(node.isMesh){
-       const g=node.geometry;
-       g.computeBoundingBox();
-       const {position}=g.attributes;
-       const indices=g.index?.array??Uint32Array.from({length:position.count},(_,i)=>i);
-       const collider=world.createCollider(R.ColliderDesc.trimesh(position.array,indices));
-       pieces.push({node:node.parent,section,collider,local:g.boundingBox,box:new T.Box3(),inverse:new T.Matrix4()});
-       node.removeFromParent();g.dispose();node.material.dispose();
-       return
-    }
-    for(const child of [...node.children])visit(child,section)
- };
- visit(body,0);
+ rig.plates.sort((a,b)=>rank(a)-rank(b));
+ for(const {node,surface:{positions,indices}} of rig.plates){
+    let ancestor=node;
+    while(ancestor!==rig.hoist&&!rig.parts.includes(ancestor))ancestor=ancestor.parent;
+    const section=ancestor===rig.hoist?3:rig.parts.indexOf(ancestor);
+    const index=indices instanceof Uint32Array?indices:new Uint32Array(indices);
+    const collider=world.createCollider(R.ColliderDesc.trimesh(positions,index));
+    const local=new T.Box3().setFromArray(positions);
+    pieces.push({node,section,collider,local,box:new T.Box3(),inverse:new T.Matrix4()})
+ }
  return {body,rig,world,pieces}
 }
 

@@ -1,10 +1,11 @@
+import { raidKits } from '../raidKits.js';
 import { probeFor } from './probes.js';
 import { ARMADA, RAID } from '../content/modes.js';
 import { chassis, units, XFRAME } from '../content/roster.js';
 export { chassis };
 
 // One mapping for hangar selection, streaming, battle and the rig builder.
-// A null deck is intentional for a procedural, custom or dedicated rig.
+// Decks share the studio skeleton. Dedicated rigs declare their own model.
 export const deckFor = (id) => chassis[id]?.deck;
 export const slots = chassis.map((unit, id) => ({
   aliases: unit.aliases,
@@ -35,6 +36,7 @@ export function battlefield({ ids, map, campaign = false, mode = 0, drill = fals
     'armada',
     ...models([...pilots])
   ]);
+  if (mode === RAID) kits.add(raidKits[boss === 1 ? 1 : 0]);
   if (map === 3 || campaign || mode === ARMADA) kits.add('fleet');
   if (map !== 3 || campaign) {
     kits.add('terrain');

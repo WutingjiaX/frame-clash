@@ -1,4 +1,5 @@
 import {T} from './common.js';
+import {quadStream} from './render/quadStream.js';
 
 // One instanced quad per ray, fleck or optical pulse. The endpoints live in
 // world space so reflected cameras get their own perspective and depth.
@@ -344,23 +345,13 @@ void main(){
 class LightBatch{
  constructor(root,count,order,vertexShader,fragmentShader,name){
     this.count=0;this.dropped=0;this.capacity=count;
-    const geo=new T.InstancedBufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute([0,-1,0,1,-1,0,1,1,0,0,1,0],3));
-    geo.setIndex([0,1,2,0,2,3]);
-    this.data=new Float32Array(16*count);
-    this.instances=new T.InstancedInterleavedBuffer(this.data,16,1).setUsage(T.DynamicDrawUsage);
-    ['startRadius','endKind','tintPower','timing'].forEach((key,i)=>geo.setAttribute(key,new T.InterleavedBufferAttribute(this.instances,4,4*i)));
     const uniforms={pixel:{value:.001},sceneDepth:{value:null},invSize:{value:new T.Vector2()}};
     const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,blending:T.CustomBlending,
        blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
        transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,forceSinglePass:true});
-    const m=this.mesh=new T.Mesh(geo,mat);
-    m.name=name;m.frustumCulled=false;m.renderOrder=order;m.visible=false;
-    m.onBeforeRender=(renderer,scene,camera)=>{
-       const height=renderer.getRenderTarget()?.height||renderer.domElement.height;
-       uniforms.pixel.value=2/(height*camera.projectionMatrix.elements[5])
-    };
-    root.add(m)
+    const {mesh,instances}=quadStream(root,mat,{name,order,limit:count,left:0,
+       fields:['startRadius','endKind','tintPower','timing']});
+    this.mesh=mesh;this.instances=instances;this.data=instances.array
  }
  depth(target){
     const uniforms=this.mesh.material.uniforms;

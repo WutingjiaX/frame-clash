@@ -9,6 +9,8 @@
 | 新增武器、取消窗、判定 | [输入意图](../src/simulation/intent.js) → [起手](../src/simulation/weapons.js) → [动作](../src/simulation/actions.js) → [弹道](../src/simulation/projectiles.js) → [伤害](../src/simulation/damage.js) | `node --test qa/melee.test.mjs qa/links.test.mjs qa/clash.test.mjs` |
 | 手臂、躯干、武装与轨迹 | [动作采样](../src/rig/drive.js) → [各部位姿态](../src/rig/) → [挂点](../src/rig/attachments.js) | `npm run debug` 后执行 `node qa/contact.mjs` 和 `node qa/bake-strikes.mjs --check` |
 | 机库、指南、设置与结算 | [事件入口](../src/screens.js) → [界面分区](../src/ui/) → [样式顺序](../src/style.css) | `npm run test:roster`、`npm run test:stream`、`node qa/release.mjs` |
+| 机体外形和部位碰撞 | [Blender 源工程](../art/foundry/README.md) → [模型库](../src/resources/library.js) → [讨伐战关节](../src/raidRig.js) | `node qa/foundry.mjs --data` 和 `npm run test:architecture` |
+| 弹道遮挡、命中、爆炸和碎片 | [碰撞查询](../src/physics/queries.js) → [判定](../src/simulation/targeting.js) → [粒子](../src/fx/particles.js) / [碎片](../src/debris.js) | `node --test qa/physics.test.mjs qa/pipeline.test.mjs qa/raid.test.mjs` |
 | 相机、粒子、音频与战斗 HUD | [帧循环](../src/runtime/tick.js) → [特效](../src/fx/) / [HUD](../src/hud/) / [音频](../src/audio.js) | `npm run test:cutins` |
 | 加载、预取、资源格式 | [场景清单](../src/resources/catalog.js) → [加载边界](../src/resources/pipeline.js) → [解码](../src/resources/decode.js) | `npm run test:stream` |
 | 画质、材质和帧率 | [渲染管线](../src/render/pipeline.js) → [后处理](../src/render/post.js) / [帧预算](../src/render/budget.js) | `node qa/lookdev.mjs --web`、`npm run profile:web -- <网页地址>` |
@@ -23,7 +25,13 @@ flowchart TD
   R --> F[创建战斗]
   F --> S[固定步长模拟]
   I[输入或 CPU 决策] --> S
+  S <-->|查询和接触| Q[Rapier 碰撞]
+  B[Blender 源工程] --> G[GLB 分件和挂点]
+  G --> R
+  G -->|Boss 部位| Q
   S --> V[事件、动作和镜头]
+  V --> X[光束和粒子着色器]
+  X --> D
   V --> D[WebGL 2 场景与 HUD]
   N[服务器房间] --> S
   S --> K[快照和事件]
@@ -59,9 +67,16 @@ flowchart TD
 
 物理引擎在首次进入战斗前准备。网页构建为其提供独立的哈希地址，下载断线时以新的模块地址自动重试一次，避免沿用当前标签页内被拒绝的导入结果。导入器仅在读取本地模型时加载。入口可用 ETag 重验证，文件名含内容哈希的资产可长期缓存。[资源服务](../server/web.mjs) 只公开清单内的资源，按请求选择预压缩副本。部署时保留 `.gzip` 旁文件，整套切换，存档数据库独立存放。
 
-模型与武器采样在一个 Worker 内解码，按底层缓冲区去重后转交主线程。浏览器不支持 Worker 或解码失败时可回退至主线程。普通 GLB 与预编译模型共享节点、动画和挂点契约。[编译器](../build/geometry.mjs) 先执行[分件校形](../src/resources/fit.js)，再做材质感知的网格简化，按距离生成三档索引。高密度模型另保留原始资产供检查器加载。常规模型近景保留全部三角形。用于绘制的位置和法线按细网格舍入，挂点、动画关键帧和模拟轨迹保持原精度。
+模型与武器采样在一个 Worker 内解码，按底层缓冲区去重后转交主线程。浏览器不支持 Worker 或解码失败时可回退至主线程。普通 GLB 与预编译模型共享节点、动画和挂点契约。外形修正保存在 Blender 源工程中。[编译器](../build/geometry.mjs) 按材质简化网格，生成近、中、远三档索引。龙神号的九套形态共享重复的网格数据，切换形态时同步切换反射和阴影使用的索引。高密度模型另保留原始资产供检查器加载。常规模型近景保留全部三角形。用于绘制的位置和法线按细网格舍入，挂点、动画关键帧和模拟轨迹保持原精度。
 
 [属性编码](../build/streams.mjs) 对已经舍入的坐标和法线选择可逆的定点表示，对重复的材质值使用小型索引表。不适合压缩的属性保留原数组。[解码](../src/resources/packet.js) 后的数值类型与源数据一致。增添工坊通用部件时，同步更新 `compileHardware` 中共享部件的名称并用原装、配装两份存档出击。
+
+## 从模型到命中
+
+1. **外形和挂点**在 [Blender 工程](../art/foundry/README.md) 中维护。`art.deck` 使用通用动作，`art.model` 对应独立的动作控制器。[资源表](../src/resources/catalog.js) 确定一次出击需要哪些原装零件和 Boss。解码后只注册一次，每个玩家持有独立的姿态、武装状态和动作进度。
+2. **接触判断**由[统一查询](../src/physics/queries.js)提供。先按包围盒筛掉不可能相交的目标，再把完整线段变换到 Rapier 的局部坐标。站立和倒地机体用不同的胶囊体，掩体用盒，舰体部位用椭球。返回值为线段上的比例，未命中返回 `Infinity`。机体受击点沿用线段最接近身体轴线的位置，保留爆风、格挡和连段的既有时序。攻击范围、无敌、格挡、命中顺序和伤害仍由战斗模拟决定。
+3. **讨伐战**中，[关节树](../src/raidRig.js) 驱动模型与[部位碰撞](../src/raidHull.js)。浏览器从解码的 GLB 取得完整网格，复算服务从同一份 GLB [读取顶点和索引](../src/physics/raidSource.js)。每种 Boss 只建立一次 Rapier 三角网格，查询时将攻击扫掠到当前关节局部空间。画质、镜面和阴影使用的简化网格不会改变命中。多部位同时接触时按固定部位顺序判定。[网页构建校验](../build/raidModels.mjs) 会逐个检查关节和碰撞数据。单独打包服务端时也须提供 `dist/site.json` 和清单中的 Boss 资源。
+4. **命中反馈**只消费模拟事件。[武器光束和讨伐战预警](../src/beamFx.js)、[爆炸粒子](../src/fx/particleField.js) 共用[实例四边形](../src/render/quadStream.js)。火花、闪光、火焰共用 1,280 个槽，烟雾另有 500 个槽。生成和回收时更新实例数据，位移、阻力、反弹、扩张和消散由[着色器](../src/fx/particleShaders.js)按特效时钟计算。实体残骸保留限量的 Rapier 刚体。只改光效时无须修改模拟或联机协议。
 
 ## 画面与性能
 

@@ -20,7 +20,19 @@ function surface(geometry,material){
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',position);g.setAttribute('normal',normal);
- if(geometry.attributes.uv)g.setAttribute('uv',geometry.attributes.uv);
+ const {uv,uv1,uv2}=geometry.attributes;
+ if(uv1&&uv2){
+    // Three UV maps store decals and per-edge bevel distances for
+    // plated links. Negative U selects unmarked armour or a squad stripe.
+    const inset=new Float32Array(n*4),service=new Float32Array(n*2);
+    for(let i=0;i<n;i++){
+       service[i*2]=uv.getX(i);service[i*2+1]=1-uv.getY(i);
+       inset[i*4]=uv1.getX(i);inset[i*4+1]=1-uv1.getY(i);
+       inset[i*4+2]=uv2.getX(i);inset[i*4+3]=1-uv2.getY(i)
+    }
+    g.setAttribute('inset',new T.BufferAttribute(inset,4));
+    g.setAttribute('serviceUV',new T.BufferAttribute(service,2))
+ }else if(uv)g.setAttribute('uv',uv);
  g.setAttribute('color',new T.BufferAttribute(colors,3));
  g.setAttribute('finish',new T.BufferAttribute(finish,4));
  g.setIndex(geometry.index);
@@ -35,7 +47,9 @@ export async function readRigid(bytes){
     const ob=lookup.get(name);
     if(!ob)throw Error('Missing GLB node '+name);
     if(mesh!=null&&!geometries.has(mesh)){
-       const draw=ob.isMesh?[ob]:ob.children.filter(o=>o.isMesh);
+       // A multi-material group can also parent single-material joint meshes.
+       // Only primitives owned by this GLB mesh belong in its rigid draw.
+       const draw=ob.isMesh?[ob]:ob.children.filter(o=>o.isMesh&&gltf.parser.associations.get(o)?.meshes===mesh);
        const geo=mergeGeometries(draw.map(m=>surface(m.geometry,m.material)));
        if(!geo?.index)throw Error('Invalid rigid link '+name);
        geo.userData.shared=true;geo.name=name;

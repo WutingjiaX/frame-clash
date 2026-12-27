@@ -1,47 +1,10 @@
-import {SIEGE,RAPTOR} from './content/roster.js';
-import {T,PI,TAU,sides,rng} from './common.js';
+import {T,PI,sides,rng} from './common.js';
 import {solarMaterial} from './render/solar.js';
 import {Parts,paint,steel,al,gun,ink} from './geometry.js';
 
 const enamel=paint(0xd7cdaf,.5,.34),ochre=paint(0xcd8838,.61,.32),carbon=paint(0x27333b,.76,.26),
- brass=paint(0xcaa26b,.37,.75),copper=paint(0xab6b45,.55,.61),tile=paint(0x304a5a,.26,.66),
+ brass=paint(0xcaa26b,.37,.75),tile=paint(0x304a5a,.26,.66),
  lamp=paint(0xffda9b,.36,.2,.63);
-
-export function dorsalPack(parts,id){
- const radius=id===SIEGE?.88:id===RAPTOR?.62:.78,center=1.70;
- parts.box(0,center,-1.47,1.65,1.66,.68,carbon,.19);
- parts.cyl(0,center,-1.95,radius*1.18,.55,ochre,'z',20);
- parts.cyl(0,center,-2.25,radius,.14,brass,'z',24);
- parts.cyl(0,center,-2.34,radius*.87,.08,ink,'z',20);
- for(let blade=0;blade<12;blade++)parts.at(0,center,-2.41,[0,0,blade*TAU/12],()=>{
-   parts.plate([[.04,.18],[.23,.22],[.23,radius*.74],[.04,radius*.84],[-.06,radius*.61]],0,.06,blade%2?steel:al,'z',.14)
- });
- parts.cyl(0,center,-2.5,radius*.32,.18,gun,'z',10);parts.cyl(0,center,-2.61,radius*.18,.08,brass,'z',6);
- for(const side of sides){
-   parts.rod([side*.66,.06,-.98],[side*1.24,1.05,-1.75],.17,carbon,8);
-   parts.rod([side*1.24,1.05,-1.75],[side*.77,2.16,-1.65],.12,copper,8);
-   parts.box(side*.77,.34,-1.88,.27,.47,.15,enamel,.034)
- }
-}
-
-export function mantle(parts,side,id,team,tint){
- const finish=team?paint(0x9c4b40,.56,.46):side<0?ochre:enamel;
- const height=side<0?(id===SIEGE?1.73:1.52):1.07,tip=id===RAPTOR?2.03:1.76;
- const outline=[[-.23,.44],[.26,height],[tip-.30,height+.19],[tip+.13,height-.10],[tip-.14,.16],[.53,-.45]];
- parts.at(.01,.14,-.89,[.15,side<0?-.08:.15,-.15],()=>{
-   parts.plate(outline,0,.85,carbon,'z',.14);
-   parts.plate(outline,-.42,.16,finish,'z',.12);
-   parts.plate([[.29,height-.16],[tip-.37,height+.04],[tip-.01,height-.14],[tip-.19,height-.36],[.32,height-.45]],-.512,.037,enamel,'z');
-   parts.plate([[.47,.37],[tip-.14,.78],[tip-.31,.36],[.64,.03]],-.534,.043,carbon,'z');
-   for(let slat=0;slat<4;slat++)parts.box(.70+.19*slat,.31+.063*slat,-.573,.073,.30,.062,al,0,[0,0,-.36]);
-   parts.box(.80,height-.58,-.535,.54,.115,.055,paint(tint,.4,.26,.22),.02);
-   for(const [x,y] of [[.24,.52],[tip-.32,height-.10],[.66,-.14]])parts.cyl(x,y,-.538,.074,.06,brass,'z',6);
-   if(side<0){
-     parts.rod([1.12,height,-.1],[1.4,height+.84,-.23],.077,carbon,6,.045);
-     parts.box(1.40,height+.82,-.22,.24,.19,.20,lamp,.04)
-   }
- });
-}
 
 function transferAtlas(){
  const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=512;

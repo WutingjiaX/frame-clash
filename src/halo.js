@@ -4,15 +4,15 @@ import {launcherAge} from './shoulderLauncher.js';
 import {T,V,PI,UP,group,sides,smoothstep,lerp} from './common.js';
 import {sprite} from './geometry.js';
 import {dock,dockAngle,faces,triangle,screenReady,rake} from './axiom.js';
-import {backpack,funnel} from './hinu.js';
+import {prop} from './foundry.js';
 const down=V(0,-1,0);
-export function arrayRig(rig,built){
+export function arrayRig(rig){
  const col=rig.color;
  rig.pack=group(rig.root,0,6,0);
- if(!rig.authored)built('binders11',rig.pack,rig.mat,b=>b.at(0,-6,0,null,()=>backpack(b)));
+ if(!rig.authored)prop(rig.pack,'nu_reserve','backpack',0,0,0,rig.mat);
  rig.satellites=Array.from({length:6},(_,i)=>{
    const g=group(rig.root);
-   if(!rig.authored)built('fin11',g,rig.mat,b=>b.at(0,0,0,null,()=>funnel(b),V(.944,.865,.958)));
+   if(!rig.authored)prop(g,'nu_reserve','fin',0,0,0,rig.mat);
    const glow=sprite(g,0,-2.223,0,col,1.12,.72);
    const home=new T.Quaternion().setFromEuler(new T.Euler(rake(i),0,dockAngle(i)));
    return {g,glow,home}

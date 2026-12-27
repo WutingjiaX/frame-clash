@@ -1,7 +1,34 @@
 import {T,V,clamp} from './common.js';
 import {drawingScale,discPose,discPivot,shoulderBend,elbowBend} from './raidData.js';
-import {psycho} from './raidModels/psycho.js';
-import {destroyGundam} from './raidModels/destroyGundam.js';
+import {raidKit} from './raidKits.js';
+
+// Rigid links are named in Blender. Only the shared pose graph lives in
+// simulation. Each consumer binds plates to those joints independently.
+function chassis(body,sim) {
+ const nodes=raidKit(sim.cfg.boss), joints=new Map([['',body]]), plates=[];
+ body.userData.at=[0,sim.spec.floor,0];
+ function bind(name){
+   if(joints.has(name))return joints.get(name);
+   const link=nodes.get(name);
+   if(!link || link.surface)throw Error('Missing raid joint '+name);
+   const parent=bind(link.parent), [a,b,c]=parent.userData.at, [x,y,z]=link.offset;
+   const child=new T.Group();
+   child.name=name;child.position.set(x,y,z);
+   child.userData.at=[a+x,b-y,c+z];
+   parent.add(child);joints.set(name,child);
+   return child
+ }
+ for(const {name,parent,surface,offset} of nodes.values()){
+   if(!surface)continue;
+   if(offset.some(Boolean))throw Error('Apply plate transforms before exporting '+name);
+   plates.push({name,node:bind(parent),surface})
+ }
+ const parts=['chassis','armR','armL','pack','belt'].map(bind);
+ const sides=['R','L'];
+ const legs=sides.map(s=>({hip:bind('hip'+s),knee:bind('knee'+s),ankle:bind('ankle'+s)}));
+ return {body:parts[0],parts,legs,elbows:sides.map(s=>bind('elbow'+s)),mask:bind('head'),
+    hoist:joints.get('hoist'),guns:joints.get('guns'),plates}
+}
 
 // Solve in the hip parent's frame. Preserve the
 // reference knee's sideways cant, bringing the knee forward on the lift.
@@ -41,7 +68,7 @@ function legSolver({hip,knee,ankle}){
 
 // Rendering and collision use the same articulated frame, including foot IK.
 export function raidRig(body,sim){
- const rig=(sim.cfg.boss?destroyGundam:psycho)(body);
+ const rig=chassis(body,sim);
  const solveLeg=rig.legs.map(legSolver);
  rig.pose=sim=>{
     const {t,origin,heading,parts,stagger}=sim;

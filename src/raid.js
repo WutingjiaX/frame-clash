@@ -8,6 +8,7 @@ import {feedback} from './office.js';
 import {attackPower} from './career.js';
 import {pilotCommand,wantsCut} from './cpu.js';
 import {RaidHull} from './raidHull.js';
+import {sphereHit} from './physics/queries.js';
 import {initWalk,moveRaid} from './raidMotion.js';
 import {formation} from './formation.js';
 import {RAID,raidMap,raidSpec,discPivot,discPose,chargeTime,drawingScale,armPitch,deployment,shoulderBend,elbowBend} from './raidData.js';
@@ -18,11 +19,10 @@ const X=V(1,0,0);
 const ringAngles=Array.from({length:20},(_,i)=>(i%10-4.5)*.214);
 const fractions=[1,.12,.12,.155,.105];
 const alive=a=>a&&!a.dead&&a.hp>0;
-const lineTime=(p,a,d)=>clamp(p.clone().sub(a).dot(d)/(d.lengthSq()||1),0,1);
+// Warning AI and damage resolution use the same generous spherical target.
 export function exposedTo(q,p){
- if(q.kind==='rocket'||q.kind==='pulse')return p.distanceTo(q.to)<q.width;
- const d=q.to.clone().sub(q.from);
- return p.distanceTo(q.from.clone().addScaledVector(d,lineTime(p,q.from,d)))<q.width+2.4
+ if(q.kind==='rocket'||q.kind==='pulse')return p.distanceToSquared(q.to)<q.width*q.width;
+ return sphereHit(q.from,q.to,p,q.width+2.4)<=1
 }
 export class Raid extends Battle {
  constructor(config={},seed){

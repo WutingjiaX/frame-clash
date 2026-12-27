@@ -1,3 +1,4 @@
+import { HINU } from '../content/roster.js';
 import { units } from '../common.js';
 import { $ } from '../screens.js';
 import { draftStatus } from '../workshop.js';
@@ -53,7 +54,10 @@ export function assignGroup(app, index, slot) {
   b[index].slot = slot;
   app.ui.multi();
 }
-export async function importer(app) {
+export async function importer(app, slot) {
+  // User-provided avatars keep the light rifle, binders and fins, while
+  // stock aircraft use the articulated links of the primary model.
+  if (slot === HINU) await prepareFoundry(['nu_reserve']);
   if (!app.tools) {
     const [tools] = await Promise.all([import('../local.js'), prepareFoundry(['pilot_ranger'])]);
     tools.configureTextures(app.renderer);
@@ -75,7 +79,7 @@ export async function equipGroup(app) {
       app.ui.toast('正在读取 ' + (prepared.length + 1) + ' / ' + group.length + '  ·  ' + current, 60000);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       if (id !== app.importVersion) return;
-      const { parseFiles, Avatar, defaults } = await app.importer();
+      const { parseFiles, Avatar, defaults } = await app.importer(slot);
       const src = await parseFiles([file]);
       const item = { src, slot, files: [file], opts: { ...defaults(), label: src.name } };
       prepared.push(item);
@@ -235,7 +239,7 @@ export async function restoreModels(app) {
     }
     if (!record?.files || app.models[i]) continue;
     try {
-      const { parseFiles, Avatar } = await app.importer();
+      const { parseFiles, Avatar } = await app.importer(i);
       const src = await parseFiles(record.files);
       if (app.models[i] || (app.ui.modal === 'model' && app.cfg.slot === i)) {
         src.dispose();

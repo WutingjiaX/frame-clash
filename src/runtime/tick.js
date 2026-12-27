@@ -122,7 +122,6 @@ export function updateSim(app, dt) {
     else app.chase.update(sim, app.land, dt);
     app.campaignArt?.update(app, particleDT);
     const deck = app.cockpit.active ? app.cockpit : null;
-    app.raidArt?.update(sim);
     try {
       app.fx.update(sim, app.camera, particleDT, undefined, renderDT, deck);
     } finally {

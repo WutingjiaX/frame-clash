@@ -1,5 +1,4 @@
-import {prepareShape} from './resources/fit.js';
-import {mountCollar} from './nuCollar.js';
+import {prop} from './foundry.js';
 import {T,group} from './common.js';
 import {loadFieldRig} from './resources/decode.js';
 import {nuSurface} from './nuSurface.js';
@@ -10,7 +9,7 @@ export const readyNu=()=>!!library;
 
 export async function prepareNu(bytes){
  if(library)return;
- const {nodes,animations}=prepareShape('hi-nu',await loadFieldRig('hi-nu',bytes));
+ const {nodes,animations}=await loadFieldRig('hi-nu',bytes);
  const clips=compileClips(animations,nodes);
  for(const name of ['head','pelvis','chest','barrel','binderL','binderR','tankR','tankL','shield','rifle','leafB5']){
    if(!nodes.get(name)?.geometry)throw Error('Incomplete Hi-ν link '+name)
@@ -47,7 +46,9 @@ export function mountNu(rig){
     parent.add(mesh)
  }
  const motion=new Motion(anchors,nodes,clips,material);
- motion.collar=mountCollar(rig.body,material);
+ const collar=motion.collar=prop(rig.body,'arsenal','NeckBearing',0,0,0,material);
+ collar.sleeve=prop(collar,'arsenal','NeckSleeve',0,0,0,material);
+ collar.name='Neck bearing';collar.sleeve.name='Neck sleeve';
  motion.seatHelmet();
  if(repeated.size){
     motion.finDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});

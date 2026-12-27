@@ -8,6 +8,8 @@ import {formOf,impactAt,steerIce} from '../src/dragon.js';
 import {showcase} from '../src/showcase.js';
 import {Rooms} from '../server/matches.mjs';
 import {applyFrame} from '../src/online.js';
+import {installSource} from './rig-sources.mjs';
+await installSource('dragon');
 
 function duel(d=15,enemy=0){
    const s=new Battle({mode:0,online:true,slot:WATARU,enemy,map:2},93);
