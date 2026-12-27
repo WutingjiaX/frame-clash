@@ -56,6 +56,11 @@ export class FX {
     this.rockets = pool(rocket.warhead(), metal('tinted'), 8, 0);
     this.grenades = pool(asset('arsenal', 'Grenade'), metal('tinted'), 52, 0);
     this.missiles = pool(asset('arsenal', 'Missile'), metal('tinted'), 72, 0);
+    // One instanced draw per layer even when several pilots fire together.
+    this.ice = pool(new T.OctahedronGeometry(1), new T.MeshPhongMaterial({
+      flatShading: true, emissive: 0x185a9b, specular: 0xf1faff, shininess: 28
+    }), 512, 1);
+    this.iceWake = pool(new T.ConeGeometry(1, 1, 6), plain(white, .48, true), 512, 3);
     this.fireballs = pool(new T.PlaneGeometry(), rocket.fireball(), 8, 6);
     this.cores = pool(asset('salvage', 'Beam'), plain(white, 1), 356, 3);
     if (land.orbit) {

@@ -4,7 +4,7 @@ import {Battle,centerOf} from '../src/battle.js';
 import {T,WATARU,units,V} from '../src/common.js';
 import {DragonRig} from '../src/dragonRig.js';
 import {earn} from '../src/awakening.js';
-import {formOf,impactAt} from '../src/dragon.js';
+import {formOf,impactAt,steerIce} from '../src/dragon.js';
 import {showcase} from '../src/showcase.js';
 import {Rooms} from '../server/matches.mjs';
 import {applyFrame} from '../src/online.js';
@@ -27,7 +27,7 @@ const skills=[
 for(const [slot,[key,form,range]] of skills.entries()){
    for(const asc of [false,true])test('Wataru '+key+(asc?' in permanent form':' returns from '+form),()=>{
       const {a,b,tick,events}=duel(asc&&key==='sub'?16:asc&&key==='vulcan'?12:range);
-      a.hp-=500;a.gauge=a.resolve=100;
+      a.hp-=900;a.gauge=a.resolve=100;
       tick(1,{awaken:asc});tick(1,{[key]:true,meleeTap:key==='melee'});
       assert.equal(formOf(a),asc?'super':form);
       tick(41);
@@ -37,7 +37,7 @@ for(const [slot,[key,form,range]] of skills.entries()){
       assert.equal(a.act,null);
       assert.equal(formOf(a),asc?'super':'base');
       if(key==='rail'){
-         assert.equal(a.hp,a.max-500+(asc?0:198));assert.ok(a.rail>0)
+         assert.equal(a.hp,a.max-900+(asc?0:Math.round(a.max*.15)));assert.ok(a.rail>0)
       }else{
          const name=asc?a.st.ascended[slot]:slot===6?'冰牙雷龙拳':a.st.moves[slot];
          assert.ok(a.weaponDamage[name]>0,JSON.stringify(a.weaponDamage));
@@ -76,8 +76,8 @@ test('Toryu waits out a protected victim and settles only once',()=>{
    assert.ok(b.down);tick(29);assert.equal(h.tick,0);assert.ok(h.t<=impactAt);
    tick(430);assert.equal(events.filter(e=>e.type==='damage'&&e.kind==='ult').length,1)
 });
-test('all fourteen demonstration sequences execute with the corresponding form',()=>{
-   const takes=showcase(WATARU);assert.equal(takes.length,14);
+test('all fifteen demonstration sequences execute with the corresponding form',()=>{
+   const takes=showcase(WATARU);assert.equal(takes.length,15);
    for(const take of takes){
       const {a,tick}=duel(take.range);
       a.gauge=a.resolve=100;
@@ -113,15 +113,16 @@ test('both room perspectives retain the permanent form, target and slash lock',(
 
 test('four spectator CPUs can transform, awaken and use the finisher without player input',()=>{
    const s=new Battle({watch:'ffa',slot:WATARU,enemy:WATARU,other:WATARU,ally:WATARU,map:2,mode:0,diff:2},81);
-   const seen=new Set();
+   const seen=new Set();let barrageSeen=false;
    for(let j=0;j<18000&&!s.result;j++){
       s.step(1/120,{});
+      if(s.shots.some(o=>o.type==='iceShard'))barrageSeen=true;
       for(const e of s.drain())if(e.type==='awaken'){
          assert.ok(!seen.has(e.a.key));seen.add(e.a.key)
       }
    }
    assert.equal(s.actors.length,4);
-   assert.ok(s.result&&seen.size);
+   assert.ok(s.result&&seen.size);assert.ok(barrageSeen);
    assert.ok(s.actors.some(a=>a.weaponDamage['必胜登龙剑']>0));
    for(const a of s.actors){
       assert.equal(a.id,WATARU);
@@ -245,4 +246,105 @@ test('sword switches from back to hand once, clears the crest, then descends thr
       for(let j=0;j<298;j++)assert.ok(height(j/120)>.15,'grounded sword at '+j);
    }
    rig.destroy()
+});
+
+const iceInput={assist:true,fire:true,fireTap:true};
+test('White Tiger launches three interleaved fans, with an independent cooldown and no J leakage',()=>{
+   const {s,a,tick,events}=duel(100);
+   const mag=a.mag;
+   tick(1,iceInput);tick(66);
+   assert.equal(formOf(a),'tiger');
+   assert.deepEqual(events.filter(e=>e.iceWave!=null).map(e=>e.iceWave),[0,1,2]);
+   const shards=s.shots.filter(o=>o.type==='iceShard');
+   assert.equal(new Set(shards.map(o=>o.key)).size,57);
+   const rows=Map.groupBy(shards,o=>o.age);
+   assert.equal(rows.size,3);
+   for(const row of rows.values()){
+      assert.equal(row.length,19);
+      assert.ok(row.some(o=>o.v.x<-40)&&row.some(o=>o.v.x>40))
+   }
+   tick(135);tick(4,iceInput);tick(24);
+   assert.ok(a.gatling>0);
+   assert.equal(a.mag,mag);
+   assert.equal(formOf(a),'base');
+   assert.equal(events.filter(e=>e.iceCharge).length,1)
+});
+test('ice pellets only drift a few degrees, with no second lock after a dash',()=>{
+   const {b}=duel(100);
+   const shard={b,p:V(0,4.2,0),v:V(16,0,113),age:0,track:true};
+   const start=shard.v.clone();
+   for(let j=0;j<120;j++){shard.age+=1/120;steerIce(shard,1/120)}
+   const turn=start.angleTo(shard.v);
+   assert.ok(turn>0&&turn<.073);
+   assert.ok(Math.abs(start.length()-shard.v.length())<1e-6);
+   b.dash=.1;shard.age=.12;shard.v.copy(start);steerIce(shard,1/120);
+   b.dash=0;steerIce(shard,1/120);
+   assert.equal(shard.track,false);
+   assert.ok(shard.v.equals(start))
+});
+test('a sidestep escapes the ice fan and close hits count as White Tiger damage',()=>{
+   function shoot(d,dash){
+      const {a,tick}=duel(d);
+      tick(1,iceInput);tick(41);
+      tick(1,{},dash?{x:1,dash:true}:{});tick(182,{},dash?{x:1}:{});
+      return a.weaponDamage['白虎冰牙弹']||0
+   }
+   const near=shoot(6),mid=shoot(33);
+   assert.ok(near>mid&&mid>0);
+   assert.equal(shoot(33,true),0)
+});
+test('Moonlight pays the ward and full boost on pulse three only, then wears off',()=>{
+   const {a,b,s,tick}=duel(50);
+   a.hp-=900;a.energy=0;
+   tick(1,{rail:true});tick(100);
+   assert.ok(!a.moonWard);
+   assert.equal(a.hp,a.max-900+Math.round(a.max*.1));
+   tick(13);
+   assert.ok(a.moonWard>5.9);
+   assert.equal(a.energy,a.st.boost);
+   const hit=()=>{
+      const hp=a.hp;
+      s.damage(b,a,400,'bolt',centerOf(a),false,V(0,0,-1));
+      return hp-a.hp
+   };
+   const reduced=hit();
+   tick(740);assert.equal(a.moonWard,0);
+   const normal=hit();
+   assert.ok(normal>0&&Math.abs(normal*.75-reduced)<=1,[normal,reduced].join('/'))
+});
+
+test('both room clients see the same fan origin, 57 ice shards and their original lock',()=>{
+   const rooms=new Rooms(),{code}=rooms.change('alpha','create',{unit:WATARU,map:0,capacity:2}).room;
+   rooms.change('beta','join',{unit:1,code});
+   for(const name of ['alpha','beta'])rooms.change(name,'ready',{code,ready:true});
+   rooms.change('alpha','start',{code});
+   const {sim}=rooms.rooms.get(code);
+   sim.cd=0;sim.cover=[];
+   const [a,b]=sim.actors;
+   a.p.set(0,0,-47);a.yaw=0;b.p.set(0,0,47);
+   rooms.sync('alpha',{code,input:iceInput});
+   for(let n=0;n<67;n++)rooms.step();
+   for(const [idx,name] of ['alpha','beta'].entries()){
+      const view=new Battle(sim.cfg);
+      applyFrame(view,JSON.parse(JSON.stringify(rooms.sync(name,{code,after:0}))),idx+1,true);
+      const [pilot,target]=view.actors;
+      assert.equal(pilot.act.dragon,7);
+      assert.ok(pilot.act.fan.isVector3);
+      assert.equal(view.shots.length,57);
+      assert.ok(view.shots.every(o=>o.type==='iceShard'&&o.a===pilot&&o.b===target))
+   }
+});
+
+test('White Tiger stows the sword and opens both hands, then restores the sword and helmet for thunder',()=>{
+   const rig=new DragonRig(new T.Group(),WATARU,0);
+   const pose=(dragon,t)=>rig.pose({act:{kind:'dragon',dragon,len:.94,t}},0,1,true);
+   pose(3,.25);
+   const hands=rig.arms.map(arm=>arm.wrist.children[0].geometry);
+   pose(7,.25);
+   assert.ok(rig.arms.every((arm,j)=>arm.wrist.children[0].geometry!==hands[j]&&!arm.blade?.visible));
+   pose(3,.25);
+   assert.ok(rig.arms.every((arm,j)=>arm.wrist.children[0].geometry===hands[j]));
+   assert.ok(rig.arms[0].blade.visible&&!rig.crest.visible);
+   pose(6,.022);assert.ok(rig.crest.visible&&rig.crest.position.y>10);
+   pose(6,.29);assert.ok(Math.abs(rig.crest.position.y)<.001)
 });

@@ -278,6 +278,7 @@ export class Controls{
      else if(on('missile')){result.block=true;result.ex=hit('missile')}
      else if(on('gatling')){result.assist=result.fire=true;result.fireTap=false}
    }else if(this.app.sim?.player?.st?.dragon){
+      if(!this.app.sim.player.awake&&on('gatling'))result.fire=result.assist=true;
       result.rail=hit('rail')
    }else if(this.app.sim?.player?.st?.sword){
       if(on('gatling'))result.fire=result.assist=true;

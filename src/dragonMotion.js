@@ -1,5 +1,5 @@
 import {V,PI,TAU,sat,clamp,smoothstep as ease} from './common.js';
-import {impactAt,flurry,volley,healing} from './dragon.js';
+import {impactAt,flurry,volley,healing,barrage} from './dragon.js';
 
 // Time is in simulation seconds. Keys place the right palm and the point
 // direction in chest space. The second hand follows the shaft during binds.
@@ -85,6 +85,18 @@ export function dragonMotion(a,grip,off,axis){
          grip.lerp(V(-4.38,.71+.86*beat,.77),lift);off.copy(grip);off.x*=-1;
          pitch=-.17*lift;rise=.39*lift+.11*beat;fan=.31*lift
       }
+   }else if(i===7){
+      // Scoop the charge, compress it between the palms, then punch both
+      // hands forward. Each row pushes the wrists apart and rocks the torso.
+      const gather=windowAt(t,0,.16,.65,.94);
+      const push=windowAt(t,.235,barrage.start,.61,.85);
+      const beat=(t-barrage.start)/barrage.period;
+      const kick=beat<0||beat>=barrage.count?0:Math.sin(PI*(beat%1))**2;
+      const radius=1.34+.5*Math.sin(PI*ease(t,0,.26))+.68*kick;
+      grip.lerp(V(-radius,-.31+.62*gather+.23*kick,2.18+1.12*push-.48*kick),gather);
+      off.copy(grip);off.x*=-1;
+      pitch=.24*gather-.38*push-.135*kick;rise=-.31*gather+.44*push;
+      fan=.21*gather+.35*kick;step=.83*push
    }else if(i===2&&!asc){
       const spread=windowAt(t,0,.16,.65,.84);
       // Wind in, then let each of the five chest pulses kick the shoulders.

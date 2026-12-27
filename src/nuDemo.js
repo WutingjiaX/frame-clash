@@ -54,7 +54,7 @@ export class WeaponDemo{
    app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
    const sim=app.sim=new Battle({mode:TRAINING,slot:this.slot,enemy:this.slot===SIEGE||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
    sim.cd=0;
-   if(sim.player.st.dragon&&take.key==='L'&&!take.variant)sim.player.hp-=300;
+   if(sim.player.st.dragon&&take.key==='L'&&!take.variant)sim.player.hp-=750;
    if(this.slot===HINU&&i===0)sim.player.p.x=sim.player.target.p.x=15;
    sim.player.target.p.z=sim.player.p.z+take.range;
    this.opponent=sim.player.target;
@@ -201,6 +201,15 @@ export class WeaponDemo{
           const sweep=smoothstep(at,-.1,.75);
           d=take.variant?38:31;h=5.44;mix=0;tilt=.09;
           az=-.57-.55*sweep;
+          if(lens==='hail'){
+             const spread=smoothstep(at,.17,.86);
+             az=-.53-1.94*spread;tilt=.045+.48*spread;
+             d=26+29*spread;mix=.41*spread;h=5.1
+          }
+          if(take.key==='M/G'&&!take.variant){
+             const fall=1-smoothstep(at,.01,.31);
+             d+=19*fall;h+=6*fall
+          }
           if(take.key==='L'){az=.51+.45*sweep;h=6.26}
           if(take.key==='M/G'||take.key==='J'||take.key==='U'){
              mix=.21*sweep;d+=7*sweep;az=-.84-.78*sweep

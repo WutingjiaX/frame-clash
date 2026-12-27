@@ -88,7 +88,7 @@ export function moveTip(ui, text, kind, pad) {
       {
         barrier: '召回浮游炮结盾，按 ' + g('sub') + ' 提前解除。',
         vulcan: '按住连射，消耗推进能量。',
-        gatling: text.includes('贴身抢攻') ? text : '按住持续射击。',
+        gatling: text.includes('右臂机枪') ? '按住持续射击。' : text,
         shieldBeam: '举盾发射，盾牌损坏后停用。',
         missile: '举盾齐射四枚导弹，独立装填。'
       }[kind] || text

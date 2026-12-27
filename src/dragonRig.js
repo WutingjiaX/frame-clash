@@ -56,6 +56,7 @@ export class DragonRig{
     this.hip=piece(this.root,'hip','pelvis',0,this.baseH,0);
     this.body=piece(this.hip,'body','chest',0,1.47,0);
     this.head=piece(this.body,'head','head',0,1.93,.17);
+    this.crest=piece(this.head,'thunderCrest','thunderCrest',0,0,0);
     this.eye=group(this.head,0,-.17,1.46);
     this.reactor=group(this.body,0,.024,2.07);
     this.shield=piece(this.body,'disc','moonShield',0,1.3,-1.77);
@@ -119,6 +120,12 @@ export class DragonRig{
     this.head.position.z=asc?1.117:.781;
     this.head.rotation.set(-.042+.037*sway-.32*m.pitch,.024*sway-clamp(this.body.rotation.y,-1,1)*.38,hit*.13);
     if(i===6&&asc)this.head.rotation.y=0;
+    this.crest.visible=f==='thunder';
+    if(this.crest.visible){
+       const drop=1-ease(time,.015,.195);
+       this.crest.position.y=13*drop+.24*Math.sin(PI*ease(time,.195,.252));
+       this.crest.rotation.y=-.71*drop
+    }
     this.halo.visible=this.shield.visible=f==='moon';
     if(this.shield.visible){
        // Leave the gold carrier on the back. Clear the crest before
@@ -128,6 +135,15 @@ export class DragonRig{
        this.shield.position.set(0,1.22+6.32*fly,-1.95-1.44*Math.sin(fly*PI)+2.92*tilt);
        this.shield.rotation.set(tilt*(PI/2+.17),0,2*PI*fly)
     }
+    // Ice bullets form in the gap between two open palms. The sword and
+    // bullet stance share the tiger shell, so the hands follow the action.
+    if(f==='tiger'){
+       for(const {wrist,s} of this.arms){
+          const palm=wrist.children[0];
+          palm.geometry=armor(f,i===7?'openPalm':'hand');
+          palm.rotation.y=i===7?-s*(1.11-.64*ease(time,.21,.32)):0
+       }
+    }else for(const {wrist} of this.arms)wrist.children[0].rotation.y=0;
     this.arms[0].wrist.children[0].visible=f!=='king';
     this.blades[0].tip.position.set(f==='king'?-1.55:0,f==='king'?9.12:8.61,0);
     this.tail[0].visible=asc||f==='tiger'||f==='thunder';

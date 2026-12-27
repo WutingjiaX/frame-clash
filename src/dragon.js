@@ -12,11 +12,13 @@ export const colors={base:0xff4436,lion:0xff2032,king:0xff8b25,phoenix:0xff4c13,
 export const dragonMoves=a=>a.awake?a.st.ascended:a.st.moves;
 export function formOf(a){
    if(a.awake)return 'super';
+   if(a.act?.dragon===7)return 'tiger';
    if(a.act?.kind==='slash')return 'king';
    return forms[a.act?.dragon]??(a.fired>0?'lion':'base')
 }
 export function dragonWeapon(a,kind){
    // Phoenix rounds can still be airborne after an awakening.
+   if(kind==='iceShard'||kind==='gatling')return '白虎冰牙弹';
    if(kind==='fireOrb')return a.st.moves[2];
    const index={bolt:0,slash:1,royalCut:2,ice:3,royalLift:3,ult:4,thunder:6,royalSpin:6,vulcan:6}[kind];
    return index===6&&!a.awake?'冰牙雷龙拳':dragonMoves(a)[index]
@@ -27,7 +29,8 @@ const chest=(a,y=4.2)=>a.p.clone().add(V(0,y,0));
 export const volley={start:.17,period:.116,count:5};
 export const flurry={start:.18,period:.167,count:4};
 export const healing={start:.35,period:.29,count:3};
-const times=[0,0,.84,.72,2.48,1.23,.8];
+export const barrage={start:.32,period:.112,count:3,half:9,speed:114};
+const times=[0,0,.84,.72,2.48,1.23,.8,.94];
 const superTimes=[0,0,.89,.65,2.48,.92,.7];
 export function invoke(sim,a,b,i){
    const len=(a.awake?superTimes:times)[i];
@@ -36,6 +39,10 @@ export function invoke(sim,a,b,i){
    a.aim=len;
    if(i===4){
       a.inv=Math.max(a.inv,1.81);a.brace=len;a.v.setScalar(0);a.kick.setScalar(0)
+   }else if(i===7){
+      a.gatling=a.st.iceCD;
+      a.fireBuf=0;
+      sim.emit('ex',{a,pos:chest(a),iceCharge:true,name:dragonWeapon(a,'iceShard')})
    }else if(i===5||i===6){
       if(i===5)a.rail=a.awake?6:a.st.railCD;
       else a.headGun=a.st.thunderCD;
@@ -100,15 +107,56 @@ function descend(sim,a,h){
    sim.emit('swing',{a,step:2,pos,finish:true,over:true});
    a.recoilTime=.25
 }
+// Anchor the fan on first release. Later rows fill its gaps rather than
+// snapping to a different victim if the pilot changes locks mid-burst.
+function iceVolley(sim,a,h){
+   const {half,speed}=barrage, wave=h.tick++;
+   const origin=chest(a,4.4);
+   if(!wave)h.fan=live(h.target)?sim.aimAt(a,h.target,origin,speed,.38):h.lock.clone().sub(origin).normalize();
+   sim.emit('ex',{a,pos:origin.clone(),iceWave:wave});
+   const forward=h.fan;
+   const side=V(forward.z,0,-forward.x);
+   if(side.lengthSq()<1e-6)side.set(Math.cos(a.yaw),0,-Math.sin(a.yaw));
+   side.normalize();
+   const up=V().crossVectors(forward,side);
+   for(let j=-half;j<=half;j++){
+      const lane=(j+[0,.47,-.47][wave])/half;
+      const yaw=lane*(.49-.04*wave);
+      const pitch=(.045+.119*Math.abs(lane))*Math.sin(j*2.4+wave*2.1);
+      const v=forward.clone().addScaledVector(side,Math.tan(yaw)).addScaledVector(up,pitch).setLength(speed);
+      sim.shots.push({key:++sim.lastID,a,b:h.target,p:origin.clone(),v,type:'iceShard',
+         radius:.36,dmg:Math.abs(j)<=1?28:12,age:0,life:1.16,track:true})
+   }
+}
+
+// Only nudge shards already near the target. At most ~4 degrees of turn
+// over their whole flight. Keep velocity constant and never turn back.
+export function steerIce(s,dt){
+   const b=s.b;
+   if(!s.track||s.age<.085||s.age>.48||!live(b))return;
+   const offset=chest(b).sub(s.p);
+   if(b.dash||offset.dot(s.v)<=0){s.track=false;return}
+   const speed=s.v.length(),dir=offset.normalize();
+   if(dir.dot(s.v)<speed*.968)return;
+   const angle=Math.acos(clamp(dir.dot(s.v)/speed,-1,1));
+   const fraction=Math.min(.18*dt/Math.max(.00001,angle),1);
+   s.v.lerp(dir.multiplyScalar(speed),fraction).setLength(speed)
+}
 export function dragonAction(sim,a,h){
    const b=h.target,i=h.dragon,t=h.t,n=h.tick;
    if(i===4)descend(sim,a,h);
-   else if(i===5){
+   else if(i===7){
+      if(n<barrage.count&&t>=barrage.start+n*barrage.period)iceVolley(sim,a,h)
+   }else if(i===5){
       if(a.awake){
          if(t<.78)a.inv=Math.max(a.inv,.04)
       }else if(n<healing.count&&t>=healing.start+healing.period*n){
          h.tick++;
-         a.hp=Math.min(a.max,a.hp+66);a.energy=Math.min(a.st.boost,a.energy+14)
+         const total=k=>Math.round(a.max*.15*k/healing.count);
+         a.hp=Math.min(a.max,a.hp+total(n+1)-total(n));
+         if(h.tick===healing.count){
+            a.energy=a.st.boost;a.hot=0;a.moonWard=6
+         }
       }
    }else if(i===2&&!a.awake){
       if(live(b)&&n<volley.count&&t>=volley.start+n*volley.period){

@@ -161,6 +161,28 @@ export function shots(fx, sim, t, dt, poseDT) {
       fx.glow(s.p, 0.84, 0xffc035);
       continue;
     }
+    if (s.type === 'iceShard') {
+      const tip = s.p.clone();
+      const rig = fx.rigs.get(s.a.key)?.rig;
+      // Spawn the visual at the hand socket, but collide all the way from
+      // the chest so a thin wall directly in front still stops every shard.
+      if (s.age < .057 && rig && s.a.act?.dragon === 7) {
+        const palm = rig.arms[0].wrist.getWorldPosition(V()).lerp(rig.arms[1].wrist.getWorldPosition(V()), .5);
+        tip.lerp(palm, 1 - sat((s.age - .026) / .031));
+      }
+      const width = .32 + .081 * Math.sin(s.key * 7.2);
+      const length = Math.min(5.6 + 1.8 * Math.sin(s.key), Math.max(0, (s.age - .026) * s.v.length()));
+      q.setFromUnitVectors(UP, dir);
+      fx.ice.add(tip, width, 1.16, width, s.key % 3 ? 0x8beaff : 0xcdeaff, q);
+      fx.glow(tip, 1.54, 0x65f1ff, .87);
+      if (length > 0) {
+        const mid = tip.clone().addScaledVector(dir, -.5 * length);
+        fx.iceWake.add(mid, width * .77, length, width * .77, 0x3bbdff, q.setFromUnitVectors(UP, dir.negate()));
+        if (poseDT > 0 && Math.random() < poseDT * 6)
+          fx.chunk(mid, V(0, .54, 0), 0xbafdff, .082, .17, 'spark');
+      }
+      continue;
+    }
     if (s.damageKind === 'fireOrb') {
       // Keep all five spheres distinct. A normal rifle trace would leave
       // a bright unbroken line between consecutive shots.

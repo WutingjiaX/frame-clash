@@ -1,5 +1,5 @@
 import {V,PI,TAU,sat,rand,smoothstep as ease} from './common.js';
-import {colors,impactAt,volley,healing,flurry} from './dragon.js';
+import {colors,impactAt,volley,healing,flurry,barrage} from './dragon.js';
 
 const sky=[0xfe3658,0xff813d,0xffdc56,0x4affa3,0x46edff,0x217cff,0xce5aff];
 const at=(a,y=4.27)=>a.p.clone().add(V(0,y,0));
@@ -41,6 +41,14 @@ export function dragonArt(fx,rec,a,t,dt,inside){
       rec.dragonForm=form
    }
    if(inside)return;
+   if(a.moonWard>0){
+      const shine=sat(a.moonWard*3);
+      for(const side of [-1,1]){
+         const angle=t*2.74+side*PI*.5;
+         arc(fx,p,f,r,3.27,angle,angle+1.11,.57*side,colors.moon,shine*.37)
+      }
+      if(dt>0&&Math.random()<dt*14)fx.chunk(at(a,1).addScaledVector(r,rand(-3,3)),V(0,9,0),colors.moon,.068,.64,'spark')
+   }
    if(rig.summon){
       const left=rig.summon,hand=rig.arms[0].wrist.getWorldPosition(V());
       if(left>.67){
@@ -83,6 +91,34 @@ export function dragonArt(fx,rec,a,t,dt,inside){
       fx.beam(base.getWorldPosition(V()),tip.getWorldPosition(V()),.18,gold,shine)
    }
    if(!h||i==null)return;
+   if(i===7){
+      const v=h.t,spread=sat((v-barrage.start)/barrage.period);
+      const beat=(v-barrage.start)/barrage.period;
+      const charge=ease(v,0,.26)*(1-ease(v,.53,.74));
+      const pulse=beat<0||beat>=barrage.count?0:1-(beat%1);
+      const orb=rig.arms[0].wrist.getWorldPosition(V()).lerp(rig.arms[1].wrist.getWorldPosition(V()),.5);
+      const size=charge*(1.35-.61*spread+.62*pulse);
+      fx.glow(orb,size*4.4,0x00caff,.89);
+      fx.glow(orb,size*2.5,0xeaffff,1);
+      if(charge>0){
+         const up=V(0,1,0);
+         for(let j=0;j<8;j++){
+            const theta=TAU*j/8+t*9;
+            const q=orb.clone().addScaledVector(r,Math.cos(theta)*size).addScaledVector(up,Math.sin(theta)*size);
+            q.addScaledVector(f,.58*Math.sin(theta*3)*size);
+            fx.ice.add(q,size*.17,size*.34,size*.17,0x99f7ff,rig.body.quaternion);
+            if(dt>0&&v<.31&&Math.random()<dt*14){
+               const out=V().randomDirection().multiplyScalar(3.7);
+               fx.chunk(orb.clone().add(out),out.multiplyScalar(-6),0x90eaff,.089,.16,'spark')
+            }
+         }
+         if(pulse>0){
+            const dist=1-pulse;
+            arc(fx,orb.clone().addScaledVector(f,dist*3),r,up,1.13+dist*2.05,0,TAU,0,0x5bd9ff,pulse*.67)
+         }
+      }
+      return
+   }
    const tip=rig.blades[0].tip.getWorldPosition(V());
    const base=rig.blades[0].base.getWorldPosition(V());
    if(i===4){
@@ -151,19 +187,32 @@ export function dragonArt(fx,rec,a,t,dt,inside){
          if(dt>0&&Math.random()<dt*56)fx.chunk(q,f.clone().multiplyScalar(-14),0xff4c10,1.34,.27,'flame')
       }
    }else if(!a.awake&&(i===6||i===3)){
+      if(i===6&&h.t<.28){
+         const crown=rig.crest.localToWorld(V(0,1.29,.58));
+         const gain=1-ease(h.t,.18,.28);
+         fx.glow(crown,3.22,0xffcc3c,gain);
+         for(const side of [-1,1]){
+            const sky=crown.clone().addScaledVector(r,side*3.16).add(V(0,12,0));
+            fx.lightPaths.arc(sky,crown,crown.clone().sub(sky).normalize(),sky.distanceTo(crown),t,side*27,gain)
+         }
+         if(h.t>=.195){
+            arc(fx,crown,f,r,1.4+3.82*(1-gain),0,TAU,0,gold,gain);
+            fx.glow(crown,7,white,gain)
+         }
+      }
       const cold=0x6fe3ff,charge=ease(h.t,0,.19)*(1-ease(h.t,.31,.44));
       // Run the icy light up the articulated tail before it reaches the blade.
       if(h.t<.32){
          const wave=h.t*61;
-         for(let j=0;j<9;j++){
-            const glow=sat(1-Math.abs(11-j-wave)/4.2);
+         for(let j=0;j<rig.tail.length;j++){
+            const glow=sat(1-Math.abs(rig.tail.length-1-j-wave)/4.2);
             if(glow)fx.glow(rig.tail[j].getWorldPosition(V()),2.25*glow,cold,glow)
          }
          const travel=ease(h.t,.135,.31);
          const orb=base.clone().lerp(tip,travel);
          fx.glow(orb,1.41+4.74*travel,cold,charge);
          if(travel>0)fx.beam(base,orb,.54,cold,charge);
-         if(i===6){
+         if(i===6&&h.t>=.195){
             const crown=rig.head.localToWorld(V(0,2.08,.71));
             fx.glow(crown,2.78,white,charge);
             if(h.t>.14)fx.lightPaths.arc(crown,orb,orb.clone().sub(crown).normalize(),crown.distanceTo(orb),t,9,charge,0xfdd233,0xc7faff)

@@ -12,7 +12,7 @@ const extra=[
  ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
 ];
 export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
-const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。']]:st.sf?extra.slice(0,1):[]).map(
+const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。'],['gatling','.+J','assist',0,'双手聚冰，三波共 57 枚冰弹交错散射。仅在出手后短暂微调弹道，觉醒后停用。']]:st.sf?extra.slice(0,1):[]).map(
    ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
 ));
 export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
@@ -37,6 +37,10 @@ export function showcase(slot){
  for(const m of loadoutMoves(u)){
    const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});
    if(u.dragon){
+      if(m.kind==='gatling'){
+         add('hail',300,43,n=>({assist:n===56,fire:n===56}));
+         continue
+      }
       const i=m.kind?6:m.i,action=['fire','melee','sub','ex','ult','rail','vulcan'][i];
       for(const superForm of [false,true]){
          const start=superForm?195:56;

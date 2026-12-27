@@ -17,6 +17,12 @@ import { poleSpin } from '../impulseForm.js';
 export function dispatchWeapons(frame) {
   const { sim, a, aligned, link, st, d, b, hasTarget, locked, defendCut, dt, x } = frame;
   let { c } = frame;
+  // Consume both halves even on cooldown. A failed volley cannot fire J.
+  const ice = st.dragon && !a.awake && c.assist && (c.fire || c.fireTap);
+  if (ice) {
+    c = { ...c, fire: false, fireTap: false };
+    a.fireBuf = 0;
+  }
   // A buffered weapon switch takes priority over holding the old button.
   // Keep startup, ammo, boost and the actual projectile path authoritative.
   const gun = (c.fire || a.fireBuf) && aligned && !a.reload && a.mag && !c.assist && !(a.nodes && a.charge);
@@ -216,6 +222,8 @@ export function dispatchWeapons(frame) {
       sim.emit('ult', { a, pos: centerOf(a), name: st.moves[4] });
     } else if (st.dragon && c.rail && !a.rail) {
       invoke(sim, a, b, 5);
+    } else if (ice && !a.gatling && aligned) {
+      invoke(sim, a, b, 7);
     } else if (st.dragon && c.vulcan && !a.headGun && (a.awake || aligned)) {
       invoke(sim, a, b, 6);
     } else if (st.sword && c.rail && !a.rail) {

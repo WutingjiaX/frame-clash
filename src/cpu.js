@@ -153,6 +153,9 @@ function attack(s,a,b,d,clear,role,o,c,level){
    if(a.st.dragon&&skill){
       if(full){special('ult');return}
       if(!a.rail&&(a.awake?d<13&&b.act:a.hp<a.max-220&&d>26)){special('rail');return}
+      if(!a.awake&&aim&&clear&&!a.gatling&&d>14&&d<68){
+         c.assist=c.fire=true;return
+      }
       if(aim&&!a.headGun&&d<(a.awake?18:132)){special('vulcan');return}
       if(a.awake&&d>27&&ex){special('ex');return}
    }

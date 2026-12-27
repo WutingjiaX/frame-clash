@@ -123,6 +123,7 @@ export function damage(
   if (stockShot && a.rack?.code.includes('T') && dist(a, b) >= 40) value *= 1.14;
   if (b.rack && !guaranteed && shellActive(b)) value *= 0.55;
   value *= amplify(a, kind) * (b.id === SIEGE && b.awake ? 0.7 : 1) * redArmorScale(b);
+  if (b.moonWard > 0) value *= 0.75;
   value *= attackPower(a, kind) * (b.st.aptitude?.armor ?? 1);
   // Some campaign encounters have a physical second layer. Clamp after all
   // pilot and armour multipliers, including splash and simultaneous hits.
@@ -186,6 +187,7 @@ export function damage(
     kind === 'drone' ||
     kind === 'vulcan' ||
     kind === 'gatling' ||
+    kind === 'iceShard' ||
     kind === 'pellet';
   // Consecutive impacts can deal damage without renewing control loss indefinitely.
   // A clean last cut cashes out the string even if a prior cut broke poise.

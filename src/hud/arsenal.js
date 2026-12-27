@@ -199,6 +199,9 @@ export function weaponRows(hud, a) {
     }
     if (a.join) rows[0][3] = sat(a.join / 0.72);
   }
+  if (u.dragon && a.moonWard > 0) {
+    rows.push(['增益', '月光减伤 25%', a.moonWard.toFixed(1) + 's', a.moonWard / 6, true, 'aux']);
+  }
   if (u.pt30) {
     const inRange = a.target && distance <= cutRange,
       charged = a.cutGauge >= 99.99;
@@ -225,12 +228,13 @@ export function weaponRows(hud, a) {
     const cd = head ? a.headGun : arm ? a.gatling : beam ? a.guardBeam : a.silo;
     const disabled = !head && !arm && broken(a, SHIELD);
     if (u.dragon) {
+      if (arm && a.awake) continue;
       rows.push([
         k,
         a.awake ? u.ascended[6] : m.name,
         cd ? cd.toFixed(1) + 's' : '就绪',
-        1 - cd / u.thunderCD,
-        a.act?.dragon === 6,
+        1 - cd / (arm ? u.iceCD : u.thunderCD),
+        a.act?.dragon === (arm ? 7 : 6),
         'aux'
       ]);
       continue;

@@ -11,6 +11,13 @@ import { contact } from './contact.js';
 export function combatEvent(fx, e, posed) {
   const { type, a, b, pos } = e,
     c = a ? colorOf(a) : blue;
+  if (e.kind === 'iceShard' && (type === 'impact' || type === 'damage')) {
+    // A full close-range fan can shatter in the same frame.
+    fx.chunk(pos, V(), 0x6edbff, 1.17, .091, 'flash');
+    for (let i = 0; i < 3; i++)
+      fx.chunk(pos, V().randomDirection().multiplyScalar(rand(7, 24)), i ? 0x71d6ff : white, .144, .21, 'spark', 12);
+    return;
+  }
   if (!posed) fx.impacts3D.event(fx, e);
   if (type === 'ult' && fx.rigs.has(a.key)) fx.rigs.get(a.key).focus = 0.52;
   if (!fx.land.orbit && (type === 'blast' || type === 'kill' || type === 'collapse') && pos.y < 8.6) {

@@ -157,7 +157,9 @@ export class WeaponSound{
        break
      }
      case 'sub':case 'ex':
-       if(id===WATARU&&a.awake&&!e.rail&&a.act?.dragon!==6)pair(kind==='ex'?['jet','clash']:['blade','arc'],1,1.28,.66);
+       if(id===WATARU&&e.iceCharge)pair(['shimmer','turbine'],.79,1.33,.38);
+       else if(id===WATARU&&e.iceWave!=null)pair(['shards','whip'],.84,1.07+e.iceWave*.14,.29);
+       else if(id===WATARU&&a.awake&&!e.rail&&a.act?.dragon!==6)pair(kind==='ex'?['jet','clash']:['blade','arc'],1,1.28,.66);
        else if(id===WATARU&&e.rail)pair(a.awake?['clash','plate']:['shimmer','flux'],.92,.91,.87);
        else if(id===WATARU&&a.act?.dragon===6)pair(a.awake?['shear','turbine']:['arc','gauss'],1,.93,.77);
        else if(e.rail&&id===SI)pair(['splice','shear'],1.14,.91,.6);

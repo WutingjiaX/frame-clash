@@ -106,6 +106,7 @@ export const right = (yaw) => V(-Math.cos(yaw), 0, Math.sin(yaw));
 export const dist = (a, b) => a.p.distanceTo(b.p),
   hori = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
 export const timers = [
+  'moonWard',
   'impulseHold',
   'linkRest',
   'bindTime',

@@ -175,6 +175,13 @@ function helm(b, f, a) {
       16
     );
   });
+  if (!thunder) headpiece(b, f, band);
+}
+
+// The thunder crest descends independently onto the bare helmet.
+function headpiece(b, f, band) {
+  const divine = f === 'super', king = f === 'king', tiger = f === 'tiger',
+    thunder = f === 'thunder', moon = f === 'moon', phoenix = f === 'phoenix';
   const rim = phoenix ? fire : band,
     cap = king ? night : moon ? violet : tiger ? white : thunder ? navy : f === 'lion' ? fire : red;
   crown(
@@ -1565,6 +1572,16 @@ function hand(b, f, d) {
     19
   );
 }
+function openPalm(b) {
+  dome(b, 0, 0, 0, .56, .48, .35, pearl, 30, 16);
+  for (const i of [-1, 0, 1]) {
+    const x = i * .34;
+    quill(b, [[x, .11, .1, .14], [x*1.36, .42, .22, .2],
+      [x*1.52, .69, .47, .143], [x*1.48, .83, .84, .014]], white, 20, 16);
+  }
+  quill(b, [[-.34, -.12, 0, .21], [-.54, -.29, .41, .24],
+    [-.42, -.32, .68, .166], [-.14, -.21, .91, .018]], pearl, 20, 16);
+}
 function thigh(b, d, asc) {
   b.cyl(0, -1.02, 0, 0.479, 1.05, night, 'x', 40);
   dome(b, 0.1, -0.217, 0.054, asc ? 0.52 : 0.747, 0.835, 0.692, d, 40, 25);
@@ -2005,6 +2022,7 @@ function sword(b, f) {
 // Reuse complete buffers when both shape and vertex finishes match.
 // Each pose still owns its transform, visibility and damage material.
 function shapeFor(f, key) {
+  if (key === 'thunderCrest') return 'thunder';
   if (key === 'halo' || key === 'disc') return 'moon';
   if (key === 'tail' || key === 'tip') return f === 'super' ? 'super' : 'tiger';
   if (key === 'sword') return f === 'tiger' ? 'thunder' : ['king', 'thunder', 'super'].includes(f) ? f : 'base';
@@ -2043,6 +2061,9 @@ export function armor(f, key) {
     b = new Parts(),
     asc = f === 'super';
   switch (key) {
+    case 'thunderCrest':
+      headpiece(b, 'thunder', gold);
+      break;
     case 'head':
       helm(b, f, a);
       break;
@@ -2066,6 +2087,9 @@ export function armor(f, key) {
       break;
     case 'elbow':
       cuff(b, f, a, d);
+      break;
+    case 'openPalm':
+      openPalm(b);
       break;
     case 'hand':
       hand(b, f, d);

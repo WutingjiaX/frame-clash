@@ -5,6 +5,7 @@ import { active, centerOf, actorHit } from './rules.js';
 import { advanceSuit } from '../legion.js';
 import { V, clamp } from '../common.js';
 import { cancelBolts } from '../beamClash.js';
+import { steerIce } from '../dragon.js';
 import { deflectShell } from '../awakening.js';
 
 // Step already launched attacks, autonomous weapons and persistent zones.
@@ -103,6 +104,7 @@ export function updateShots(sim, dt) {
       sim.shots.splice(i, 1);
       continue;
     }
+    if (s.type === 'iceShard') steerIce(s, dt);
     if (s.gravity) s.v.y -= s.gravity * dt;
     if (s.type === 'missile' && s.track && active(s.b) && s.age > 0.157) {
       const v = s.p.distanceTo(s.b.p),

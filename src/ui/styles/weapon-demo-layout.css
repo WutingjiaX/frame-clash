@@ -1,5 +1,5 @@
 .nu-demo.dragon-demo nav.many-takes {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 .nu-demo.dragon-demo nav.many-takes button {
   height: auto;

@@ -70,7 +70,7 @@ export function updateActor(sim, a, c, dt) {
     for (const k of ['rail', 'headGun', 'gatling']) a[k] = Math.max(0, (a[k] || 0) - dt);
     if (c.assist) a.fireBuf = 0;
   }
-  if (c.fireTap && !(st.sword && c.assist) && !(a.nodes && (c.block || c.assist))) a.fireBuf = link ? 0.26 : 0.14;
+  if (c.fireTap && !((st.sword || (st.dragon && !a.awake)) && c.assist) && !(a.nodes && (c.block || c.assist))) a.fireBuf = link ? 0.26 : 0.14;
   gainBurst(a, dt * (sim.training ? 35 : 1.18));
   if (
     sim.training &&
@@ -228,7 +228,7 @@ function applyDodge(frame) {
     const shieldCommand = a.nodes && c.block && (c.ex || c.sub || c.fire);
     if (shieldCommand && (a.request === 'ex' || a.request === 'sub')) a.request = '';
     // Save the chord as a weapon, even when both keys are released during hitstop.
-    const knife = st.sword && c.assist && (c.fire || c.fireTap) && !a.gatling;
+    const chord = (st.sword || (st.dragon && !a.awake)) && c.assist && (c.fire || c.fireTap) && !a.gatling;
     const queue =
       c.dash && (!a.down || a.launch)
         ? 'dash'
@@ -236,8 +236,8 @@ function applyDodge(frame) {
           ? 'rail'
           : c.ult
             ? 'ult'
-            : knife
-              ? 'knife'
+            : chord
+              ? (st.sword ? 'knife' : 'iceFan')
               : c.rail && (st.sf || st.sword || st.dragon)
                 ? 'rail'
                 : shieldCommand
@@ -261,7 +261,8 @@ function applyDodge(frame) {
       a.inputGrace = Math.max(a.inputGrace, a.cutTurnUntil - sim.t);
     }
     if (!a.inputGrace) a.request = '';
-    if (a.request === 'knife') {
+    if (a.request === 'iceFan' && a.awake) a.request = '';
+    if (a.request === 'knife' || a.request === 'iceFan') {
       if (c.block || !hasTarget || a.gatling) a.request = '';
       else {
         c = { ...c, assist: true, fire: true };
