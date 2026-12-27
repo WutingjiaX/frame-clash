@@ -2,6 +2,15 @@ import { bytes } from '../resources/bytes.js';
 import { cues } from './cues.js';
 import { opening, callFor, threat, routine, order, urgent, critical } from './orders.js';
 
+// One mark can draw fire every few seconds. Keep its visual warning each
+// time, but let a new objective use the same recording sooner.
+function repeatDelay(id, priority) {
+  if (priority === order) return 2;
+  if (priority === critical) return 6;
+  if (id === 'target') return 20;
+  return priority === urgent ? 12 : 18;
+}
+
 // One half-duplex radio per listener. A pending instruction replaces stale chatter;
 // never queue up old action reports while audio is loading or the clock is paused.
 export class BattleRadio {
@@ -32,7 +41,7 @@ export class BattleRadio {
     this.started = false;
     this.lastStrike = null;
     this.listener = null;
-    this.cooldown = new Map();
+    this.lastSpoken = new Map();
     this.nextScan = this.quietUntil = this.nextAlert = 0;
     // Keep common calls and the tiny preview hot, but release the previous operation.
     for (const [key, entry] of this.cache)
@@ -148,7 +157,7 @@ export class BattleRadio {
   offer(id, priority, reply) {
     const now = this.ctx.currentTime;
     if (priority === critical && id === 'raidStrike' && this.lastStrike === id) id = 'enemyUlt';
-    if (!cues[id] || now < (this.cooldown.get(id) || 0)) return;
+    if (!cues[id] || now < (this.lastSpoken.get(id) ?? -Infinity) + repeatDelay(id, priority)) return;
     if (priority === urgent && now < this.nextAlert) return;
     if (priority < order && !reply && now < this.quietUntil) return;
     if (this.pending && this.pending.priority > priority) return;
@@ -213,7 +222,7 @@ export class BattleRadio {
     if (!end) return;
     this.variation++;
     if (priority === critical && sim.raid) this.lastStrike = id;
-    this.cooldown.set(id, end + (priority === critical ? 6 : priority === order ? 2 : priority === urgent ? 12 : 18));
+    this.lastSpoken.set(id, end);
     this.quietUntil = end + (priority === routine ? 5.2 : 3.1);
     if (priority >= urgent) this.nextAlert = end + 3;
     if (reply)

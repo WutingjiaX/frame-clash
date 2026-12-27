@@ -9,31 +9,37 @@ const stages = {
   trace: 'track', offense: 'contact', interdict: 'rocket', clear: 'clear'
 };
 
+// Alarms repeat independently of objective changes. Use the short warning
+// window and cooldown, even when the recording is shared with a mission order.
+const alarms = {
+  assetLock: 'target', transportLost: 'help', bombing: 'hurry', heatSource: 'enemyUlt', overheat: 'cool'
+};
+
 const operations = {
   canopy: ['contact', 'reinforce', 'protect'],
   sonar: ['sonar', 'sonar', 'now'],
   lifeline: ['contact', 'hurry', 'breakout'],
-  vanguard: ['protect', 'reinforce', 'focus'],
+  vanguard: ['contact', 'support', 'focus'],
   sunpoint: ['target', 'hurry', 'focus'],
   ironwall: ['guns', 'close', 'core'],
   sparks: ['contact', 'target', 'focus'],
-  breach: ['guns', 'blockade', 'hurry'],
+  breach: ['guns', 'enemyUlt', 'focus'],
   escape: ['pursuit', 'support', 'escape'],
   trail: ['track', 'breakout', 'blockade'],
-  nightmare: ['hurry', 'breakout', 'protect'],
-  tempest: ['contact', 'reinforce', 'blockade'],
+  nightmare: ['hurry', 'enemyUlt', 'protect'],
+  tempest: ['target', 'support', 'blockade'],
   dakar: ['target', 'protect', 'reinforce'],
-  maelstrom: ['launch', 'breakout', 'focus'],
+  maelstrom: ['group', 'hurry', 'focus'],
   crossfire: ['contact', 'target', 'protect'],
-  dublin: ['protect', 'breakout', 'hurry'],
-  moussa: ['target', 'breakout', 'protect'],
+  dublin: ['protect', 'now', 'escape'],
+  moussa: ['target', 'blockade', 'support'],
   farewell: ['contact', 'target', 'focus'],
-  fifth: ['pursuit', 'support', 'escape'],
-  detonation: ['guns', 'breakout', 'escape'],
-  miracle: ['blockade', 'hurry', 'now'],
+  fifth: ['pursuit', 'track', 'escape'],
+  detonation: ['guns', 'hurry', 'escape'],
+  miracle: ['contact', 'hurry', 'now'],
   industrial: ['contact', 'hurry', 'breakout'],
   torrington: ['contact', 'target', 'focus'],
-  rainbow: ['target', 'blockade', 'hurry']
+  rainbow: ['target', 'blockade', 'enemyUlt']
 };
 
 export function objective(sim) {
@@ -43,6 +49,8 @@ export function objective(sim) {
 export function opening(sim, variation) {
   if (sim.mission) {
     const id = objective(sim) || 'launch';
+    if (id === 'launch') return [id, 'copy'];
+    if (id === 'group') return [id, 'cover'];
     if (id === 'contact') return [id, 'copyTwo'];
     if (id === 'protect' || id === 'rescue') return [id, 'support'];
     return [id, 'breakout'];
@@ -65,7 +73,7 @@ export function callFor(e, sim, variation) {
       const id = objective(sim);
       if (id) return [id, order];
     }
-    if (e.type === 'comms' && e.urgent) return ['hurry', order];
+    if (e.type === 'comms' && e.urgent && alarms[e.alarm]) return [alarms[e.alarm], urgent];
     if (e.type === 'resolved') return ['clear', combat];
   }
   if (sim.raid) {

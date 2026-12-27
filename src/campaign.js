@@ -76,11 +76,11 @@ export class Campaign extends Battle{
        if(a.target&&!a.breed)a.yaw=turn(a,a.target)
     }
  }
- say(text,who='白色基地',length=4.3){
+ say(text,who='白色基地',length=4.3,alarm){
     this.signals.push({text,who,t:this.t,length});
     if(this.signals.length>6)this.signals.shift();
     this.lastSignal=this.t;
-    this.emit('comms',{urgent:who==='警报'})
+    this.emit('comms',{urgent:who==='警报',alarm})
  }
  setStage(stage,text){
     this.stage=stage;this.stageAt=this.t;
@@ -364,7 +364,7 @@ export class Campaign extends Battle{
           }
        }else if(this.t>=b.attackAt&&!b.act&&!b.down&&!b.stun){
           b.windup=2.8;b.suppression=0;b.mark=this.odessa?.aim(this,b)||ship;
-          if(this.t-this.lastSignal>5)this.say((this.story?.asset||this.odessa?.asset||'母舰')+'被锁定！攻击红色标记，打断炮击。','警报',2.6)
+          if(this.t-this.lastSignal>5)this.say((this.story?.asset||this.odessa?.asset||'母舰')+'被锁定！攻击红色标记，打断炮击。','警报',2.6,'assetLock')
        }
     }
     for(let i=this.salvos.length-1;i>=0;i--){
@@ -378,7 +378,7 @@ export class Campaign extends Battle{
        this.emit('hullHit',{pos:dest.p.clone()});
        if(!dest.hp&&dest!==ship){
           this.emit('fleetKill',{pos:dest.p.clone(),velocity:V(0,-2,-5),ship:true});
-          this.say('米迪亚 '+(dest.index+1)+' 号机坠毁！优先打断正在瞄准的敌机。','警报',3.5)
+          this.say('米迪亚 '+(dest.index+1)+' 号机坠毁！优先打断正在瞄准的敌机。','警报',3.5,'transportLost')
        }
     }
  }
@@ -444,7 +444,7 @@ export class Campaign extends Battle{
        if(bomber){
           const aim=p.p.clone().addScaledVector(p.v,.32);aim.y=.8;
           for(let i=-1;i<=1;i++)this.zones.push({a:bomber,p:aim.clone().add(V(i*13,0,i*3)),r:12.5,left:1.22+i*.17});
-          if(this.t-this.lastSignal>3)this.say('上空投弹！离开红色轰炸区。','警报',2)
+          if(this.t-this.lastSignal>3)this.say('上空投弹！离开红色轰炸区。','警报',2,'bombing')
        }
     }
     if(this.front.some(alive))return;

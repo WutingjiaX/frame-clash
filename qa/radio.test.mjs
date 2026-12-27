@@ -6,6 +6,8 @@ import { cues } from '../src/radio/cues.js';
 import { callFor, objective, opening, threat, urgent, combat } from '../src/radio/orders.js';
 import { operations } from '../src/campaigns.js';
 import { createMatch } from '../src/simulation/create.js';
+import { Rooms } from '../server/matches.mjs';
+import { applyFrame } from '../src/protocol/playback.js';
 
 const settings = { volume: 54, radio: 75 };
 function station(mode = 'comms') {
@@ -69,6 +71,59 @@ test('every real campaign opens with a valid radio call and all Director phases 
         assert.ok(cues[id] && cues[id].bank !== 'ops', mission.id + ' step ' + stage);
         assert.equal(callFor({ type: 'objective' }, sim)[0], id);
       }
+    }
+  }
+});
+
+test('campaign alerts follow the actual hazard and repeated locks leave the channel clear', async () => {
+  const mission = createMatch({ slot: 0, mission: 'luna2', mode: 0, diff: 1, map: 3 }, 1);
+  mission.cd = 0;
+  mission.drain();
+  for (const [alarm, id] of Object.entries({
+    assetLock: 'target', transportLost: 'help', bombing: 'hurry', heatSource: 'enemyUlt', overheat: 'cool'
+  })) {
+    mission.say('警报', '警报', 2, alarm);
+    const event = mission.drain().find(e => e.type === 'comms');
+    assert.deepEqual(callFor(event, mission), [id, urgent]);
+  }
+  const { radio, ctx, ready } = station('mission');
+  await ready();
+  radio.drive(mission);
+  const warn = time => {
+    ctx.currentTime = time;
+    if (radio.voice && time >= radio.voice.end) radio.voice.source.onended();
+    radio.event({ type: 'comms', urgent: true, alarm: 'assetLock' }, mission);
+    radio.drive(mission);
+    return radio.voice?.id;
+  };
+  assert.equal(warn(6), 'target');
+  assert.equal(warn(12), undefined);
+  assert.equal(warn(22), undefined);
+  assert.equal(warn(28), 'target');
+});
+
+test('the same room event yields a pilot call for one seat and a threat report for the other', () => {
+  const names = ['alpha', 'beta'];
+  for (const active of [0, 1]) {
+    const rooms = new Rooms();
+    const { code } = rooms.change(names[0], 'create', { unit: 3, map: 0, capacity: 2 }).room;
+    rooms.change(names[1], 'join', { unit: 1, code });
+    for (const name of names) rooms.change(name, 'ready', { code, ready: true });
+    rooms.change(names[0], 'start', { code });
+    const { sim } = rooms.rooms.get(code);
+    sim.cd = 0;
+    rooms.step();
+    sim.actors[active].resolve = 100;
+    rooms.sync(names[active], { code, input: { awaken: true } });
+    rooms.step();
+    for (const [index, name] of names.entries()) {
+      const view = createMatch(sim.cfg);
+      const packet = JSON.parse(JSON.stringify(rooms.sync(name, { code, after: 0 })));
+      const events = applyFrame(view, packet, index + 1, true);
+      const [id] = callFor(events.find(e => e.type === 'awaken'), view);
+      assert.equal(id, active === index ? 'burst' : 'power');
+      assert.equal(cues[id].pilot, active === index);
+      assert.equal(rooms.sync(name, { code, after: packet.cursor }).events.length, 0);
     }
   }
 });

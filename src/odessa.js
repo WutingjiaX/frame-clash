@@ -318,7 +318,7 @@ export class Odessa{
        const broken=!foes||(foes===1&&elapsed>=13)||(elapsed>=34&&s.player.dealt>=1050);
        if(broken&&!this.detected){
           this.detected=s.t;
-          s.say('矿区出现高热源，注意远侧发射阵地！','警报',2.1)
+          s.say('矿区出现高热源，注意远侧发射阵地！','警报',2.1,'heatSource')
        }
        if(this.detected&&s.t-this.detected>=2.05&&!s.player.act?.support)this.launch(s);
        return

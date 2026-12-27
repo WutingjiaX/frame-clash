@@ -63,7 +63,7 @@ export function stepField(d,dt){
  f.heat=sat(f.heat+dt*(boost?.205:-.308));
  if(f.heat===1&&!f.hot){
     f.hot=2.52;f.overheated=true;
-    d.s.say('推进器过热！保持 W，松开 Shift 等待恢复。','警报',2.4)
+    d.s.say('推进器过热！保持 W，松开 Shift 等待恢复。','警报',2.4,'overheat')
  }
  f.hot=Math.max(0,f.hot-dt);
  f.holding=pushing;f.boost=boost;
