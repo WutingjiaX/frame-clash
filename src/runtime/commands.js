@@ -191,9 +191,14 @@ export function command(app, act, v, t) {
       }
       app.audio.unlock();
       if (!app.audio.radio) ui.toast('当前浏览器无法播放无线电');
-      else app.audio.radio.preview().then(played => {
-        if (played === false) ui.toast('无线电载入失败，请检查音频资源');
-      });
+      else {
+        const button = document.querySelector('button[data-act="radioDemo"]');
+        if (button) button.textContent = '连接中…';
+        app.audio.radio.preview().then(played => {
+          if (button) button.textContent = '试听';
+          if (played === false) ui.toast('无线电载入失败，请检查音频资源');
+        });
+      }
       break;
     }
     case 'settings':

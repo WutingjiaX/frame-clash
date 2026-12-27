@@ -44,7 +44,8 @@ try {
   assert.equal(await page.evaluate(() => game.audio.radio?.cache.size || 0), 0);
   await click('radioDemo');
   await line('launch');
-  await verifyBank('comms');
+  await verifyBank('dispatch');
+  assert.deepEqual(await page.evaluate(() => [...game.audio.radio.cache.keys()]), ['dispatch']);
   await line('copy');
   await click('close');
   assert.equal(await page.evaluate(() => !!game.audio.radio.voice), false);
@@ -54,6 +55,7 @@ try {
     return game.launch();
   });
   await line('practice');
+  await verifyBank('comms');
   await shot('practice');
   await page.evaluate(() => game.command('pause'));
   assert.equal(await page.evaluate(() => !!game.audio.radio.voice), false);
@@ -75,7 +77,7 @@ try {
   await line('joint');
   await verifyBank('mission');
   await shot('campaign');
-  assert.deepEqual(await page.evaluate(() => [...game.audio.radio.cache.keys()].sort()), ['comms', 'mission']);
+  assert.deepEqual(await page.evaluate(() => [...game.audio.radio.cache.keys()].sort()), ['comms', 'dispatch', 'mission']);
   await page.evaluate(() => {
     game.home();
     game.cfg.mode = 7;
@@ -98,7 +100,7 @@ try {
     game.home();
     return { voice: radio.voice, pending: radio.pending, active: radio.active, banks: [...radio.cache.keys()].sort() };
   });
-  assert.deepEqual(result, { voice: null, pending: null, active: false, banks: ['comms', 'ops'] });
+  assert.deepEqual(result, { voice: null, pending: null, active: false, banks: ['comms', 'dispatch', 'ops'] });
   assert.deepEqual(errors, []);
   console.log('OK: offline radio preview, pause, mute, campaign spectator, raid and armada');
 } finally {

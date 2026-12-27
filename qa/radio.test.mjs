@@ -22,7 +22,7 @@ function station(mode = 'comms') {
     createBiquadFilter: () => ({ ...node(), Q: {}, frequency: {} }),
     async decodeAudioData(data) { calls.push(data); return { duration: 100 }; }
   };
-  const files = { comms: Uint8Array.of(1), mission: Uint8Array.of(2), ops: Uint8Array.of(3) };
+  const files = { comms: Uint8Array.of(1), mission: Uint8Array.of(2), ops: Uint8Array.of(3), dispatch: Uint8Array.of(4) };
   const radio = new BattleRadio(ctx, node(), { ...node(), gain: bed }, files);
   radio.select(mode);
   const sim = createMatch({ slot: 0, enemy: 1, mode: 0 }, 24);
@@ -42,7 +42,7 @@ function station(mode = 'comms') {
 }
 
 test('radio sprites are ordered, individually bounded, and have text for both roles', () => {
-  for (const bank of ['comms', 'ops', 'mission']) {
+  for (const bank of ['dispatch', 'comms', 'ops', 'mission']) {
     const bytes = readFileSync(new URL('../assets/battle/radio-' + bank + '.mp3', import.meta.url));
     const rows = Object.values(cues).filter(q => q.bank === bank);
     assert.ok(rows.length > 0);
@@ -88,12 +88,29 @@ test('no hangar downloads, browser preview cancellation, mode-specific decode an
   await ready();
   old.onended();
   assert.equal(radio.voice, null);
-  assert.deepEqual(calls.map(x => new Uint8Array(x)[0]), [1, 2]);
+  assert.deepEqual(calls.map(x => new Uint8Array(x)[0]), [4, 2, 1]);
   radio.select('ops');
   await ready();
-  assert.deepEqual([...radio.cache.keys()].sort(), ['comms', 'ops']);
+  assert.deepEqual([...radio.cache.keys()].sort(), ['comms', 'dispatch', 'ops']);
   tick(0);
   assert.equal(radio.voice.id, 'launch');
+});
+
+test('prime starts on sortie without playing, reuses the decoded banks and respects mute', async () => {
+  const { radio, calls, ready, clips } = station(null);
+  radio.update(false, { ...settings, radio: 0 }, false);
+  radio.prime('ops');
+  assert.equal(radio.cache.size, 0);
+  radio.update(false, settings, false);
+  radio.prime('ops');
+  await Promise.all([...radio.cache.values()].map(x => x.ready));
+  assert.deepEqual([...radio.cache.keys()], ['ops', 'comms']);
+  assert.equal(radio.active, false);
+  assert.equal(clips.length, 0);
+  radio.select('ops');
+  await ready();
+  assert.equal(calls.length, 2);
+  assert.equal(clips.length, 0);
 });
 
 test('opening exchange respects the audio clock and temporary ducking, even at spectator time scales', async () => {

@@ -222,6 +222,7 @@ class Game {
     }
     if (!networkConfig && !watchConfig && this.pilots.saving) return;
     const plan = planBattle(this, request);
+    this.audio.radio?.prime(plan.radioMode);
     return this.resources.enter(plan.resources, () => enterBattle(this, plan));
   }
   playDemo(take = 0) {

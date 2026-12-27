@@ -60,12 +60,12 @@ export class Sound{
     this.beds?.update(active,this.s,this.cabin);
     this.radio?.update(this.playing,this.s,document.hidden)
  }
- start(map,epic=false,sim){
+ start(map,epic=false,radioMode=null){
     // With no map, resume the same performance at its paused position.
     if(map!==undefined){
        this.map=map;this.epic=epic;this.fieldCabin=this.cabin=false;
        this.beds?.select(map,epic);
-       this.radioMode=!sim||sim.cfg.previewFinish?null:sim.mission?'mission':sim.raid||sim.armada?'ops':'comms';
+       this.radioMode=radioMode;
        this.radio?.select(this.radioMode);
        this.beat=0
     }

@@ -34,9 +34,9 @@ export class BattleRadio {
     this.listener = null;
     this.cooldown = new Map();
     this.nextScan = this.quietUntil = this.nextAlert = 0;
-    // Keep the common pack hot. Don't pin a second decoded operation after leaving it.
+    // Keep common calls and the tiny preview hot, but release the previous operation.
     for (const [key, entry] of this.cache)
-      if (entry.failed || (key !== 'comms' && key !== mode)) this.cache.delete(key);
+      if (entry.failed || (key !== 'comms' && key !== 'dispatch' && key !== mode)) this.cache.delete(key);
   }
 
   load(key) {
@@ -55,16 +55,21 @@ export class BattleRadio {
     return entry.ready;
   }
 
+  // Start in parallel with the scene. Audio must never gate the simulation.
+  prime(mode) {
+    if (!mode || !this.level) return;
+    if (mode === 'comms') this.load('dispatch');
+    else this.load(mode);
+    this.load('comms');
+  }
+
   update(playing, settings, hidden) {
     const level = !hidden && settings.volume > 0 ? settings.radio / 100 : 0;
     this.level = level;
     this.output.gain.setTargetAtTime(level * 1.45, this.ctx.currentTime, .015);
     this.active = !!(playing && this.mode && level);
     if (!level || (!this.active && !this.previewing)) this.stop();
-    if (this.active) {
-      this.load(this.mode);
-      if (this.mode !== 'comms') this.load('comms');
-    }
+    if (this.active) this.prime(this.mode);
   }
 
   silence() {
@@ -91,8 +96,8 @@ export class BattleRadio {
   async preview() {
     this.stop();
     const token = this.previewing = {};
-    if (this.cache.get('comms')?.failed) this.cache.delete('comms');
-    const buffer = await this.load('comms');
+    if (this.cache.get('dispatch')?.failed) this.cache.delete('dispatch');
+    const buffer = await this.load('dispatch');
     if (this.previewing !== token) return;
     if (!buffer || !this.level) {
       this.previewing = null;
@@ -194,7 +199,10 @@ export class BattleRadio {
     if (now < request.due) return;
     const { id, priority, reply } = request;
     if (this.voice && now < this.voice.end + .12 && !(priority >= order && priority > this.voice.priority)) return;
-    const entry = this.cache.get(cues[id].bank);
+    const bank = cues[id].bank;
+    // A mission can also use the standard launch exchange.
+    if (!this.cache.has(bank)) this.load(bank);
+    const entry = this.cache.get(bank);
     if (!entry || entry.failed) {
       this.pending = null;
       return;
