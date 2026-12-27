@@ -287,6 +287,11 @@ export class Battle {
   findTarget(a, cycle) {
     return targeting.findTarget(this, a, cycle);
   }
+  targetInput(a, cmd) {
+    if (a.isPlayer && cmd.lock) this.findTarget(a, true);
+    if (cmd.part && this.raid && !cmd.lock) this.findTarget(a, true);
+    else if (cmd.part && !a.target?.port) cycleSight(a);
+  }
   coverHit(from, to, r) {
     return targeting.coverHit(this, from, to, r);
   }
@@ -350,11 +355,11 @@ export class Battle {
         cmd = a.bladeBind || a.bindTime ? {} : { ...input };
       }
       if (a.hitStop > 0) {
-        // Lock is camera/aim intent. Apply it on the contact frame without
-        // replaying the same button a second time when weapons unfreeze.
-        if (this.armada && a.isPlayer && cmd?.lock && !supporting(a)) {
-          this.findTarget(a, true);
-          cmd = { ...cmd, lock: false };
+        // Apply all fleet aim commands in order during the contact pause.
+        // A buffered ship order must not undo a later return lock.
+        if (this.armada && cmd && (cmd.lock || cmd.order || cmd.part || cmd.home)) {
+          if (!supporting(a)) this.targetInput(a, cmd);
+          cmd = { ...cmd, lock: false, order: false, part: false, home: false };
         }
         // Freeze in deck coordinates. The support keeps moving even while
         // a blade and its target share a contact pause.
@@ -376,9 +381,7 @@ export class Battle {
         cmd = { ...cmd, ...a.contactInput };
         a.contactInput = null;
       }
-      if (a.isPlayer && cmd.lock && !supporting(a)) this.findTarget(a, true);
-      if (cmd.part && this.raid && !cmd.lock && !supporting(a)) this.findTarget(a, true);
-      else if (cmd.part && !a.target?.port && !supporting(a)) cycleSight(a);
+      if ((cmd.lock || cmd.part || cmd.order || cmd.home) && !supporting(a)) this.targetInput(a, cmd);
       if (a.rack) tickRack(this, a, cmd, dt);
       if (!a.dead) this.updateActor(a, cmd, dt);
     }

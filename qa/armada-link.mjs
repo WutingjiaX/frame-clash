@@ -41,10 +41,10 @@ try{
  await one.keyboard.press('t');await one.waitForFunction(()=>!game.sim.player.target?.port);
  await one.keyboard.press('t');await one.waitForFunction(()=>game.sim.player.target?.shipId>1);
  await one.keyboard.press('y');
- await two.keyboard.press('t');await two.waitForFunction(()=>game.sim.player.target?.shipId===0);
- await two.keyboard.press('z');
+ // Do not wait for a server round trip between a ship and device selection.
+ await two.keyboard.press('t');await two.keyboard.press('z');
  await one.waitForFunction(()=>game.sim.player.target?.shipId>1&&game.sim.player.shipDamage>0);
- await two.waitForFunction(()=>game.sim.actors[0].shipDamage>0&&game.sim.player.target?.section===1);
+ await two.waitForFunction(()=>game.sim.actors[0].shipDamage>0&&game.sim.player.target?.shipId===0&&game.sim.player.target.section===1);
  const get=p=>p.evaluate(()=>{
     const s=game.sim,a=s.player;
     return {armada:s.armada,ships:s.fleet.ships.length,seed:s.fleet.seed,hue:s.fleet.flag(0).index,

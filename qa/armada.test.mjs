@@ -84,6 +84,22 @@ test('orders, section, home and switch keys select real live targets',()=>{
    run(sim,21,{fire:true,sub:true,ult:true});assert.equal(a.shots,shots);
    run(sim,1,{lock:true});assert.equal(a.target.team,1)
 });
+test('fleet order and part in one poll act on the new target and never replay after a return lock',()=>{
+   for(const freeze of [0,4*dt]){
+      const {sim,a,enemy}=war(),attacker=sim.actors[3];
+      a.hitStop=freeze;
+      run(sim,1,{order:true,part:true});
+      assert.equal(a.target,enemy.ports[BATTERY]);
+      assert.ok(sim.damage(attacker,a,20,'bolt',centerOf(a)));
+      run(sim,1,{lock:true,order:true,part:true});
+      assert.equal(a.target,attacker);
+      assert.equal(a.focus,0);
+      run(sim,8);
+      assert.equal(a.target,attacker);
+      assert.equal(a.focus,0);
+      assert.equal(a.order,0)
+   }
+});
 test('actual segment collision selects external station, stern approach and intervening escort',()=>{
    const {sim,enemy:u}=war();
    const atPort=(id,from)=>sim.collide(from,anchor(u,id),0,.22).target;
@@ -441,10 +457,9 @@ for(const capacity of [2,4,6,8])test('network fleet perspective, devices, relaun
    assert.ok(sim.actors.every(q=>q.target&&!q.target.port));
    const target=sim.objective(sim.player);
    sim.lock(sim.player,target);
-   sim.lock(sim.actors[1],sim.objective(sim.actors[1]));
    const shield=target.hp;
    rooms.sync('alpha',{code,input:{salvo:true}});
-   rooms.sync('beta',{code,input:{part:true}});
+   rooms.sync('beta',{code,input:{order:true,part:true}});
    for(let i=0;i<282;i++)rooms.step();
    const packet=name=>JSON.parse(JSON.stringify(rooms.sync(name,{code,after:0})));
    const state=packet('beta'),view=new Armada(sim.cfg,sim.fleet.seed^1);

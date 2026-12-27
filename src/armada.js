@@ -144,6 +144,19 @@ export class Armada extends Battle{
     const u=this.fleet.ships[a.target.shipId];
     this.lock(a,this.nextSection(u,a.target))
  }
+ targetInput(a,c){
+    if(a.deck>=0)return;
+    // A network poll may carry T and Z together. Choose the vessel before
+    // stepping its devices. An explicit return lock takes priority over T/N.
+    if(!c.lock){
+       if(c.home){
+          if(a.target?.section===DOCK)this.changeOrder(a);
+          else this.lock(a,this.fleet.flag(a.team).ports[DOCK])
+       }else if(c.order)this.changeOrder(a)
+    }
+    super.targetInput(a,c);
+    if(c.part&&a.target?.port&&a.target.team!==a.team)this.section(a)
+ }
  screened(a,u){
     // Cover is local and never stacks. A distant survivor on the other
     // flank cannot shield a whole fleet, even in the largest formations.
@@ -346,11 +359,6 @@ export class Armada extends Battle{
        }
     }
     if(a.deck<0&&!supporting(a)){
-       if(c.home){
-          if(a.target?.section===DOCK)this.changeOrder(a);
-          else this.lock(a,this.fleet.flag(a.team).ports[DOCK])
-       }else if(c.order)this.changeOrder(a);
-       else if(c.part&&a.target?.port&&a.target.team!==a.team)this.section(a);
        this.dock(a,c,dt);
        if(a.deck>=0)return approachDeck(this,a,this.fleet.ships[a.deck],dt)
     }
