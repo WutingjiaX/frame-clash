@@ -9,6 +9,8 @@ export const options = {
   volume: 54,
   music: 30,
   ambience: 26,
+  radio: 75,
+  radioText: true,
   zoom: 1,
   quality: 1,
   adaptive: true,
@@ -58,7 +60,7 @@ export function initialSettings(params) {
         k === 'boss' ? 1 : k === 'diff' ? 2 : k === 'mode' ? modes.length - 1 : k === 'map' ? 3 : units.length - 1
       )
     );
-  for (const k of ['volume', 'music', 'ambience']) s[k] = clamp(s[k], 0, 100);
+  for (const k of ['volume', 'music', 'ambience', 'radio']) s[k] = clamp(s[k], 0, 100);
   s.zoom = clamp(s.zoom, 0.84, 1.46);
   s.quality = clamp(Math.round(s.quality), 0, 2);
   cfg.slot = selectedSlot(slots, params, cfg.slot);

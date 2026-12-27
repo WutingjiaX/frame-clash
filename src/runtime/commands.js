@@ -14,7 +14,8 @@ export function command(app, act, v, t) {
   const ui = app.ui,
     c = app.cfg;
   if (app.busy || (app.applyingGroup && act !== 'close')) return;
-  if (act !== 'audio') app.audio.ui(act);
+  if (app.audio.radio?.previewing && act !== 'radioDemo') app.audio.radio.stop();
+  if (act !== 'audio' && act !== 'radioDemo') app.audio.ui(act);
   const renderHome = () => {
     if (app.screen === 'home' && !ui.modal) ui.lobby();
   };
@@ -183,6 +184,18 @@ export function command(app, act, v, t) {
       ui.langPad = !ui.langPad;
       ui.guide();
       break;
+    case 'radioDemo': {
+      if (!app.s.volume || !app.s.radio) {
+        ui.toast('请调高游戏音量和战场无线电音量');
+        break;
+      }
+      app.audio.unlock();
+      if (!app.audio.radio) ui.toast('当前浏览器无法播放无线电');
+      else app.audio.radio.preview().then(played => {
+        if (played === false) ui.toast('无线电载入失败，请检查音频资源');
+      });
+      break;
+    }
     case 'settings':
       ui.settingsPanel();
       break;
@@ -314,6 +327,7 @@ export function option(app, key, value) {
   if (key === 'quality' || key === 'adaptive') app.resize();
 }
 export function closeModal(app) {
+  if (app.audio.radio?.previewing) app.audio.radio.stop();
   if (app.ui.modal === 'cutin') {
     app.ui.settingsPanel();
     return;

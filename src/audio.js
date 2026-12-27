@@ -1,11 +1,12 @@
 import {HINU,SIEGE,RAPTOR} from './content/roster.js';
 import {decodeAsset} from './resources/jobs.js';
 import {decodeSamples} from './resources/samples.js';
+import {BattleRadio} from './radio/channel.js';
 import {WeaponSound} from './weaponSound.js';
 import {clamp,rng,MARK42} from './common.js';
 const Hz=n=>440*2**((n-69)/12);
 export class Sound{
- constructor(settings,bank,Beds){this.Beds=Beds;this.map=0;this.epic=false;this.bankSource=this.packed=bank;this.s=settings;this.ctx=null;this.last={};this.bus=null;this.playing=false;this.beat=0;this.next=0}
+ constructor(settings,bank,Beds,recordings){this.recordings=recordings;this.Beds=Beds;this.map=0;this.epic=false;this.bankSource=this.packed=bank;this.s=settings;this.ctx=null;this.last={};this.bus=null;this.playing=false;this.beat=0;this.next=0}
  prepare(){
    if(this.weapons||!this.s.volume||typeof this.packed!=='string')return;
    this.loading??=decodeAsset('samples',this.packed,decodeSamples).then(bank=>{
@@ -31,7 +32,11 @@ export class Sound{
       // Release before the next blade or burst instead of swallowing the attack.
       const limiter=c.createDynamicsCompressor();limiter.threshold.value=-9;limiter.knee.value=6;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.083;
       this.master=c.createGain();this.master.gain.value=this.s.volume/100;
-      out.connect(limiter).connect(this.master).connect(c.destination);
+      limiter.connect(this.master).connect(c.destination);
+      if(this.recordings){
+         this.radio=new BattleRadio(c,limiter,out,this.recordings);
+         this.radio.select(this.radioMode)
+      }else out.connect(limiter)
       this.fx=c.createGain();this.fx.connect(out);this.music=c.createGain();this.scoreMix=c.createGain();this.music.connect(this.scoreMix).connect(out);
       const rand=rng(9455);this.noise=c.createBuffer(1,Math.floor(2*c.sampleRate),c.sampleRate);
       const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=2*rand()-1;
@@ -52,18 +57,21 @@ export class Sound{
     this.master.gain.setTargetAtTime(this.s.volume/100,t,.014);
     const active=this.playing&&this.s.volume>0&&!document.hidden;
     this.music.gain.setTargetAtTime(active?(this.s.music/100)**.68:0,t,.043);
-    this.beds?.update(active,this.s,this.cabin)
+    this.beds?.update(active,this.s,this.cabin);
+    this.radio?.update(this.playing,this.s,document.hidden)
  }
- start(map,epic=false){
+ start(map,epic=false,sim){
     // With no map, resume the same performance at its paused position.
     if(map!==undefined){
        this.map=map;this.epic=epic;this.fieldCabin=this.cabin=false;
        this.beds?.select(map,epic);
+       this.radioMode=!sim||sim.cfg.previewFinish?null:sim.mission?'mission':sim.raid||sim.armada?'ops':'comms';
+       this.radio?.select(this.radioMode);
        this.beat=0
     }
     this.playing=true;this.next=this.ctx?.currentTime||0;this.update()
  }
- stop(){this.last={};this.weapons?.stop(this.ctx.currentTime);this.playing=false;this.update()}
+ stop(){this.last={};this.radio?.stop();this.weapons?.stop(this.ctx.currentTime);this.playing=false;this.update()}
  pulse(type,freq,to,dur,amp,delay=0,pan=0,channel=null,cutoff=0,attack=.003,echo=false){
    const ac=this.ctx;if(!ac||!this.s.volume||!amp)return;
    const t=ac.currentTime+delay;
@@ -99,6 +107,7 @@ export class Sound{
        this.fieldCabin=this.cabin=cabin;
        this.update()
     }
+    if(this.playing)this.radio?.drive(sim);
     const stage=this.weapons?.stage;
     if(!stage||!this.playing)return;
     if(!this.s.volume||document.hidden||sim.result||sim.phase==='draft'||sim.phase==='refit'){

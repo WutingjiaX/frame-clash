@@ -29,6 +29,7 @@ export function battleEvents(app, events) {
   }
 }
 export function battleEvent(app, event) {
+  app.audio.radio?.event(event, app.sim);
   if (event.type === 'comms' || event.type === 'objective') {
     const alert = event.urgent,
       stage = event.type === 'objective';

@@ -40,7 +40,7 @@ function objective(s){
 function instructions(h,s,cabin){
  const sig=s.signals.at(-1);
  if(!sig||s.cd>0||sig.t+sig.length<s.t)return;
- const c=h.ctx,w=h.w,y=cabin?h.h*.183:h.h-20,x=w*.5;
+ const c=h.ctx,w=h.w,y=cabin?h.h*.183:s.watching?Math.max(80,78/h.scale):h.h-20,x=w*.5;
  const warn=sig.who==='警报',ink=warn?danger:cyan;
  const pad=h.app.input.usingPad;
  let words=sig.text;
@@ -50,7 +50,7 @@ function instructions(h,s,cabin){
  }
  c.save();
  c.globalAlpha=sat((sig.length+sig.t-s.t)*3)*sat((s.t-sig.t+.04)*5);
- const width=Math.min(cabin?w*.435:w*.56,118+words.length*16),left=x-width/2;
+ const width=Math.min(cabin?w*.435:s.watching?w*.46:w*.56,118+words.length*16),left=x-width/2;
  h.bar(left-5,y-15,width,31,dark);
  h.text(sig.who,left+44,y+1,14,ink,'center',undefined,800,0,77);
  h.line(left+90,y-9,left+90,y+9,ink);

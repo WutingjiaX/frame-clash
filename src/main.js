@@ -1,4 +1,5 @@
 import { PilotCutin } from './pilotCutin.js';
+import { recordings } from './radio/recordings.js';
 import { BattleBeds } from './battleBeds.js';
 import arsenal from '../assets/arsenal.pcm.gz';
 import { CampaignBoard } from './campaignUI.js';
@@ -33,7 +34,7 @@ class Game {
     const params = new URLSearchParams(location.search);
     Object.assign(this, initialSettings(params));
     this.screen = 'home';
-    this.audio = new Sound(this.s, arsenal, BattleBeds);
+    this.audio = new Sound(this.s, arsenal, BattleBeds, recordings);
     this.portraits = new PilotCutin();
     this.ui = new UI(this);
     this.input = new Controls(this);

@@ -1,3 +1,4 @@
+import { transmission } from './hud/radio.js';
 import { raidHUD } from './raidHUD.js';
 import { missionHUD, opening } from './campaignHUD.js';
 import { canopy } from './canopy.js';
@@ -230,6 +231,7 @@ export class HUD {
         this.mobileAlert = 80 / this.scale;
         this.mobileLine = this.h - 116 / this.scale;
         this.messages(sim, cam, dt);
+        transmission(this, sim);
         return;
       }
       const pad = this.app.input.padUI;
@@ -274,6 +276,7 @@ export class HUD {
         this.text(`⚠ 自爆倒计时 ${armed.fuse.toFixed(1)}s　撤出红圈`, this.w / 2, y, 16, white, 'center', font, 700);
       }
     }
+    transmission(this, sim);
     if (this.cutT > 0) this.rect(0, 0, this.w, this.h, 'rgba(3,11,20,' + sat(this.cutT / 0.16) + ')');
   }
 }

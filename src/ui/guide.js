@@ -132,6 +132,11 @@ export function settingsPanel(ui) {
     ${range('volume', '游戏音量', 0, 100, 1, s.volume + '%')}
     ${range('music', '战斗音乐', 0, 100, 1, s.music + '%')}
     ${range('ambience', '战场环境音', 0, 100, 1, s.ambience + '%')}
+    ${range('radio', '战场无线电', 0, 100, 1, s.radio + '%')}
+    <div class="option"><span>日语男声 · 中文字幕</span><div class="choices">
+      ${button('radioDemo', '试听', 'alt')}
+      ${button('toggle:radioText', s.radioText ? '字幕开' : '字幕关', s.radioText ? 'chosen' : '')}
+    </div></div>
     ${range('zoom', '战斗视距', 0.84, 1.46, 0.01, Math.round(s.zoom * 100) + '%')}
     <div class="option"><span>画面精度</span><div class="choices">${['流畅', '均衡', '精细'].map((n, i) => button('quality:' + i, n, s.quality === i ? 'chosen' : '')).join('')}</div></div>
     ${toggle('adaptive', '动态分辨率　·　优先保持 60 帧')}

@@ -228,7 +228,7 @@ export function enterBattle(app, plan) {
   app.finishTime = 0;
   app.lastCmd = {};
   app.last = performance.now();
-  app.audio.start(map, armada || !!app.sim.mission);
+  app.audio.start(map, armada || !!app.sim.mission, app.sim);
   return true;
 }
 
