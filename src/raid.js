@@ -6,7 +6,7 @@ import {weaponName} from './simulation/match.js';
 import {earn,amplify} from './awakening.js';
 import {feedback} from './office.js';
 import {attackPower} from './career.js';
-import {wantsCut} from './cpu.js';
+import {pilotCommand,wantsCut} from './cpu.js';
 import {RaidHull} from './raidHull.js';
 import {initWalk,moveRaid} from './raidMotion.js';
 import {formation} from './formation.js';
@@ -158,6 +158,7 @@ export class Raid extends Battle {
     if(this.t>=this.stagger&&!a.act&&a.target===this.boss&&this.fractures<4)this.findTarget(a);
     const b=a.target,d=b.p.distanceTo(a.p),dy=b.p.y-a.p.y,close=a.st.sword||a.id===RAPTOR;
     const danger=this.pattern.some(q=>q.fire>this.t&&q.fire<this.t+.31&&exposedTo(q,centerOf(a)));
+    if(a.st.dragon)return pilotCommand(this,a,danger);
     const range=close?10:Math.min(44,.65*a.st.range);
     const c={up:dy>3,down:dy< -5,z:d>range+6?1:d<range-10?-.55:0,x:close?0:.38*Math.cos(this.t*.65+a.key),
        dashHeld:d>range+32&&a.sprint>.23};

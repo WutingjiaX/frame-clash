@@ -8,7 +8,10 @@ export function applyFrame(sim, packet, selfKey, first) {
     actors = sim.actors,
     team = state.actors[selfKey - 1].team;
   if (sim.raid) actors.ports = sim.parts;
-  if (sim.armada) actors.ports = sim.fleet.ports;
+  if (sim.armada) {
+    actors.ports = sim.fleet.ports;
+    actors.fleetUnits = sim.fleet.units;
+  }
   for (const [index, fields] of state.actors.entries()) {
     const actor = actors[index],
       old = actor.p,
@@ -98,7 +101,7 @@ export function applyFrame(sim, packet, selfKey, first) {
     sim.cover[index].alive = alive;
   });
   if (sim.fleet) {
-    sim.fleet.receive(state.fleet, team);
+    sim.fleet.receive(state.fleet, team, actors);
     sim.fleet.tally = sim.player.escortKills || 0;
     if (sim.armada)
       for (const u of sim.fleet.ships) u.open = actors.some((a) => a.deck === u.index && a.latch >= 1 && !a.dead);

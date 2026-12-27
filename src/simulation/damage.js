@@ -170,7 +170,10 @@ export function damage(
     b.dash = b.evadeWindow = b.retreat = b.brace = 0;
     b.guard = false;
   }
-  if (solid && b.hp) impactWear(sim, a, b, amount, pos, dir, melee, sweep);
+  // Patrol fire chips HP and can be guarded, but a screen of respawning
+  // fighters must not shred a subsystem or reset a pilot's action.
+  const patrol = kind === 'escort';
+  if (solid && b.hp && !patrol) impactWear(sim, a, b, amount, pos, dir, melee, sweep);
   const shell = kind === 'shell' && amount >= 100;
   const blast =
     shell ||
@@ -180,6 +183,7 @@ export function damage(
     kind === 'artillery' ||
     (kind === 'mortar' && amount >= 90);
   const light =
+    patrol ||
     kind === 'dragoon' ||
     kind.startsWith('aux') ||
     !!a.procNames?.[kind] ||
@@ -206,6 +210,7 @@ export function damage(
     solid &&
     !armored &&
     (!b.strainGrace || core || overCut || continuing || limit || (melee && finish && !b.breed)) &&
+    !patrol &&
     !assistHit(kind);
   if (stagger && !b.armorBreak) {
     const factor = melee ? 0.67 : light ? 0.82 : blast ? 1.18 : 1.14;

@@ -65,6 +65,7 @@ export function shine(sim,a,b,damage){
 function sweep(sim,a,radius,arc,dmg,kind,hold){
    const f=V(Math.sin(a.yaw),0,Math.cos(a.yaw));
    const origin=chest(a);
+   if(sim.armada)sim.fleet.sweepArc(sim,a,origin,f,radius,arc);
    for(const {target:b,point} of sim.areaTargets(a,origin,radius,chest)){
       const dir=point.clone().sub(origin);
       if(dir.length()>radius||dir.normalize().dot(f)<arc||!sim.raid&&!sim.line(a,b))continue;

@@ -118,6 +118,13 @@ export function shipsRadar(h,sim,f,r,x,y,radius,scale){
       h.poly([sx-k,sy,sx,sy-k,sx+k,sy,sx,sy+k],c,!ship.flag,1.6);
       if(a.target?.shipId===ship.index)h.arc(sx,sy,k+3,white,1.6)
    }
+   // The patrol dots share the fleet map's distance scale. Draw incoming
+   // bearings outside the central cluster so they don't hide the pilot.
+   for(const u of sim.fleet.fighters)if(!u.dead&&u.run?.key===a.key){
+      const q=u.p.clone().sub(a.p),angle=Math.atan2(-q.dot(f),q.dot(r));
+      h.arc(x,y,26,bg,6,angle-.21,angle+.21);
+      h.arc(x,y,26,gold,3,angle-.18,angle+.18)
+   }
 }
 export function fleetHUD(h,sim,cam){
    const a=sim.player,f=sim.fleet,b=a.target,home=f.flag(0),foe=f.flag(1);
@@ -170,7 +177,18 @@ export function fleetHUD(h,sim,cam){
       h.text(key,k+w*.5,base+19,13,c,'center',font,700,0,w-2);
       ink(h,action,k+w+6,base+19,13,white)
    }
-   for(const r of f.rounds)if(!a.dead&&(r.threat===a.key||r.pilot===a)){
+   // Mark the one or two pilots actually making an attack pass. Do not
+   // flood the target cycle or paint all 72 patrol machines on the HUD.
+   for(const u of f.fighters)if(!a.dead&&!u.dead&&u.run?.key===a.key){
+      const k=h.project(u.p,cam);
+      if(k.behind||k.x<24||k.x>h.w-24||k.y<40||k.y>base-24)continue;
+      const radius=clamp(730/Math.max(1,u.p.distanceTo(cam.position)),11,36);
+      const aiming=u.aim===a||u.fire>0;
+      brackets(h,k.x,k.y,radius,aiming?coral:gold,6);
+      if(aiming&&Math.hypot(k.x-mid,k.y-h.h*.5)>90)
+         ink(h,'量产机  '+Math.round(u.p.distanceTo(a.p))+' m',k.x,k.y-radius-12,13,coral,'center',108,3)
+   }
+   for(const r of f.rounds)if(!a.dead&&r.source.ship&&(r.threat===a.key||r.pilot===a)){
       const k=h.project(r.to,cam);
       if(k.behind)continue;
       const ratio=r.age/r.travel;

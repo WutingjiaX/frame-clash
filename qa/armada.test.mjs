@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {V,PI,units} from '../src/common.js';
 import {Armada,ARMADA} from '../src/armada.js';
 import {Battle,centerOf} from '../src/battle.js';
+import {dragonAction} from '../src/dragon.js';
 import {at,anchor,GENERATOR,BATTERY,ENGINE,HULL,DOCK,REACTOR,active} from '../src/warfleet.js';
 import {applyFrame,smoothFrame} from '../src/online.js';
+import {snapshot,pack} from '../src/protocol/snapshot.js';
 import {Rooms} from '../server/matches.mjs';
 
 const dt=1/120;
@@ -180,6 +182,149 @@ test('fleet fire actually strikes pilots but its forecast can be dodged or block
       f.resolve(sim,r);return a.max-a.hp
    };
    assert.ok(trial('hit')>0);assert.equal(trial('escape'),0);assert.ok(trial('guard')<trial('hit'))
+});
+test('interceptors leave patrol in pairs at most, telegraph, and return to the same lane on both clients',()=>{
+   const {sim,a,f}=war();
+   sim.cd=2;
+   run(sim,120);
+   assert.ok(!f.fighters.some(u=>u.run)&&!f.rounds.some(r=>r.pilot));
+   sim.cd=0;sim.t=2;
+   const pilots=sim.actors;
+   const close=f.fighters.filter(u=>u.team===1).sort((u,v)=>u.p.distanceTo(a.p)-v.p.distanceTo(a.p));
+   pilots[2].p.set(310,0,310);
+   for(const u of f.units){u.aim=null;u.cool=20}
+   for(const u of close.slice(0,5))u.cool=.5;
+   run(sim,1);
+   const pair=f.fighters.filter(u=>u.run?.key===a.key);
+   assert.equal(pair.length,2);
+   for(const u of pair)assert.equal(u.aim,a);
+   const view=new Armada(sim.cfg,1234);
+   const sync=()=>applyFrame(view,JSON.parse(JSON.stringify({state:snapshot(sim),events:[]})),2,true);
+   run(sim,55);sync();
+   const u=pair[0],copy=view.fleet.units[u.index];
+   assert.equal(copy.aim,view.actors[0]);assert.equal(copy.team,0);
+   assert.ok(copy.p.distanceTo(u.p)<1e-5&&copy.v.distanceTo(u.v)<1e-5);
+   const lane=new Armada(sim.cfg,f.seed).fleet;
+   for(const ship of lane.ships)ship.progress=f.ships[ship.index].progress;
+   lane.advance(f.time);
+   assert.ok(lane.units[u.index].p.distanceTo(u.p)>1);
+   const lost=f.losses[1];f.hit(sim,u,a);
+   assert.equal(u.run,null);assert.equal(u.aim,null);
+   assert.equal(f.losses[1],lost+1);
+   run(sim,39);sync();
+   assert.ok(!f.rounds.some(r=>r.source===u));
+   assert.ok(view.fleet.rounds.some(r=>r.threat===a.key));
+   for(const q of f.fighters)q.cool=20;
+   run(sim,250);sync();
+   assert.ok(!pair[1].run&&!view.fleet.units[pair[1].index].run)
+});
+test('a patrol shot can be guarded or dodged and never staggers, steals a combo or damages parts',()=>{
+   function trial(defense){
+      const {sim,a,f}=war({slot:0}),u=f.fighters.find(q=>q.team===1);
+      for(const q of f.units)q.cool=30;
+      a.p.set(310,34,185);a.yaw=0;a.inv=0;
+      u.p.copy(centerOf(a));u.p.z+=42;
+      const h=a.act={kind:'slash'},string=a.string={count:2};
+      if(defense==='guard'){a.guard=true;a.guardTime=.31}
+      f.launch(sim,u,a);
+      const r=f.rounds.at(-1);
+      assert.equal(r.threat,a.key);assert.equal(sim.incoming(a).label,'量产机');
+      if(defense==='dodge')a.p.x-=17;
+      if(defense==='inv')a.inv=.8;
+      const hp=a.hp,wear=[...a.wear];
+      for(let i=0;i<65;i++)f.step(sim,dt);
+      assert.equal(a.stun,0);assert.equal(a.heat,0);
+      assert.equal(a.act,h);assert.equal(a.string,string);assert.deepEqual([...a.wear],wear);
+      if(!defense){
+         const hits=sim.drain().filter(e=>e.type==='damage'&&e.b===a);
+         assert.equal(hits.length,1);assert.equal(hits[0].kind,'escort');
+         const packet={state:snapshot(sim),events:pack(hits)};
+         const view=new Armada(sim.cfg,9);
+         const [hit]=applyFrame(view,JSON.parse(JSON.stringify(packet)),2,true);
+         assert.equal(hit.a,view.fleet.units[u.index].gun);assert.equal(hit.a.team,0);
+         assert.equal(hit.b,view.actors[0]);assert.equal(hit.b.hp,a.hp)
+      }
+      return hp-a.hp
+   }
+   const direct=trial(),guarded=trial('guard');
+   assert.ok(direct>guarded&&guarded>0);
+   assert.equal(trial('dodge'),0);assert.equal(trial('inv'),0)
+});
+test('a live funnel barrier intercepts a fighter salvo on the shield before it reaches the pilot',()=>{
+   const {sim,a,f}=war({slot:3});
+   for(const u of f.units)u.cool=20;
+   a.p.set(310,34,185);a.yaw=0;
+   run(sim,1); // settle docked funnels at the pilot's new location
+   run(sim,1,{sub:true,block:true});run(sim,45);
+   assert.ok(a.field&&a.planes.length);
+   const u=f.fighters.find(q=>q.team===1);
+   u.p.copy(centerOf(a));u.p.z+=42;
+   const bank=a.bank;
+   f.launch(sim,u,a);
+   for(let i=0;i<65;i++)f.step(sim,dt);
+   const block=sim.drain().find(e=>e.type==='intercept'&&e.a===a);
+   assert.ok(block&&block.pos.distanceTo(centerOf(a))>4);
+   assert.equal(a.hp,a.max);assert.ok(a.bank<bank)
+});
+test('a hostile suit crossing a ship or wingman tracer takes one hit, friendly suits do not intercept',()=>{
+   for(const ship of [false,true]){
+      const {sim,a,f}=war({slot:0});
+      for(const u of f.units)u.cool=20;
+      const gun=f.units.find(u=>u.team===1&&u.ship===ship&&!u.flag);
+      const ally=sim.actors[1],target=sim.actors[2];
+      gun.p.set(310,38.1-(ship?9.2*gun.size:0),230+(ship?24*gun.size:0));
+      ally.p.set(310,34,218);a.p.set(310,34,186);target.p.set(310,34,140);
+      f.launch(sim,gun,target);
+      const r=f.rounds.at(-1);
+      assert.equal(r.threat,target.key);
+      f.step(sim,r.travel*.62);
+      assert.ok(!f.rounds.includes(r)&&a.hp<a.max);
+      const hp=a.hp;f.step(sim,r.travel);
+      assert.equal(a.hp,hp);assert.equal(target.hp,target.max);assert.equal(ally.hp,ally.max)
+   }
+});
+test('a home hull screens aimed patrol fire, and an invulnerable flagship cannot take the overrun',()=>{
+   const {sim,a,f,home}=war();
+   const u=f.fighters.find(q=>q.team===1);
+   u.p.copy(at(home,47,0,0));
+   a.p.copy(at(home,-47,0,0));a.p.y-=4.1;
+   f.launch(sim,u,a);
+   const r=f.rounds.at(-1),hp=home.hp;
+   assert.equal(r.target.shipId,home.index);assert.ok(!r.threat);
+   f.resolve(sim,r);assert.equal(a.hp,a.max);assert.equal(home.hp,hp)
+});
+test('a pilot cannot take endpoint splash through a hull that moved into the shot after launch',()=>{
+   const {sim,a,f,home}=war();
+   const u=f.fighters.find(q=>q.team===1);
+   a.p.copy(at(home,-47,0,0));a.p.y-=4.1;
+   u.p.copy(at(home,47,0,0));
+   home.p.y+=75;
+   f.launch(sim,u,a);
+   const r=f.rounds.at(-1);
+   assert.equal(r.pilot,a);
+   home.p.y-=75;
+   f.resolve(sim,r);
+   assert.equal(a.hp,a.max)
+});
+test('a dragon pilot clears light units in the actual ice cone or awakened spin without changing lock',()=>{
+   const {sim,a,f,enemy}=war({slot:10});
+   const [front,behind,far]=f.fighters.filter(q=>q.team!==a.team);
+   const ally=f.fighters.find(q=>q.team===a.team);
+   const lock=a.target;
+   a.p.set(304,42,285);a.yaw=0;
+   front.p.set(309,46,300);behind.p.set(304,46,269);
+   far.p.set(304,46,325);ally.p.copy(front.p);
+   const sweep=dragon=>dragonAction(sim,a,{kind:'dragon',dragon,t:.4,tick:0,len:.81,target:lock});
+   sweep(3);
+   assert.ok(front.dead&&!behind.dead&&!far.dead&&!ally.dead);
+   a.awake=12;sweep(6);
+   assert.ok(behind.dead&&!far.dead&&!ally.dead);
+   assert.equal(a.target,lock);
+   assert.equal(a.escortKills,2);
+   a.p.copy(at(enemy,0,0,0));a.p.z-=34;a.p.y-=4.2;
+   far.p.copy(enemy.p);
+   a.awake=0;sweep(3);
+   assert.ok(!far.dead)
 });
 test('hostile deck is locked before shield collapse, tracks ship, and permits a real reactor kill',()=>{
    const {sim,a,f,enemy}=war();

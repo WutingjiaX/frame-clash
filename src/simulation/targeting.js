@@ -163,6 +163,16 @@ export function incoming(sim, a) {
     }
   }
   const center = centerOf(a);
+  if (sim.armada) {
+    for (const r of sim.fleet.rounds) {
+      const eta = r.travel - r.age;
+      if (r.threat !== a.key || eta > 0.49 || r.source.team === a.team) continue;
+      const projected = center.clone().addScaledVector(a.v, eta);
+      if (projected.distanceTo(r.to) < (r.source.ship ? 14 : 6)) {
+        warn(eta, r.from, r.source.ship ? '舰炮' : '量产机');
+      }
+    }
+  }
   for (const s of sim.shots) {
     if (s.a.team === a.team || s.type === 'pellet') continue;
     const relative = s.v.clone().sub(a.v),

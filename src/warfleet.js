@@ -2,6 +2,7 @@ import {T,V,clamp,PI,rng} from './common.js';
 import {physicsReady} from './rapier.js';
 import {CEILING} from './layout.js';
 import {Fleet,cruisers} from './fleet.js';
+import {intercept,bankPass,crossfire} from './fleetIntercept.js';
 
 export const GENERATOR=0,BATTERY=1,ENGINE=2,HULL=3,REACTOR=4,DOCK=5;
 export const stationNames=['护盾发生器','主炮阵列','推进引擎','舰桥','反应堆','补给甲板'];
@@ -32,7 +33,8 @@ export function approach(p,u){
 }
 function hardpoint(u,section){
    const key=1+u.index*6+section;
-   return {port:key,key:-key,shipId:u.index,section,team:u.team,st:{name:stationNames[section],moves:['舰炮'],glow:u.color,ui:u.team?'#ff7867':'#55eaff'},
+   const source=u.ship?{port:key,shipId:u.index,section}:{fighterId:u.index};
+   return {...source,key:-key,team:u.team,st:{name:u.ship?stationNames[section]:'量产机',moves:[u.ship?'舰炮':'量产机射击'],glow:u.color,ui:u.team?'#ff7867':'#55eaff'},
       p:V(),v:V(),kick:V(),yaw:u.team?PI:0,hp:1,max:1,dead:false,brace:1,airborne:true,
       dealt:0,gauge:0,kills:0,highCombo:0,shots:0,hit:0,weaponDamage:Object.create(null)}
 }
@@ -164,6 +166,8 @@ export class WarFleet extends Fleet{
           this.ports.push(b);return b
        })
     }
+    this.fighters=this.units.slice(cruisers);
+    for(const u of this.fighters)u.gun=hardpoint(u,0);
     this.advance(0)
  }
  advance(t){
@@ -179,7 +183,13 @@ export class WarFleet extends Fleet{
        u.v.set(f*.081*Math.cos(angle)*orbit,.33*Math.cos(m*.11+k),f*.092*Math.cos(m*.092+k)*(k===0?9:k<4?24:16)).multiplyScalar(speed);
        syncShip(u)
     }
-    for(let i=cruisers;i<this.units.length;i++)deconflict(this.units[i],this.ships)
+    for(const u of this.fighters){
+       if(u.run)bankPass(u,t);
+       deconflict(u,this.ships);
+       const a=u.gun;
+       a.p.copy(u.p);a.p.y-=4.1;a.v.copy(u.v);a.team=u.team;a.st.glow=u.color;
+       a.st.ui=u.team?'#ff7867':'#55eaff'
+    }
  }
  links(team){return this.ships.filter(u=>u.team===team&&u.relay&&active(u)&&u.ports[GENERATOR].hp>0)}
  flag(team){return this.ships.find(u=>u.flag&&u.team===team)}
@@ -197,16 +207,21 @@ export class WarFleet extends Fleet{
     data.armada=this.ships.map(u=>[u.progress,...u.ports.map(b=>b.hp).slice(0,5),u.salvo,u.shock,u.wreck||0]);
     data.losses=[...this.losses];data.destroyed=[...this.destroyed];
     data.alerts=this.rounds.map(r=>r.pilot?.key||0);
+    data.runs=this.fighters.filter(u=>u.run).map(u=>[u.index,u.run.key,u.run.start,...u.run.offset.toArray()]);
+    data.locks=this.units.filter(u=>u.aim?.st&&!u.aim.port).map(u=>[u.index,u.aim.key]);
     return data
  }
- receive(frame,team){
+ receive(frame,team,actors){
     // Keep port identities stable for shot targets and active melee strings.
     if(this.seed!==frame.seed){
        this.seed=frame.seed;
        const units=new Fleet(this.seed).units;
        for(const u of this.units)if(!u.ship)u.size=units[u.index].size
     }
+    for(const u of this.fighters)u.run=null;
+    for(const [i,key,start,x,y,z] of frame.runs||[])this.units[i].run={key,start,offset:V(x,y,z)};
     super.receive(frame,team);
+    if(actors)for(const [i,key] of frame.locks||[])this.units[i].aim=actors[key-1];
     this.losses=[frame.losses[team],frame.losses[1-team]];this.destroyed=[frame.destroyed[team],frame.destroyed[1-team]];
     frame.armada.forEach(([t,g,b,e,h,r,salvo,shock,wreck],i)=>{
        const u=this.ships[i];u.progress=t;u.salvo=salvo;u.shock=shock;u.wreck=wreck;
@@ -291,18 +306,25 @@ export class WarFleet extends Fleet{
  }
  launch(sim,u,target,assist=null){
     if(!active(u)||!active(target)||u.team===target.team||u.ship&&!gunsReady(u))return;
-    const pilot=target.st&&!target.port?target:null;
-    const capital=target.port||target.ship;
+    let pilot=target.st&&!target.port?target:null;
     const point=target.st?center(target):target.p.clone();
     const from=u.ship?at(u,0,9.2,24):u.p.clone();
     if(!u.ship)from.addScaledVector(point.clone().sub(from).normalize(),2.86);
     const dir=point.clone().sub(from);
-    const travel=clamp(dir.length()/(u.ship?246:156),pilot?.66:.096,1.73);
-    const to=point.addScaledVector(target.v,travel*(pilot?.48:1));
+    let travel=clamp(dir.length()/(u.ship?246:156),pilot?(u.ship?.66:.38):.096,1.73);
+    const to=point.addScaledVector(target.v,travel*(pilot?(u.ship?.48:.73):1));
     const miss=!pilot&&!assist&&this.rand()<(u.ship?.105:.65);
     if(miss)to.y+=this.rand()<.5?13:-13;
+    if(pilot){
+       const wall=this.collide(from,to,u.team,.18,{t:Infinity});
+       if(wall.target){
+          target=wall.target;pilot=null;to.copy(wall.point);
+          travel=Math.max(.096,travel*wall.t)
+       }
+    }
+    const capital=target.port||target.ship;
     const side=V(-dir.z,0,dir.x).normalize();
-    this.rounds.push({from,to,travel,side,age:0,source:u,target,capital,pilot,threat:pilot?.key,miss,assist});
+    this.rounds.push({from,to,travel,side,age:0,source:u,target,capital,pilot,threat:pilot?.key,miss,assist,armed:!sim.cd});
     u.lastAim=to.clone();u.fire=.21;
     if(u.ship)sim.emit('broadside',{pos:from,assist:!!assist})
  }
@@ -316,7 +338,10 @@ export class WarFleet extends Fleet{
  }
  choose(sim,u){
     if(u.ship&&!gunsReady(u))return null;
-    if(u.ship){
+    if(!u.ship){
+       const pilot=intercept(this,sim,u);
+       if(pilot)return pilot
+    }else if(!sim.cd){
        let nearest=null,range=u.flag?118:84;
        for(const a of sim.actors)if(active(a)&&a.team!==u.team){
           const d=u.p.distanceTo(a.p);
@@ -335,13 +360,30 @@ export class WarFleet extends Fleet{
     }
     return target
  }
+ hitPilot(sim,r,q,pos){
+    const {source:u,assist}=r;
+    const a=assist||(u.ship?u.ports[BATTERY]:u.gun);
+    const power=assist?210:u.flag?142:u.ship?112:46;
+    sim.damage(a,q,power,assist?'fireSupport':u.ship?'naval':'escort',pos,false,r.to.clone().sub(r.from))
+ }
+ // Light units have no lock slot. Catch them in the same volume as a
+ // pilot, without letting a sweeping attack cut through the defending hull.
+ sweepArc(sim,a,origin,forward,radius,arc){
+    for(const q of this.fighters){
+       if(q.dead||q.team===a.team||q.p.distanceToSquared(origin)>radius*radius)continue;
+       if(q.p.clone().sub(origin).normalize().dot(forward)<arc)continue;
+       if(!this.collide(origin,q.p,a.team,.08,{t:Infinity}).target)this.hit(sim,q,a)
+    }
+ }
  resolve(sim,r){
     const {target:q,to,source:u,pilot,assist}=r;
     if(r.miss)return;
     if(pilot){
-       if(!active(q)||center(q).distanceTo(to)>(assist?14:9.8)){sim.emit('hullHit',{pos:to});return}
-       const a=assist||u.ports[BATTERY];
-       sim.damage(a,q,assist?210:u.flag?142:112,assist?'fireSupport':'naval',to,false,to.clone().sub(r.from));
+       if(!active(q)||center(q).distanceTo(to)>(assist?14:u.ship?9.8:3.2)){sim.emit('hullHit',{pos:to});return}
+       // A moving ship may have entered the line after the shot was fired.
+       const wall=this.collide(r.from,center(q),u.team,.18,{t:Infinity});
+       if(wall.target){sim.emit('hullHit',{pos:wall.point});return}
+       this.hitPilot(sim,r,q,to)
     }else if(r.capital){
        const ship=q.port?this.ships[q.shipId]:q;
        if(!active(ship))return;
@@ -354,7 +396,10 @@ export class WarFleet extends Fleet{
  hit(sim,q,by){
     if(q.ship)return;
     super.hit(sim,q,by);
-    if(q.dead)this.losses[q.team]++
+    if(q.dead){
+       q.run=q.aim=null;
+       this.losses[q.team]++
+    }
  }
  step(sim,dt){
     this.time+=dt;
@@ -381,10 +426,14 @@ export class WarFleet extends Fleet{
        if(u.cool>0)continue;
        u.cool=u.ship?3.25+this.rand()*1.7:1.61+this.rand()*2.34;
        const target=u.aim;u.aim=null;
-       if(target&&(!sim.cd||!u.ship&&!target.ship))this.launch(sim,u,target)
+       if(target&&(!sim.cd||!u.ship&&!target.ship&&!target.st))this.launch(sim,u,target)
     }
     for(let i=this.rounds.length-1;i>=0;i--){
-       const r=this.rounds[i];r.age+=dt;
+       const r=this.rounds[i];
+       if(!sim.cd&&r.armed&&crossfire(this,sim,r,r.age+dt)){
+          this.rounds.splice(i,1);continue
+       }
+       r.age+=dt;
        if(r.age<r.travel)continue;
        this.rounds.splice(i,1);
        if(!sim.cd)this.resolve(sim,r)

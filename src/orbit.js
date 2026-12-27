@@ -45,7 +45,7 @@ export function orbitScene(parent,custom=false){
       for(const u of fleet.units){
          if(u.dead&&(!fleet.armada||!u.ship||u.flag||u.wreck>=2.72))continue;
          const dist=u.p.distanceTo(cam.position);
-         const k=u.ship&&fleet.armada?1:sat((dist-8)/11);
+         const k=u.ship&&fleet.armada?1:u.run?sat((dist-3)/5):sat((dist-8)/11);
          if(!u.ship&&k<=0)continue;
          bound.center.copy(u.p);bound.radius=u.ship?63*u.size:9;
          if(!frustum.intersectsSphere(bound))continue;
@@ -91,7 +91,7 @@ export function orbitScene(parent,custom=false){
                const fire=V(4,5,-16).applyMatrix4(dummy.matrix);
                fx.glow(fire,12+Math.sin(t*36)*2,0xff5614,1.8);fx.glow(fire,6,0xffc755,1.82)
             }
-         }else for(const s of sides)jet(s*.81,-2.16,.18*k,3.2*k);
+         }else for(const s of sides)jet(s*.81,-2.16,(u.run?.25:.18)*k,(u.run?6.4:3.2)*k);
          if(u.fire>0)fx.glow(V(0,u.ship?5:0,u.ship?16:2).applyMatrix4(dummy.matrix),u.fire*(u.ship?56:12),u.color,1.55);
          if(u.flash>0)fx.glow(u.p,u.flash*(u.ship?157:42),0xffb15a,1.42)
       }
@@ -99,7 +99,7 @@ export function orbitScene(parent,custom=false){
       for(const r of fleet.rounds){
          const {from,to,age,travel,source,side}=r,ship=source.ship,f=age/travel;
          const a=from.clone().lerp(to,Math.max(0,f-(ship?.4:.24))),b=from.clone().lerp(to,f);
-         const width=ship?(fleet.armada?.62:1.16):.206;
+         const width=ship?(fleet.armada?.62:1.16):r.threat?.38:.206;
          fx.lightPaths.naval(a,b,width,source,age,travel);
          if(ship){
             a.addScaledVector(side,2.9);b.addScaledVector(side,2.9);fx.lightPaths.naval(a,b,fleet.armada?.27:.54,source,age,travel,false);

@@ -10,6 +10,7 @@ export function event(hud, e) {
   const { a, b, type } = e;
   feedback(hud, e);
   if (type === 'storyHit') {
+    hud.impactSource = '';
     hud.redT = e.guard ? 0.079 : 0.31;
     hud.impactFrom = Math.atan2(-e.dir.x, -e.dir.z);
     hud.impactAmount = e.amount;
@@ -52,6 +53,7 @@ export function event(hud, e) {
       }
     }
     if (b.isPlayer) {
+      hud.impactSource = e.kind === 'escort' ? '量产机' : e.kind === 'naval' || e.kind === 'fireSupport' ? '舰炮' : '';
       hud.redT = e.guard ? 0.079 : 0.31;
       // A direct shell applies force along the shooter's current
       // bearing. The pilot sees the strike on the actual side hit,
@@ -233,8 +235,11 @@ export function messages(hud, sim, cam, dt) {
       c.globalAlpha = sat(hud.redT * 8);
       hud.arc(w / 2, h / 2, 155, red, 2, theta - 0.39, theta + 0.39);
       const simultaneous = !sim.watching && !sim.cd && !a.inv && hud.threat?.at > sim.t;
-      hud.bearingCue(theta, sector(theta + half) + '受击', red, 0, hud.impactAmount, simultaneous);
+      hud.bearingCue(theta, sector(theta + half) + (hud.impactSource || '受击'), red, 0, hud.impactAmount, simultaneous);
       c.restore();
+    } else if (sim.armada && hud.impactSource) {
+      hud.text(hud.impactSource + '  −' + hud.impactAmount, w / 2 + Math.cos(theta) * 125,
+        h / 2 + Math.sin(theta) * 125, 15, red, 'center', font, 700, 4);
     }
   }
   const cannon = a.gauge >= 100 && !hud.ready,

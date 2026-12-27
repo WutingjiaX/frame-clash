@@ -1,6 +1,6 @@
 import {RAPTOR} from './content/roster.js';
 import {earn,amplify} from './awakening.js';
-import {wantsCut} from './cpu.js';
+import {pilotCommand,wantsCut} from './cpu.js';
 import {gainBurst,impulseReach,clamp} from './common.js';
 import {attackPower} from './career.js';
 import {chart,clearFlight,approachDeck} from './boarding.js';
@@ -132,11 +132,20 @@ export class Armada extends Battle{
     if(!active(b))return {};
     const d=dist(a,b),height=b.p.y-a.p.y;
     if(!b.port)return super.brain(a,dt);
-    // Do not replay a gun burst or a buffered skill against the next pilot.
-    if(o.target!==b.key){o.target=b.key;o.think=0;a.fireBuf=a.meleeBuf=0;a.request=''}
     const ship=this.fleet.ships[b.shipId];
     const home=b.team===a.team;
-    if(home||ship.flag&&!this.fleet.guards(ship)&&!ship.ports[GENERATOR].hp&&!a.ace){
+    const board=home||ship.flag&&!this.fleet.guards(ship)&&!ship.ports[GENERATOR].hp&&!a.ace;
+    // A human pilot keeps control of the team's shared salvo.
+    const salvo=d<128&&!a.down&&!a.stun&&!a.fall&&!a.launch&&!this.fleet.flag(a.team).salvo&&
+       !this.actors.some(q=>q.team===a.team&&q.isPlayer);
+    if(a.st.dragon&&!board){
+       const c=pilotCommand(this,a);
+       if(salvo&&canAim(a,b))c.salvo=true;
+       return c
+    }
+    // Do not replay a gun burst or a buffered skill against the next pilot.
+    if(o.target!==b.key){o.target=b.key;o.think=0;a.fireBuf=a.meleeBuf=0;a.request=''}
+    if(board){
        const close=approach(a.p,ship)<boardingRange;
        return {board:close,z:close?0:1,dashHeld:!close&&d>70&&a.sprint>.18,
           up:!close&&height>7,down:!close&&height< -6,fire:!home&&!close&&d<a.st.range}
@@ -149,8 +158,7 @@ export class Armada extends Battle{
     o.think=this.t+[.224,.137,.089][this.cfg.diff];
     o.fire=o.melee=false;
     if(!canAim(a,b))return c;
-    // Only the all-computer fleet can spend the team's shared salvo.
-    if(d<128&&!this.fleet.flag(a.team).salvo&&!this.actors.some(q=>q.team===a.team&&q.isPlayer))c.salvo=true;
+    if(salvo)c.salvo=true;
     if(d<92&&!a.act&&a.resolve>=100&&!a.awake&&!a.fatigue)c.awaken=true;
     if(!a.act&&wantsCut(a,d)&&!b.down&&!b.retreat)c.rail=true;
     else if(a.st.sword&&!a.act&&a.gauge>=100&&d<=a.st.range&&!b.down&&!b.retreat)c.ult=true;

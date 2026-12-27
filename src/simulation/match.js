@@ -57,6 +57,8 @@ export function weaponName(a, kind) {
   }
   if (a.st?.sf && kind === 'vulcan') return '头部机关炮';
   if (kind === 'fireSupport') return '旗舰火力支援';
+  if (kind === 'escort') return '量产机射击';
+  if (kind === 'naval') return '舰炮';
   if (kind.startsWith('aux') && modules[kind.slice(3)]) return modules[kind.slice(3)].name;
   if (a.procNames?.[kind]) return a.procNames[kind];
   if (kind === 'slash' && a.act?.over) return a.st.moves[5];

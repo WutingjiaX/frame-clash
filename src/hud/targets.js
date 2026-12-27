@@ -271,7 +271,7 @@ export function targeting(hud, sim) {
   if (!threat || a.inv || threat.at <= sim.t) return;
   const { origin, label } = threat,
     eta = threat.at - sim.t;
-  if (hud.time > hud.warnAt && label !== '射击') {
+  if (hud.time > hud.warnAt && label !== '射击' && label !== '量产机') {
     hud.app.audio.event({ type: 'warning', a, pos: origin }, sim);
     hud.warnAt = hud.time + 0.58;
   }
@@ -280,9 +280,11 @@ export function targeting(hud, sim) {
     Math.atan2(origin.x - a.p.x, origin.z - a.p.z) -
     half;
   const color = eta < 0.15 ? red : orange;
+  const fleetCue = (label === '量产机' || label === '舰炮') && !hud.app.cockpit?.active;
   const x = hud.w / 2,
     y = hud.h / 2,
-    rad = 157 + eta * 112;
+    // Keep fleet fire outside the ship's nameplate and device meter.
+    rad = fleetCue ? clamp(y - 147, 100, 230) : 157 + eta * 112;
   c.save();
   c.translate(x, y);
   c.rotate(theta);
@@ -301,5 +303,8 @@ export function targeting(hud, sim) {
       0,
       hud.redT > 0
     );
-  } else hud.text(label, x + dx, y + dy, 15, color, 'center', font, 700, 4);
+  } else {
+    if (fleetCue) hud.bar(x + dx - 33, y + dy - 12, 66, 24, dark, 5);
+    hud.text(label, x + dx, y + dy, 15, color, 'center', font, 700, fleetCue ? 0 : 4);
+  }
 }

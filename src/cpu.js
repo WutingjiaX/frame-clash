@@ -5,6 +5,7 @@ import {canAim,canTech,facing,right} from './simulation/rules.js';
 import {chaseBonus,follow} from './links.js';
 import {EDGE} from './layout.js';
 import {broken,failures,SHIELD,tracking} from './wear.js';
+import {dragonAttack,flyDragon} from './dragonTactics.js';
 
 // Keep controller state out of player identity, damage scaling and the wire.
 // All distances here are preferences; the battle still validates each action.
@@ -89,17 +90,20 @@ function move(s,a,b,d,clear,role,o,c,level){
       c.z=1;c.x=0;c.up=c.down=false;c.dashHeld=true
    }
 }
-function defend(s,a,b,d,o,c,level){
+function defend(s,a,b,d,o,c,level,hazard){
    const danger=s.incoming(a);
    const blast=s.zones.some(z=>z.a?.team!==a.team&&z.left<.49&&z.p&&distance(a,z)<z.r+2);
    const rush=cutting(b)&&!b.act.connected&&d<23&&facing(b,a)<.95;
    const telegraph=['collapse','gravity','ult','unibeam'].includes(b.act?.kind)&&b.act.target===a;
-   if(!blast&&!rush&&!telegraph&&(!danger||danger.eta>.31))return false;
+   if(!hazard&&!blast&&!rush&&!telegraph&&(!danger||danger.eta>.31))return false;
    if(s.t<o.defend||a.dash||a.retreat||a.hot||a.energy<9||a.act&&!cutting(a))return false;
    o.defend=s.t+.39;
-   if(s.rand()>[.18,.52,.79][level])return false;
-   const lateral=blast||telegraph||danger?.label==='轨道炮';
+   if(hazard?!level:s.rand()>[.18,.52,.79][level])return false;
+   const lateral=hazard||blast||telegraph||danger?.label==='轨道炮';
    c.up=c.down=c.dashHeld=false;
+   if(a.st.dragon&&a.awake&&!a.rail&&!a.act&&(rush||lateral||a.dashCD)){
+      c.rail=true;return true
+   }
    if(!rush&&a.nodes&&a.bank>42&&!a.field&&a.nodes[0].state!=='guard'&&s.t>=o.skill){
       c.block=c.sub=true;o.skill=s.t+.8;return true
    }
@@ -137,6 +141,11 @@ function attack(s,a,b,d,clear,role,o,c,level){
       const h=a.act;
       if(!h.connected||h.over||h.blocked)return;
       if(h.heavy)return;
+      if(a.st.dragon&&aim&&mark&&skill&&level&&h.t/h.len>.36){
+         if(full){special('ult');return}
+         if(a.awake&&!a.sub&&d<22){special('sub');return}
+         if(!a.awake&&ready&&!a.ex&&d<33&&h.step===1){special('ex');return}
+      }
       if(a.st.sword&&aim&&mark&&level){
          if(h.knife&&h.step<3||h.assault&&!h.step)return;
          if(h.assault&&!a.gatling&&d<=impulseReach.knife&&!full&&skill){c.fire=c.assist=true;return}
@@ -150,15 +159,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
       return
    }
    if(a.act&&!(mark&&['gravity','cannon','unibeam','calidus','xiphias'].includes(a.act.kind)))return;
-   if(a.st.dragon&&skill){
-      if(full){special('ult');return}
-      if(!a.rail&&(a.awake?d<13&&b.act:a.hp<a.max-220&&d>26)){special('rail');return}
-      if(!a.awake&&aim&&clear&&!a.gatling&&d>14&&d<68){
-         c.assist=c.fire=true;return
-      }
-      if(aim&&!a.headGun&&d<(a.awake?18:132)){special('vulcan');return}
-      if(a.awake&&d>27&&ex){special('ex');return}
-   }
+   if(a.st.dragon)return dragonAttack(s,a,b,d,c,{aim,ready,melee,punish,mark,full,level});
    if(a.st.sword&&aim){
       if(full&&d<=a.st.range&&!b.down&&!b.retreat){special('ult');return}
       if(d<=impulseReach.knife&&!a.gatling&&(a.riposte||b.guard&&b.guardTime>.19)){c.fire=c.assist=true;return}
@@ -194,7 +195,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
       if(a.st.sf&&a.sub&&!a.rail&&aim&&d<162){special('rail');return}
       if(a.nodes&&a.field&&!a.awake&&d<22){special('sub');return}
       const pods=!a.nodes||!a.field&&a.bank>=37&&a.nodes.every(n=>n.state==='dock');
-      const open=!a.sub&&d<(a.st.dragon&&a.awake?27:role.sub)&&pods&&(clear||[0,2,3].includes(a.id))&&
+      const open=!a.sub&&d<role.sub&&pods&&(clear||[0,2,3].includes(a.id))&&
          (d>15||[4,5,6].includes(a.id));
       if(open){special('sub');return}
       if(ex&&(a.id===SIEGE?d>23:a.id===CLERK?punish||a.desk.sampleKey===b.key&&a.desk.samples>=2||d<46:a.id===RAPTOR?d>10:true)){
@@ -212,7 +213,7 @@ function attack(s,a,b,d,clear,role,o,c,level){
    c.fire=true;
    if(o.volley-t<.17)o.rest=t+[.91,.54,.29][level]+s.rand()*.39
 }
-export function pilotCommand(s,a){
+export function pilotCommand(s,a,hazard=false){
    const t=s.t,o=a.bot,level=rank(s,a);
    o.pilot=true;
    if(t>=o.switchAt){
@@ -220,11 +221,22 @@ export function pilotCommand(s,a){
    }
    const b=a.target;
    if(!up(b))return {};
+   if(a.st.dragon&&a.awake&&!o.ascended){
+      // Awakening replaces the whole kit. Do not carry a held ice chord
+      // or a preference for the old form's buttons into the sword form.
+      o.ascended=true;o.cmd={};o.think=0;o.used=null;
+      if(!s.mission)o.skill=t
+   }
    if(o.target!==b.key){o.target=b.key;o.think=0;o.cmd={};o.running=false;o.charge=false;a.fireBuf=a.meleeBuf=0;a.request=''}
    if(a.st.sf&&a.act?.kind==='ult')return {assist:s.opponents(a).length>1};
    if(t<o.think){
       if(a.stun||a.down||a.fall||a.launch)return o.recovering?{...o.cmd}:{};
-      if(b.down||b.inv>.12||b.dead||o.recovering)return {};
+      if(b.dead||o.recovering)return {};
+      if(b.down||b.inv>.12){
+         if(!a.st.dragon)return {};
+         const {x,z,up,down,dashHeld}=o.cmd;
+         return {x,z,up,down,dashHeld}
+      }
       return {...o.cmd}
    }
    o.think=t+[.224,.137,.089][level]*(.91+s.rand()*.23);
@@ -235,14 +247,15 @@ export function pilotCommand(s,a){
       const role=tacticsFor(a.id),d=distance(a,b),clear=s.line(a,b);
       move(s,a,b,d,clear,role,o,c,level);
       sight(a,b,d,clear,level,c);
-      const threat=defend(s,a,b,d,o,c,level);
+      const threat=defend(s,a,b,d,o,c,level,hazard);
+      if(!threat&&a.st.dragon)flyDragon(s,a,b,d,clear,c,level);
       if(o.allowBurst!==false&&(!s.training||s.watching)&&a.resolve>=100&&!a.awake&&!a.fatigue&&!a.act&&
          (threat||!b.down&&clear&&d<Math.max(34,role.range+31)))c.awaken=true;
-      if(!threat&&!(c.awaken&&a.nodes)){
+      if(!threat&&!(c.awaken&&(a.nodes||a.st.dragon))){
          if(o.allowBurst!==false&&b.down&&a.act?.heavy&&a.act.connected&&a.gauge>=100&&a.nodes){
             c.ult=true
          }else if(b.down||b.inv>.12){
-            c.z=d<14?-.42:0;c.dashHeld=false;
+            if(!a.st.dragon){c.z=d<14?-.42:0;c.dashHeld=false}
             if(a.mag<a.st.mag*.55)c.reload=true
          }else if(facing(a,b)<1.22&&d<=tracking(a)&&t>[1.45,1.09,.67][level]){
             attack(s,a,b,d,clear,role,o,c,level)

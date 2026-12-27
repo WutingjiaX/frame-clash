@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle} from '../src/battle.js';
 import {Armada} from '../src/armada.js';
+import {Raid} from '../src/raid.js';
+import {WATARU} from '../src/content/roster.js';
 import {at,DOCK} from '../src/warfleet.js';
 import {registerHit} from '../src/links.js';
 import {equip} from '../src/auxiliary.js';
@@ -143,5 +145,80 @@ test('CPU training exhibitions can awaken, while solo training opponents still h
       s.step(dt);
       assert.equal(s.drain().some(e=>e.type==='awaken'&&e.a===b),!!watch);
       assert.equal(b.awake>0,!!watch)
+   }
+});
+test('dragon pilots tap boost once, hold a 3D chase and circle during protected recovery',()=>{
+   const {s,a,b,step}=setup(WATARU,125);
+   b.p.y=27;a.bot.skill=10;
+   const before=a.energy;
+   let taps=0;
+   for(let i=0;i<36;i++)taps+=step().filter(e=>e.type==='dash'&&e.a===a).length;
+   assert.equal(taps,1);
+   assert.ok(a.sprinting&&a.sprint<1&&a.energy<before&&a.p.y>2&&a.closing);
+   b.inv=1;s.t=a.bot.think;
+   for(let i=0;i<2;i++){
+      const c=s.brain(a,dt);
+      assert.ok(Math.abs(c.x)>.5&&!c.fire&&!c.melee&&!c.ult)
+   }
+});
+test('dragon uses real form-specific skills in response to range, motion and damage',()=>{
+   for(const [d,awake,prepare,action] of [
+      [32,0,()=>{},3], [38,0,(a,b)=>b.strafe=1,7], [78,0,()=>{},2], [118,0,()=>{},6],
+      [48,0,a=>a.hp=1300,5], [46,12,()=>{},3], [21,12,()=>{},2], [12,12,(a,b)=>b.guard=true,6],
+      [12,12,(a,b)=>{b.yaw=Math.PI;b.act={kind:'slash',target:a,t:0,len:.5}},5]
+   ]){
+      const {s,a,b}=setup(WATARU,d);
+      a.awake=awake;prepare(a,b);
+      const c=s.brain(a,dt);
+      s.updateActor(a,c,dt);
+      assert.equal(a.act?.dragon,action,JSON.stringify({d,awake,c}));
+      assert.equal(!!(c.fire&&c.assist),action===7);
+      if(action===3)assert.ok(a.ex&&a.energy<a.st.boost)
+   }
+});
+test('dragon gets an opening before lifting and chains a confirmed slash into the next weapon',()=>{
+   const {s,a,b}=setup(WATARU,33);
+   a.awake=12;
+   let c=s.brain(a,dt);
+   assert.ok(c.fire&&!c.ex);
+   registerHit(a,b,'bolt',s.t,true);s.t=a.bot.think;
+   c=s.brain(a,dt);assert.ok(c.ex);
+   a.ex=4;a.bot.skill=0;
+   a.p.z=b.p.z-10;s.t=a.bot.think;
+   a.act={kind:'slash',connected:true,target:b,step:0,t:.25,len:.5};
+   registerHit(a,b,'slash',s.t,true);
+   c=s.brain(a,dt);assert.ok(c.sub&&!c.dash);
+   s.updateActor(a,c,dt);assert.equal(a.act.dragon,2)
+});
+test('dragon pilots keep their weapons against both warships and boss parts',()=>{
+   for(const s of [new Armada({watch:'fleet',slot:WATARU},518),new Raid({watch:'raid',slot:WATARU},518)]){
+      const a=s.actors[0],b=a.target;
+      assert.ok(b.port);
+      s.t=3;s.cd=0;s.rand=()=>.35;
+      a.bot.assign=10;a.yaw=0;a.p.copy(b.p);a.p.z-=38;
+      a.sub=3;a.headGun=3;
+      const volley=s.brain(a,dt);
+      assert.ok(volley.assist&&volley.fire);
+      a.awake=12;a.p.z-=7;s.t=a.bot.think;
+      const lift=s.brain(a,dt);
+      assert.ok(lift.ex&&!lift.assist&&!lift.dash);
+      a.ex=2;s.t=a.bot.think;
+      assert.ok(!s.brain(a,dt).ex)
+   }
+});
+test('autonomous raids actually start varied attacks in both dragon forms on both bosses',()=>{
+   for(const boss of [0,1]){
+      const s=new Raid({watch:'raid',slot:WATARU,ally:2,blue:2,diff:1,boss},518+boss);
+      const a=s.actors[0],base=new Set(),awake=new Set();
+      // No forced cooldowns, action injection or staged ranges. Count
+      // executed moves, not decisions that the input layer may reject.
+      for(let i=0;i<65/dt&&!s.result;i++){
+         s.step(dt);s.drain();
+         if(a.act?.dragon>=2)(a.awake?awake:base).add(a.act.dragon);
+         if(base.size>=5&&awake.size>=4)break
+      }
+      assert.ok(base.size>=5&&base.has(7),'missing normal tools: '+[...base]);
+      assert.ok(awake.size>=4,'missing sword tools: '+[...awake]);
+      assert.ok(!awake.has(7))
    }
 });

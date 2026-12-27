@@ -20,6 +20,7 @@ const skip = new Set([
 export function pack(value) {
   if (value == null || typeof value !== 'object') return typeof value === 'number' ? round(value) : value;
   if (value.st && value.port && value.shipId != null) return { $port: value.port };
+  if (value.st && value.fighterId != null) return { $fighter: value.fighterId };
   if (value.st && value.key) return { $actor: value.key };
   if (value.isVector3) return { $v: [round(value.x), round(value.y), round(value.z)] };
   if (Array.isArray(value)) return value.map(pack);
@@ -52,6 +53,7 @@ export function unpack(value, actors) {
   if (!value || typeof value !== 'object') return value;
   if (value.$v) return V(...value.$v);
   if (value.$port) return actors.ports[value.$port - 1];
+  if (value.$fighter != null) return actors.fleetUnits[value.$fighter].gun;
   if (value.$actor) return actors[value.$actor - 1];
   if (Array.isArray(value)) return value.map((item) => unpack(item, actors));
   const record = {};
