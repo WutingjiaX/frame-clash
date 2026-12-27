@@ -77,13 +77,14 @@ try {
   await line('joint');
   await verifyBank('mission');
   await shot('campaign');
-  assert.deepEqual(await page.evaluate(() => [...game.audio.radio.cache.keys()].sort()), ['comms', 'dispatch', 'mission']);
+  assert.deepEqual(await page.evaluate(() => [...game.audio.radio.cache.keys()].sort()), ['comms', 'dispatch', 'escort', 'mission']);
   await page.evaluate(() => {
     game.home();
     game.cfg.mode = 7;
     return game.launch();
   });
   await line('raid');
+  await verifyBank('raid');
   await verifyBank('ops');
   await shot('raid');
   await page.evaluate(() => game.battleEvent({ type: 'bossStrike', pos: game.sim.boss.p }));
@@ -94,13 +95,14 @@ try {
     return game.launch();
   });
   await line('armada');
+  await verifyBank('escort');
   await shot('armada');
   const result = await page.evaluate(() => {
     const { radio } = game.audio;
     game.home();
     return { voice: radio.voice, pending: radio.pending, active: radio.active, banks: [...radio.cache.keys()].sort() };
   });
-  assert.deepEqual(result, { voice: null, pending: null, active: false, banks: ['comms', 'dispatch', 'ops'] });
+  assert.deepEqual(result, { voice: null, pending: null, active: false, banks: ['comms', 'dispatch', 'escort', 'ops'] });
   assert.deepEqual(errors, []);
   console.log('OK: offline radio preview, pause, mute, campaign spectator, raid and armada');
 } finally {

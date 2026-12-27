@@ -24,25 +24,25 @@ export const cues = {
   gotOne: { bank: 'comms', at: 44.254, length: 1.614, pilot: true, text: '干掉一架！' }, // 一機、仕留めた！
   again: { bank: 'comms', at: 46.02, length: 2.194, pilot: true, text: '久等了，我回来了！' }, // 待たせたな、戦線に戻る！
   signOn: { bank: 'comms', at: 48.366, length: 2.314, pilot: true, text: '这里是猎鹰，信号清晰。' }, // こちらファルコン、感度良好。
-  support: { bank: 'comms', at: 50.832, length: 2.224, pilot: true, text: '收到，我来掩护！' }, // 了解、援護にまわる！
-  assist: { bank: 'comms', at: 53.208, length: 1.014, pilot: true, text: '谢了！' }, // 助かった！
-  parry: { bank: 'comms', at: 54.374, length: 1.054, pilot: true, text: '看穿你了！' }, // 見切ったぞ！
-  evade: { bank: 'comms', at: 55.58, length: 2.754, pilot: true, text: '好险，总算躲开了。' }, // 危ないっ！　なんとか、かわした。
-  clear: { bank: 'comms', at: 58.486, length: 1.684, pilot: true, text: '好，冲出来了！' }, // よし、抜けた！
-  practice: { bank: 'comms', at: 60.322, length: 2.674, pilot: false, text: '现在开始战斗训练。' }, // これより、戦闘くんれんを開始する。
-  help: { bank: 'comms', at: 63.148, length: 2.494, pilot: false, text: '友机被击落，注意！' }, // 味方がやられた。気をつけろ！
+  support: { bank: 'escort', at: 0.24, length: 2.224, pilot: true, text: '收到，我来掩护！' }, // 了解、援護にまわる！
+  assist: { bank: 'comms', at: 50.832, length: 1.014, pilot: true, text: '谢了！' }, // 助かった！
+  parry: { bank: 'comms', at: 51.998, length: 1.054, pilot: true, text: '看穿你了！' }, // 見切ったぞ！
+  evade: { bank: 'comms', at: 53.204, length: 2.754, pilot: true, text: '好险，总算躲开了。' }, // 危ないっ！　なんとか、かわした。
+  clear: { bank: 'comms', at: 56.11, length: 1.684, pilot: true, text: '好，冲出来了！' }, // よし、抜けた！
+  practice: { bank: 'comms', at: 57.946, length: 2.674, pilot: false, text: '现在开始战斗训练。' }, // これより、戦闘くんれんを開始する。
+  help: { bank: 'comms', at: 60.772, length: 2.494, pilot: false, text: '友机被击落，注意！' }, // 味方がやられた。気をつけろ！
   board: { bank: 'ops', at: 0.24, length: 2.394, pilot: true, text: '登舰成功，从内部破坏！' }, // 取りついた！　中からたたく！
   resupply: { bank: 'ops', at: 2.786, length: 2.064, pilot: true, text: '补给完毕，出发！' }, // 補給完了、行くぞ！
-  big: { bank: 'ops', at: 5.002, length: 2.564, pilot: true, text: '真大啊，先让它动不了！' }, // でかいな…足を止めるぞ！
-  raidFire: { bank: 'ops', at: 7.718, length: 2.674, pilot: true, text: '好，就是那里！一口气拿下！' }, // よし、そこだ！　一気に行くぞ！
-  raid: { bank: 'ops', at: 10.544, length: 1.554, pilot: false, text: '先摧毁它的武器！' }, // まずは武器をつぶせ！
-  raidStrike: { bank: 'ops', at: 12.25, length: 2.444, pilot: false, text: '要来了！脱离射线！' }, // 来るぞ！　射線から離れろ！
-  raidPart: { bank: 'ops', at: 14.846, length: 2.724, pilot: false, text: '敌机停了，趁现在进攻！' }, // 動きが止まった。今だ、たたけ！
-  armada: { bank: 'ops', at: 17.722, length: 3.994, pilot: false, text: '这里是舰队司令部，优先攻击护航舰！' }, // こちら艦隊しれいぶ。敵の護衛艦をねらえ！
-  enemySunk: { bank: 'ops', at: 21.868, length: 2.444, pilot: false, text: '敌护航舰沉没！' }, // 敵の護衛艦、しずみます！
-  lostShip: { bank: 'ops', at: 24.464, length: 1.824, pilot: false, text: '我方舰艇被击沉！' }, // 味方の艦がやられた！
-  exposed: { bank: 'ops', at: 26.44, length: 2.354, pilot: false, text: '好，击沉敌方旗舰！' }, // よし、敵のきかんを落とせ！
-  shieldFlag: { bank: 'ops', at: 28.946, length: 2.634, pilot: false, text: '护航舰全灭，保卫旗舰！' }, // 護衛がいない！　きかんを守れ！
+  big: { bank: 'raid', at: 0.24, length: 2.564, pilot: true, text: '真大啊，先让它动不了！' }, // でかいな…足を止めるぞ！
+  raidFire: { bank: 'ops', at: 5.002, length: 2.674, pilot: true, text: '好，就是那里！一口气拿下！' }, // よし、そこだ！　一気に行くぞ！
+  raid: { bank: 'raid', at: 2.956, length: 1.554, pilot: false, text: '先摧毁它的武器！' }, // まずは武器をつぶせ！
+  raidStrike: { bank: 'ops', at: 7.828, length: 2.444, pilot: false, text: '要来了！脱离射线！' }, // 来るぞ！　射線から離れろ！
+  raidPart: { bank: 'ops', at: 10.424, length: 2.724, pilot: false, text: '敌机停了，趁现在进攻！' }, // 動きが止まった。今だ、たたけ！
+  armada: { bank: 'escort', at: 2.616, length: 3.994, pilot: false, text: '这里是舰队司令部，优先攻击护航舰！' }, // こちら艦隊しれいぶ。敵の護衛艦をねらえ！
+  enemySunk: { bank: 'ops', at: 13.3, length: 2.444, pilot: false, text: '敌护航舰沉没！' }, // 敵の護衛艦、しずみます！
+  lostShip: { bank: 'ops', at: 15.896, length: 1.824, pilot: false, text: '我方舰艇被击沉！' }, // 味方の艦がやられた！
+  exposed: { bank: 'ops', at: 17.872, length: 2.354, pilot: false, text: '好，击沉敌方旗舰！' }, // よし、敵のきかんを落とせ！
+  shieldFlag: { bank: 'ops', at: 20.378, length: 2.634, pilot: false, text: '护航舰全灭，保卫旗舰！' }, // 護衛がいない！　きかんを守れ！
   joint: { bank: 'mission', at: 0.24, length: 1.484, pilot: false, text: '破坏连接部！' }, // ジョイントを壊せ！
   exit: { bank: 'mission', at: 1.876, length: 2.754, pilot: false, text: '航道已打开，保护母舰！' }, // 道はひらいた！　ぼかんを守れ！
   pursuit: { bank: 'mission', at: 4.782, length: 2.394, pilot: false, text: '引开后面的敌机！' }, // うしろの敵をひきつけろ！

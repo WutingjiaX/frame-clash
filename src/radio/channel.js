@@ -2,6 +2,15 @@ import { bytes } from '../resources/bytes.js';
 import { cues } from './cues.js';
 import { opening, callFor, threat, routine, order, urgent, critical } from './orders.js';
 
+// Keep the order and response in one small first request. A cached scene can
+// be playable before a cold operations bank downloads on a slow connection.
+const banks = {
+  comms: ['dispatch', 'comms'],
+  raid: ['raid', 'ops', 'comms'],
+  escort: ['escort', 'ops', 'comms'],
+  mission: ['mission', 'comms', 'escort']
+};
+
 // One mark can draw fire every few seconds. Keep its visual warning each
 // time, but let a new objective use the same recording sooner.
 function repeatDelay(id, priority) {
@@ -45,7 +54,7 @@ export class BattleRadio {
     this.nextScan = this.quietUntil = this.nextAlert = 0;
     // Keep common calls and the tiny preview hot, but release the previous operation.
     for (const [key, entry] of this.cache)
-      if (entry.failed || (key !== 'comms' && key !== 'dispatch' && key !== mode)) this.cache.delete(key);
+      if (entry.failed || (key !== 'comms' && key !== 'dispatch' && !banks[mode]?.includes(key))) this.cache.delete(key);
   }
 
   load(key) {
@@ -67,9 +76,7 @@ export class BattleRadio {
   // Start in parallel with the scene. Audio must never gate the simulation.
   prime(mode) {
     if (!mode || !this.level) return;
-    if (mode === 'comms') this.load('dispatch');
-    else this.load(mode);
-    this.load('comms');
+    for (const key of banks[mode]) this.load(key);
   }
 
   update(playing, settings, hidden) {
@@ -161,6 +168,8 @@ export class BattleRadio {
     if (priority === urgent && now < this.nextAlert) return;
     if (priority < order && !reply && now < this.quietUntil) return;
     if (this.pending && this.pending.priority > priority) return;
+    // A wingman in a team match can borrow the escort pilot's reply.
+    if (reply) this.load(cues[reply].bank);
     // A stagger window is short. Dropping a late call is better than
     // announcing a disabled boss when it has already started firing again.
     const ttl = id === 'raidPart' || id === 'raidFire' ? .8 :

@@ -126,7 +126,7 @@ export function planBattle(
   return {
     config,
     resources,
-    radioMode: previewFinish ? null : campaign ? 'mission' : armada || raid ? 'ops' : 'comms',
+    radioMode: previewFinish ? null : campaign ? 'mission' : armada ? 'escort' : raid ? 'raid' : 'comms',
     networkConfig,
     autoMission,
     armada,

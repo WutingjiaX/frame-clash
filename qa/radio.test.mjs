@@ -24,7 +24,10 @@ function station(mode = 'comms') {
     createBiquadFilter: () => ({ ...node(), Q: {}, frequency: {} }),
     async decodeAudioData(data) { calls.push(data); return { duration: 100 }; }
   };
-  const files = { comms: Uint8Array.of(1), mission: Uint8Array.of(2), ops: Uint8Array.of(3), dispatch: Uint8Array.of(4) };
+  const files = {
+    comms: Uint8Array.of(1), mission: Uint8Array.of(2), ops: Uint8Array.of(3),
+    dispatch: Uint8Array.of(4), raid: Uint8Array.of(5), escort: Uint8Array.of(6)
+  };
   const radio = new BattleRadio(ctx, node(), { ...node(), gain: bed }, files);
   radio.select(mode);
   const sim = createMatch({ slot: 0, enemy: 1, mode: 0 }, 24);
@@ -44,7 +47,7 @@ function station(mode = 'comms') {
 }
 
 test('radio sprites are ordered, individually bounded, and have text for both roles', () => {
-  for (const bank of ['dispatch', 'comms', 'ops', 'mission']) {
+  for (const bank of new Set(Object.values(cues).map(cue => cue.bank))) {
     const bytes = readFileSync(new URL('../assets/battle/radio-' + bank + '.mp3', import.meta.url));
     const rows = Object.values(cues).filter(q => q.bank === bank);
     assert.ok(rows.length > 0);
@@ -54,6 +57,7 @@ test('radio sprites are ordered, individually bounded, and have text for both ro
       end = c.at + c.length;
     }
     assert.ok(Math.abs(bytes.length / 8000 - end) < 1, '64 kbit/s, including handles');
+    if (['dispatch', 'raid', 'escort'].includes(bank)) assert.ok(bytes.length < 60 * 1024, bank);
   }
   assert.equal(cues.launch.pilot, false);
   assert.equal(cues.copy.pilot, true);
@@ -143,10 +147,10 @@ test('no hangar downloads, browser preview cancellation, mode-specific decode an
   await ready();
   old.onended();
   assert.equal(radio.voice, null);
-  assert.deepEqual(calls.map(x => new Uint8Array(x)[0]), [4, 2, 1]);
-  radio.select('ops');
+  assert.deepEqual(calls.map(x => new Uint8Array(x)[0]), [4, 2, 1, 6]);
+  radio.select('raid');
   await ready();
-  assert.deepEqual([...radio.cache.keys()].sort(), ['comms', 'dispatch', 'ops']);
+  assert.deepEqual([...radio.cache.keys()].sort(), ['comms', 'dispatch', 'ops', 'raid']);
   tick(0);
   assert.equal(radio.voice.id, 'launch');
 });
@@ -154,18 +158,44 @@ test('no hangar downloads, browser preview cancellation, mode-specific decode an
 test('prime starts on sortie without playing, reuses the decoded banks and respects mute', async () => {
   const { radio, calls, ready, clips } = station(null);
   radio.update(false, { ...settings, radio: 0 }, false);
-  radio.prime('ops');
+  radio.prime('raid');
   assert.equal(radio.cache.size, 0);
   radio.update(false, settings, false);
-  radio.prime('ops');
+  radio.prime('raid');
   await Promise.all([...radio.cache.values()].map(x => x.ready));
-  assert.deepEqual([...radio.cache.keys()], ['ops', 'comms']);
+  assert.deepEqual([...radio.cache.keys()], ['raid', 'ops', 'comms']);
   assert.equal(radio.active, false);
   assert.equal(clips.length, 0);
-  radio.select('ops');
+  radio.select('raid');
   await ready();
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.equal(clips.length, 0);
+});
+
+test('a warm raid or fleet scene plays both opening voices before the other recordings arrive', async () => {
+  for (const [mode, flag, command, answer] of [
+    ['raid', 'raid', 'raid', 'big'], ['escort', 'armada', 'armada', 'support']
+  ]) {
+    const { radio, ctx, sim, tick } = station(mode);
+    sim[flag] = true;
+    const { promise, resolve } = Promise.withResolvers();
+    const decode = ctx.decodeAudioData;
+    ctx.decodeAudioData = async data => {
+      if (new Uint8Array(data)[0] <= 3) await promise;
+      return decode(data);
+    };
+    radio.update(true, settings, false);
+    await radio.cache.get(mode).ready;
+    assert.equal(radio.cache.get('ops').buffer, undefined);
+    tick(0);
+    assert.equal(radio.voice.id, command);
+    tick(radio.voice.end + .25);
+    assert.equal(radio.voice.id, answer);
+    resolve();
+    await Promise.all([...radio.cache.values()].map(x => x.ready));
+    tick(12);
+    assert.equal(radio.voice, null);
+  }
 });
 
 test('opening exchange respects the audio clock and temporary ducking, even at spectator time scales', async () => {
@@ -244,7 +274,7 @@ test('enemy and friendly fleet calls follow the selected team, raid warnings tak
   assert.equal(callFor(event, sim)[0], 'lostShip');
   sim.player = sim.actors.find(x => x.team !== own.team);
   assert.equal(callFor(event, sim)[0], 'enemySunk');
-  const { radio, ctx, ready } = station('ops');
+  const { radio, ctx, ready } = station('raid');
   await ready();
   const raid = createMatch({ mode: 7, boss: 0, slot: 0, blue: 1 }, 2);
   raid.cd = 0;
