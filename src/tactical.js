@@ -3,6 +3,7 @@ import {faults,partName,broken,tracking,focusPoint,MOUNT,DRIVE} from './wear.js'
 import {stationNames,GENERATOR,BATTERY,ENGINE,HULL,REACTOR,DOCK,gunsReady,approach,active,center} from './warfleet.js';
 import {boardingRange,serviceTime,screenReduction} from './armada.js';
 import {supporting} from './support.js';
+import {canTech} from './simulation/rules.js';
 
 const ice='#75ebff',mint='#79ffd4',coral='#ff735c',gold='#ffc367',dim='#b6cce1',white='#f2faff';
 const bg='rgba(3,14,29,.87)',face='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
@@ -193,7 +194,7 @@ export function fleetHUD(h,sim,cam){
    else if(sim.t<9)cue='先击落掩护敌机，再突击护航舰';
    // Keep the return lock visible on the shortcut strip during a recovery
    // or pursuit. The larger prompt shares its row with those actions.
-   if(cue&&!a.dead&&!a.down&&!a.escapeWindow&&!a.riposte&&!a.pursueTime&&!a.bindTime){
+   if(cue&&!a.dead&&!a.down&&!canTech(a)&&!a.escapeWindow&&!a.riposte&&!a.pursueTime&&!a.bindTime){
       const row=h.app.cockpit?.active?base-94:h.h-148;
       h.bar(mid-186,row-16,366,32,bg,6);
       ink(h,cue,mid,row,16,tone,'center',342);

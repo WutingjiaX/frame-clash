@@ -58,11 +58,15 @@ try{
        const away=camera.clone();
        away.position.copy(a.p);away.lookAt(a.p.clone().multiplyScalar(2).sub(a.target.p));away.updateMatrixWorld();
        h.marker(a,a.target,s,away);
-       return {held:a.target===ship.ports[1],edge:labels.some(t=>t.includes('锁定')&&t.includes(ship.name)&&t.includes('主炮阵列')),
-          shortcut:labels.includes('反锁'),key:shot.key}
+       const edge=labels.some(t=>t.includes('锁定')&&t.includes(ship.name)&&t.includes('主炮阵列'));
+       const prompt=labels.some(t=>t.includes('反锁来袭敌机'));
+       // During an aerial recovery the center row belongs to the tech input.
+       labels.length=0;a.launch=.45;h.draw(s,camera,0);a.launch=0;
+       const recovery=labels.some(t=>t.includes('受身'))&&!labels.some(t=>t.includes('反锁来袭敌机'));
+       return {held:a.target===ship.ports[1],edge,prompt,recovery,shortcut:labels.includes('反锁'),key:shot.key}
     }finally{h.text=text}
  });
- assert.ok(response.held&&response.edge&&response.shortcut,JSON.stringify(response));
+ assert.ok(response.held&&response.edge&&response.prompt&&response.recovery&&response.shortcut,JSON.stringify(response));
  await p.mouse.click(720,410,{button:'middle'});
  assert.equal(await p.evaluate(()=>{game.updateSim(.0334);return game.sim.player.target.key}),response.key);
  await p.evaluate(()=>{
