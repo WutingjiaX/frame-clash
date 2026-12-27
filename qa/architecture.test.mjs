@@ -38,6 +38,7 @@ import { exportRig, importRig } from '../src/resources/geometry.js';
 import { platePool } from '../src/resources/plates.js';
 import { encodeGeometry } from '../build/geometry.mjs';
 import { decodePacket } from '../src/resources/packet.js';
+import { bytes } from '../src/resources/bytes.js';
 import * as T from 'three';
 
 test('the shipped source graph has no static cycles or server-to-presentation dependencies', async () => {
@@ -282,6 +283,33 @@ test('packed fields preserve typed attributes, signed zeros and out-of-grid data
   );
   assert.ok(c.every((f) => f.encoded > 0));
   assert.deepEqual((await decodePacket(packet)).data, data);
+});
+
+test('concurrent radio and scene downloads queue before starting and release slots on failure or body completion', async t => {
+  const requests = new Map();
+  t.mock.method(globalThis, 'fetch', url => {
+    const response = Promise.withResolvers();
+    requests.set(url, response);
+    return response.promise;
+  });
+  const names = ['voice', 'radio', 'model', 'pilot', 'map', 'cockpit', 'fleet'];
+  const loads = names.map(bytes);
+  assert.deepEqual([...requests.keys()], names.slice(0, 4));
+  assert.equal(bytes('fleet'), loads.at(-1), 'deduplicate while queued');
+  const body = Promise.withResolvers();
+  requests.get('voice').resolve({ ok: true, arrayBuffer: () => body.promise });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests.size, 4, 'headers alone do not release the connection');
+  requests.get('radio').resolve(new Response(null, { status: 404 }));
+  await assert.rejects(loads[1], { status: 404 });
+  assert.deepEqual([...requests.keys()], names.slice(0, 5));
+  body.resolve(Uint8Array.of(0).buffer);
+  await loads[0];
+  for (let i = 2; i < names.length; i++) {
+    requests.get(names[i]).resolve(new Response(Uint8Array.of(i)));
+    assert.deepEqual(await loads[i], Uint8Array.of(i));
+  }
+  assert.deepEqual([...requests.keys()], names);
 });
 
 test('only published files can be fetched, entries revalidate and gzip varies by request', async (t) => {

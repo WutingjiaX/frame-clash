@@ -14,6 +14,24 @@ function report(delta = 0) {
   transferred += delta;
   for (const listener of watchers) listener();
 }
+
+// Leave connections for the physics module and the decoder. When voice and
+// scenery start together, a browser-queued request can otherwise spend its
+// entire idle timeout waiting for a connection. Hold the slot through the body.
+const waiting = [];
+let active = 0;
+async function scheduled(url) {
+  if (active < 4) active++;
+  else await new Promise(resolve => waiting.push(resolve));
+  try {
+    return await download(url);
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else active--;
+  }
+}
+
 async function download(url) {
   const ctrl = new AbortController();
   let timer;
@@ -26,6 +44,7 @@ async function download(url) {
     const response = await fetch(url, { signal: ctrl.signal, credentials: 'same-origin' });
     if (!response.ok)
       throw Object.assign(new Error('HTTP ' + response.status + ' ' + url), { status: response.status });
+    reset();
     if (!response.body) {
       const raw = new Uint8Array(await response.arrayBuffer());
       report(raw.byteLength);
@@ -64,10 +83,10 @@ export function bytes(source) {
   if (old) return old.task;
   const r = {};
   requests.set(source, r);
-  r.task = download(source)
+  r.task = scheduled(source)
     .catch((err) => {
       if (!navigator.onLine || err.status === 404) throw err;
-      return download(source);
+      return scheduled(source);
     })
     .finally(() => {
       requests.delete(source);
