@@ -1,3 +1,5 @@
+import {pilotLevels,levelFields,pilotSettings} from './pilotLevels.js';
+import {readSettings} from './runtime/selection.js';
 import {units,arenas} from './common.js';
 import {VERSUS,SQUAD,watchMode,watchFormats} from './content/modes.js';
 import {seats,weaponResults} from './simulation/match.js';
@@ -11,7 +13,14 @@ const label=(ui,a)=>`<b style="color:${a.tint}">${a.badge}</b> ${name(ui,a)}`;
 
 export function setup(ui,format,random=false){
  const app=ui.app;
- const c=app.watchConfig??={...extraUnits,...app.cfg,mode:VERSUS,blue:1,red:1,alternate_blue:0,alternate_red:0,watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6};
+ if(!app.watchConfig){
+   const defaults=Object.fromEntries(levelFields.map(k=>[k,2]));
+   const saved=readSettings('watch-ai',{...defaults,bossRank:2});
+   app.watchConfig={...extraUnits,...app.cfg,mode:VERSUS,blue:1,red:1,alternate_blue:0,alternate_red:0,
+     watch:'free',operation:0,reinforce:0,diff:2,ally:3,other:6,...defaults,...pilotSettings(saved),
+     bossRank:[0,1,2].includes(saved.bossRank)?saved.bossRank:2}
+ }
+ const c=app.watchConfig;
  if(format==='1v1'||format==='2v2'){
     switchTeamSizes(c,VERSUS);c.mode=VERSUS;
     c.blue=c.red=+format[0];format='free'
@@ -28,10 +37,11 @@ export function setup(ui,format,random=false){
        c[key]=pool.splice(Math.floor(Math.random()*pool.length),1)[0]
     }
  }
+ try{localStorage.setItem('local-arena-v1-watch-ai',JSON.stringify({...pilotSettings(c),bossRank:c.bossRank}))}catch{}
  modeHub(ui,true);
  ui.layer.querySelectorAll('[data-watch]').forEach(select=>select.onchange=()=>{
     c[select.dataset.watch]=+select.value;
-    if(keys.includes(select.dataset.watch))setup(ui)
+    if(keys.includes(select.dataset.watch)||select.dataset.watch.startsWith('ai_')||select.dataset.watch==='bossRank')setup(ui)
  })
 }
 const roster=sim=>sim.mission?[sim.player]:sim.actors;
@@ -41,7 +51,7 @@ export function broadcast(ui,sim){
  ui.close();ui.main.className='broadcast';ui.main.scrollTop=0;
  ui.main.innerHTML=`<div class="cast-head"><small title="ECLIPSE-09 / 2026.12.22-r2">E/09</small><span>●　${titleOf(sim.cfg)}${sim.armada?' · '+sim.orbitName:''}</span><strong></strong>${btn('pause',icon('pause')+'暂停')}</div>
    <div class="cast-seats${list.length>8?' cast-large':''}" style="--count:${list.length>8?Math.max(...Object.values(sizes(sim.cfg))):list.length}">
-   ${list.map((a,i)=>`<button data-act="camera:${i}" style="--seat:${a.tint};--side:${a.team+1};--slot:${(a.flightIndex??i)+1}" title="跟随 ${a.badge}（${i+1}）">
+   ${list.map((a,i)=>`<button data-act="camera:${i}" style="--seat:${a.tint};--side:${a.team+1};--slot:${(a.flightIndex??i)+1}" title="跟随 ${a.badge}（${i+1}） · ${pilotLevels[a.aiLevel]??'任务驾驶'}">
      <span>${label(ui,a)}</span><em></em><i></i><small></small></button>`).join('')}</div>
    <div class="cast-foot">${btn('camera:wide','全景')+btn('cockpit','驾驶舱 F2','cast-seat-view')+btn('camera:next','切换跟随')+btn('rate','1×')+btn('lineup','改阵容')}</div>`;
  ui.cards=Array.from(ui.main.querySelectorAll('.cast-seats button'));
@@ -82,7 +92,7 @@ export function standings(ui,sim){
  const victor=sim.actors.find(a=>a.team===winner);
  const title=sim.raid?sim.spec.name+' · '+(sim.result.win?'讨伐成功':'讨伐失败')+'　破坏 '+sim.result.fractures+'/4':sim.mission?(sim.result.win?'任务完成':'任务失败'):draw?'平局':(sim.mode===SQUAD||sim.armada?'AB'[winner]+' 队':label(ui,victor))+' 获胜';
  const rows=(sim.mission?[sim.player]:sim.actors).map(a=>`<details style="--seat:${a.tint}">
-    <summary><span>${label(ui,a)}</span><b>${a.kills}</b><b>${a.dealt}</b><b>${a.hp?Math.max(1,Math.round(100*a.hp/a.max))+'%':'出局'}</b></summary>
+    <summary><span>${label(ui,a)} · ${pilotLevels[a.aiLevel]??'任务驾驶'}</span><b>${a.kills}</b><b>${a.dealt}</b><b>${a.hp?Math.max(1,Math.round(100*a.hp/a.max))+'%':'出局'}</b></summary>
     ${weaponResults([a]).map(w=>`<div>${esc(w.name)}<b>${w.damage}</b></div>`).join('')||'<div>未造成伤害</div>'}
     </details>`).join('');
  ui.close();ui.main.className='cast-result';ui.main.scrollTop=0;

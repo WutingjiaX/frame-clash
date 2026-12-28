@@ -1,3 +1,4 @@
+import {rewardLevel} from './pilotLevels.js';
 import {SQUAD} from './content/modes.js';
 import {missionById,recordMission} from './campaigns.js';
 
@@ -27,7 +28,9 @@ export const earnsXP=cfg=>!cfg.watch&&!cfg.previewFinish&&[0,1,4,5,6,7].includes
 // Paid for completing the sortie, plus outcome, completed waves and difficulty.
 export const victoryXP=40;
 export const waveXP=mode=>[4,5].includes(mode)?12:0;
-export function earnings({mode,diff,online,mission},result={},firstSortie=false){
+export function earnings(config,result={},firstSortie=false){
+ const {mode,online,mission}=config;
+ const diff=rewardLevel(config);
  const base=online?95:mission?100:[70,95,0,0,100,80,120,125][mode];
  const clear=mode===5?result.cleared:mode===4?result.wave-(result.win?0:1):0;
  const stages=mission?(result.stars||0)*15:Math.min(15,Math.max(0,clear||0))*waveXP(mode);

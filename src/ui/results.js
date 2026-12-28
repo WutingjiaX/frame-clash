@@ -1,4 +1,5 @@
-import { SQUAD, ARMADA, RAID, modes, difficulties } from '../content/modes.js';
+import {levelSummary} from '../pilotLevels.js';
+import { SQUAD, ARMADA, RAID, modes } from '../content/modes.js';
 import { button, key } from './widgets.js';
 import { debrief, afterAction, debriefButtons } from '../campaignUI.js';
 import { raidSpec } from '../raidData.js';
@@ -30,7 +31,7 @@ export function results(ui, r) {
   ui.main.className = 'results';
   ui.main.scrollTop = 0;
   ui.main.innerHTML = `<div class="result-inner ${r.win ? 'won' : 'lost'}${m ? ' op-results' : ''}">
-     <div class="code">${m ? campaignOf(m.id).name + '　 /　 ' + missionNo(m) + '　' + m.name : (c.mode < 2 ? '自由对战 ' + formatSize(sizes(c)) : modes[c.mode].tag) + '　 /　 ' + (ui.app.sim.orbitName || arenas[c.map].name)}　 /　 ${c.online ? 'ONLINE PVP' : (m ? campaignDifficulties : difficulties)[c.diff]}</div>
+     <div class="code">${m ? campaignOf(m.id).name + '　 /　 ' + missionNo(m) + '　' + m.name : (c.mode < 2 ? '自由对战 ' + formatSize(sizes(c)) : modes[c.mode].tag) + '　 /　 ' + (ui.app.sim.orbitName || arenas[c.map].name)}　 /　 ${c.online ? 'ONLINE PVP' : m ? campaignDifficulties[c.diff] : levelSummary(c)}</div>
      <div class="result-title"><div class="winner">${r.draw ? 'DRAW' : r.win ? 'VICTORY' : 'DEFEAT'}</div>
      <h3>${m ? summary.title : r.draw ? '平局' : r.win ? '作战胜利' : r.timeout ? '时间耗尽' : '作战失败'}</h3></div>${c.online ? `<p>${esc(r.reason)}</p>` : ''}
      ${m ? afterAction(ui.app.sim, summary) : ''}

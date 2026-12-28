@@ -1,3 +1,4 @@
+import {pilotSettings,levelFields} from '../pilotLevels.js';
 import { units, clamp } from '../common.js';
 import { defaultLineup, extraUnits, validCount, validFleetCount, switchTeamSizes } from '../formation.js';
 import { VERSUS, SQUAD, TRAINING, modes, ARMADA, RAID } from '../content/modes.js';
@@ -51,6 +52,9 @@ export function initialSettings(params) {
     quality: portable || navigator.hardwareConcurrency <= 4 ? 0 : options.quality
   });
   const cfg = load('config', config);
+  const levels = load('config', { bossRank: -1, ...Object.fromEntries(levelFields.map(k => [k, -1])) });
+  if ([0, 1, 2].includes(levels.bossRank)) cfg.bossRank = levels.bossRank;
+  Object.assign(cfg, pilotSettings(levels));
   for (const k of Object.keys(config))
     cfg[k] = Math.round(
       clamp(

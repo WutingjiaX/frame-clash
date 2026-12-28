@@ -1,3 +1,5 @@
+import {levelFor,pilotLevels,PERFECT,localSeats} from './pilotLevels.js';
+import {seats} from './simulation/match.js';
 import {RAID,raidSpec,raidBosses,raidMap} from './raidData.js';
 import {units,arenas} from './common.js';
 import {SQUAD,ARMADA,TRAINING,sorties,modes,difficulties,watchFormats} from './content/modes.js';
@@ -14,6 +16,10 @@ const routes=[
 ];
 const btn=(action,label,on=false,cls='')=>`<button type="button" data-act="${action}" class="${cls}${on?' chosen':''}" aria-pressed="${on}">${label}</button>`;
 const select=(key,caption,labels,value,watch=false)=>`<select aria-label="${caption}" data-${watch?'watch':'fit'}="${key}">${labels.map((name,i)=>`<option value="${i}"${i===value?' selected':''}>${esc(name)}</option>`).join('')}</select>`;
+const pilotSelect=(c,key,badge,watch)=>{
+ const n=levelFor(c,key);
+ return '<span class="pilot-choice rank-'+n+'">'+select('ai_'+key,badge+' AI 难度',pilotLevels,n,watch)+'</span>'
+};
 const indexLabel=(number,title)=>`<strong><i>${number}</i>${title}</strong>`;
 const counts=Array.from({length:fleetLimit},(_,i)=>i+1);
 function panel(ui,active,body,footer,watch,largeFleet){
@@ -31,14 +37,14 @@ function teams(ui,c,watch,group,training){
    const caption=badge+' 机体';
    const fit=human?'':select('fit_'+key,badge+' 配装',mx.choices(id).map(o=>o.label),c['fit_'+key]||0,watch);
    return `<div class="hub-seat${human?' own':''}"><b>${badge}</b>${icon(id,'silhouette')}
-     ${human?`<span>${esc(ui.name(id))}</span><small>玩家</small>`:select(key,caption,units.map((_,i)=>ui.name(i)),id,watch)+fit}
+     ${human?`<span>${esc(ui.name(id))}</span><small>玩家</small>`:select(key,caption,units.map((_,i)=>ui.name(i)),id,watch)+fit+pilotSelect(c,key,badge,watch)}
    </div>`
  };
  const team=(side,i)=>{
    const seats=group.filter(a=>a.team===i);
    if(i&&c.mode===RAID){
      const spec=raidSpec(c);
-     return `<aside class="raid-brief" style="--flare:${spec.color}"><b>${spec.name}　/　${spec.code}</b><p>${spec.skills.slice(0,3).join(' · ')}</p><p>${spec.tactic}</p><small>${arenas[raidMap].name}　·　共享增援 ${sizes(c).blue} 次　·　04:00</small></aside>`
+     return `<aside class="raid-brief" style="--flare:${spec.color}"><b>${spec.name}　/　${spec.code}</b><p>${spec.skills.slice(0,3).join(' · ')}</p><p>${spec.tactic}</p><small>${arenas[raidMap].name}　·　共享增援 ${sizes(c).blue} 次　·　04:00</small><label class="boss-level">Boss 难度 ${select('bossRank','Boss 难度',difficulties,c.bossRank??c.diff,watch)}</label></aside>`
    }
    const limit=c.mode===ARMADA?fleetLimit:teamLimit;
    const changeable=c.mode===ARMADA||c.mode===RAID||(watch?c.watch==='free':c.mode<2);
@@ -60,7 +66,7 @@ export function modeHub(ui,watch=false){
  const ffa=watch&&c.watch==='ffa',campaign=watch&&c.watch==='campaign';
  const active=watch?'watch':'config:mode:'+(free?0:c.mode);
  const heading=watch?'电子斗蛐蛐':modes[c.mode].name;
- const desc=watch?'全员由电脑驾驶，观战不获得经验。':modes[c.mode].desc;
+ const desc=watch?'全员由电脑驾驶，观战不获得经验。':training?'按 T 切至「反击」，靶机将按所选 AI 难度作战。':modes[c.mode].desc;
  const tabs=watch?`<div class="hub-tabs">${Object.entries(watchFormats).map(([k,name])=>btn('watch:'+k,name,c.watch===k)).join('')}</div>`:'';
  const raid=c.mode===RAID;
  const map=raid?`<div class="raid-list">${raidBosses.map((b,i)=>btn((watch?'watchSize:boss:':'config:boss:')+i,`<small>0${i+1}</small> <b>${b.name}</b> <span>${i?'区域轰炸':'多向折射'}</span>`,b===raidSpec(c))).join('')}</div>`:fleet?`<div class="hub-orbit"><b>地球圈或巨行星轨道　·　随机</b><span>2 艘旗舰　14 艘护航舰　72 架量产机</span></div>`:
@@ -70,17 +76,22 @@ export function modeHub(ui,watch=false){
  const size=raid?sizes(c).blue+' 机':free||fleet?formatSize(sizes(c)):ffa?'FFA':training?'TRAINING':'';
  const options=special?`<div class="hub-special">${(campaign?['slot']:['slot','enemy','ally','other']).map((key,i)=>{
     const tag='ABCD'[i];
-    return `<div class="hub-seat"><b>${tag}</b>${icon(c[key],'silhouette')}${select(key,tag+' 机体',units.map((_,j)=>ui.name(j)),c[key],true)}${select('fit_'+key,tag+' 配装',ui.app.loadout.choices(c[key]).map(o=>o.label),c['fit_'+key]||0,true)}</div>`
+    return `<div class="hub-seat"><b>${tag}</b>${icon(c[key],'silhouette')}${select(key,tag+' 机体',units.map((_,j)=>ui.name(j)),c[key],true)}${select('fit_'+key,tag+' 配装',ui.app.loadout.choices(c[key]).map(o=>o.label),c['fit_'+key]||0,true)}${pilotSelect(c,key,tag,true)}</div>`
  }).join('')}</div>`:teams(ui,c,watch,group,training);
- const reward=!watch&&earnsXP(c)?earnings(c,{},ui.app.pilots.profile.battles===0):null;
+ const keys=watch?seats(c.watch,c):localSeats(c).map(s=>s.key);
+ const levels=keys.map(k=>levelFor(c,k));
+ const levelTools=campaign?'<label>任务难度</label><div class="hub-diff">'+campaignDifficulties.map((name,i)=>btn('watchDiff:'+i,name,c.diff===i)).join('')+'</div>':
+    keys.length?'<label>'+(keys.length===1?'AI 难度':'批量设置 AI')+'</label><div class="hub-diff">'+pilotLevels.map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,levels.every(n=>n===i))).join('')+'</div>':'';
+ const hint=levels.includes(PERFECT)?'完美 AI 可读取对手当帧指令':keys.length>1?'每个机位可单独设置难度':'';
+ const reward=!watch&&earnsXP(c)?earnings(raid?{...c,diff:c.bossRank??c.diff}:c,{},ui.app.pilots.profile.battles===0):null;
  const xp=watch?'观战不计经验':reward?'完成 +'+reward.xp+' EXP'+(reward.first?'（含首战）':'')+'　胜利再加 '+victoryXP:'训练不计经验';
  const body=`<div class="hub-intro${!watch&&Math.max(...Object.values(sizes(c)))<=2?' relaxed':''}"><h2>${heading}</h2><b>${size}</b><span>${desc}</span></div>${tabs}
     <div class="hub-line hub-map-title">${indexLabel('01',raid?'讨伐目标':campaign?'战役任务':'战场')}${!raid&&!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
     <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'四机混战':'出击编成')}
       ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
       ${watch&&free&&c.mode===SQUAD?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
-      <label>AI 难度</label><div class="hub-diff">${(campaign?campaignDifficulties:difficulties).map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,c.diff===i)).join('')}</div>
+      ${levelTools}
     </div>${options}`;
- const footer=`<span class="pt-estimate">${xp}</span>${watch?'':btn('close','保存设置')}${btn(watch?'playWatch':'launchMatch',(watch?'开始观战':'出击')+icon('arrow'),false,'accent')}`;
+ const footer=`<span class="pt-estimate">${xp}${hint?'<small class="rank-tip">'+hint+'</small>':''}</span>${watch?'':btn('close','保存设置')}${btn(watch?'playWatch':'launchMatch',(watch?'开始观战':'出击')+icon('arrow'),false,'accent')}`;
  panel(ui,active,body,footer,watch,fleet&&group.some(s=>s.index>=4))
 }

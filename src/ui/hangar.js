@@ -1,4 +1,5 @@
-import { TRAINING, SQUAD, ARMADA, RAID, modes, difficulties } from '../content/modes.js';
+import {levelSummary} from '../pilotLevels.js';
+import { TRAINING, SQUAD, ARMADA, RAID, modes } from '../content/modes.js';
 import { escapeHTML as esc, icon, moveIcons } from '../icons.js';
 import { units, arenas } from '../common.js';
 import { button, ib, $ } from './widgets.js';
@@ -59,7 +60,7 @@ export function lobby(ui) {
       <div class="stage-config">
         ${row('模式选择', c.mode < 2 ? formatSize(sizes(c)) : modes[c.mode].tag, modes[c.mode].name, 'target', 'mode')}
         ${row(c.mode === RAID ? '讨伐目标' : '战场', '', c.mode === RAID ? raidSpec(c).name : c.mode === ARMADA ? '轨道战区' : arenas[c.map].name, 'pin', 'map')}
-        ${row(c.mode === TRAINING ? '训练目标' : '出击编成', c.mode === TRAINING ? '' : difficulties[c.diff], c.mode === RAID ? sizes(c).blue + ' 机协同' : c.mode === SQUAD || c.mode === ARMADA ? '我方 ' + sizes(c).blue + '　敌方 ' + sizes(c).red : esc(ui.name(c.enemy)), 'level', 'enemy')}
+        ${row(c.mode === TRAINING ? '训练目标' : '出击编成', c.mode === TRAINING ? '' : levelSummary(c), c.mode === RAID ? sizes(c).blue + ' 机协同' : c.mode === SQUAD || c.mode === ARMADA ? '我方 ' + sizes(c).blue + '　敌方 ' + sizes(c).red : esc(ui.name(c.enemy)), 'level', 'enemy')}
         ${button('start', `<span>出击</span><small>ENTER ${icon('enter')}</small><b>❯❯</b>`, 'deploy')}
       </div>
     `;

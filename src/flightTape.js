@@ -1,3 +1,4 @@
+import {localSeats,pilotSettings} from './pilotLevels.js';
 import {SQUAD,RAID,ARMADA} from './content/modes.js';
 import {squadData} from './formation.js';
 // Only gameplay commands enter the tape. It never sees browser events, chat,
@@ -33,7 +34,8 @@ export const maxFrame=4*awakeBit;
 export function launchData(sim){
  const {cfg,seed}=sim;
  const {mode,slot,enemy,ally,other,map,diff,kits}=cfg;
- return {mode,slot,enemy,ally,other,map,diff,kits,seed,intro:sim.cd>0,...(mode===SQUAD||mode===RAID||mode===ARMADA?squadData(cfg):null),...(mode===RAID?{boss:cfg.boss}:null),
+ const cpu = sim.mission ? {} : pilotSettings(cfg, localSeats(cfg).map(s => s.key));
+ return {mode,slot,enemy,ally,other,map,diff,kits,seed,...cpu,intro:sim.cd>0,...(mode===SQUAD||mode===RAID||mode===ARMADA?squadData(cfg):null),...(mode===RAID?{boss:cfg.boss}:null),
     ...(sim.mission?{mission:sim.mission.id,support:!!cfg.support}:null)}
 }
 

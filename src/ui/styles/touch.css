@@ -483,3 +483,9 @@
     background: #07192699;
   }
 }
+.net-ai:not([hidden]) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: .75em;
+}

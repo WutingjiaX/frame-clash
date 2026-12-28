@@ -1,3 +1,5 @@
+import { assignLevels, PERFECT, cpuDamage } from './pilotLevels.js';
+import { pilotInput, planCommands } from './simulation/perfect.js';
 import { HINU } from './content/roster.js';
 import { VERSUS, TRAINING, SQUAD, watchMode } from './content/modes.js';
 import { defaultLineup, formation } from './formation.js';
@@ -81,7 +83,7 @@ export class Battle {
     // Campaign ace uses elite targeting and reaction timing. Its distinct
     // pressure, resources and objectives are handled by Campaign.
     this.combatRank = Math.min(cfg.diff, 2);
-    this.enemyDamage = [0.56, 0.81, 1.01][this.combatRank];
+    this.enemyDamage = cpuDamage(this.combatRank);
     this.seed = seed;
     this.driveLog = null;
     this.fleet = cfg.map === 3 ? new Fleet(seed) : null;
@@ -111,6 +113,8 @@ export class Battle {
     this.comboTarget = null;
     this.fatalTarget = null;
     this.setupActors(cfg);
+    assignLevels(this);
+    this.readCommands = this.actors.some(a => a.aiLevel === PERFECT);
   }
   setupActors(cfg) {
     if (this.watching ? cfg.watch === 'free' : this.mode === SQUAD) {
@@ -188,6 +192,7 @@ export class Battle {
   transferTo(mate) {
     this.player.isPlayer = false;
     mate.isPlayer = true;
+    mate.aiLevel = undefined;
     this.player = mate;
     mate.bot.pilot = false;
     mate.request = '';
@@ -340,16 +345,13 @@ export class Battle {
     advanceBeams(this, dt);
     this.rayFrame = [];
     bladeClashes(this, dt);
-    for (const a of this.actors) {
+    const planned = this.readCommands ? planCommands(this, dt, input, pilots) : null;
+    for (const a of planned?.actors ?? this.actors) {
       if (a.dead) {
         if (a.respawn > 0 && (a.respawn -= dt) <= 0) this.respawn(a);
         continue;
       }
-      let cmd = pilots
-        ? pilots[a.key] || ((this.armada || this.raid) && !a.isPlayer ? null : {})
-        : a.isPlayer
-          ? input
-          : null;
+      let cmd = pilotInput(this, a, input, pilots);
       if (!cmd && this.training && this.dummy === 4 && !this.watching) {
         // Mirror the opener, then let the player practise a counter or disengage.
         cmd = a.bladeBind || a.bindTime ? {} : { ...input };
@@ -376,7 +378,7 @@ export class Battle {
         continue;
       }
       if (!active(a.target)) this.findTarget(a);
-      if (!cmd) cmd = this.brain(a, dt);
+      cmd = planned?.orders.get(a) ?? cmd ?? this.brain(a, dt);
       if (a.contactInput) {
         cmd = { ...cmd, ...a.contactInput };
         a.contactInput = null;

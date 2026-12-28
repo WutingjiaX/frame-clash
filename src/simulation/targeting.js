@@ -1,3 +1,4 @@
+import { PERFECT } from '../pilotLevels.js';
 import { SQUAD } from '../content/modes.js';
 import { handlingFor } from '../content/roster.js';
 import { centerOf, dist, active, boxHit, actorHit, forward, right, striking, facing } from './rules.js';
@@ -92,7 +93,7 @@ export function muzzle(sim, a, side = a.gunSide) {
 
 export function spread(sim, a, b) {
   const err =
-    ((a.isPlayer ? 0.072 : [2.42, 1.27, 0.61][sim.combatRank]) + aimError(a, dist(a, b))) *
+    ((a.isPlayer ? 0.072 : [2.42, 1.27, 0.61, 0.072][a.aiLevel ?? sim.combatRank]) + aimError(a, dist(a, b))) *
     (a.st.aptitude?.scatter ?? 1);
   const x = (sim.rand() - 0.5) * err * 2,
     z = (sim.rand() - 0.5) * err * 2;
@@ -105,11 +106,11 @@ export function aimAt(sim, a, b, from, vel, lead = 1) {
 
 export function aimPoint(sim, a, b, from, vel, lead = 1, reach = 0, spread = sim.spread(a, b)) {
   const aim = focusPoint(a, b, b.port ? 4.1 : 4.45),
-    diff = sim.combatRank;
+    diff = a.aiLevel ?? sim.combatRank;
   let predict = b.v.clone();
   predict.y *= b.airborne ? 0.68 : 0.18;
   predict.clampLength(0, 26);
-  if (!a.isPlayer) lead *= [0.31, 0.65, 0.89][diff];
+  if (!a.isPlayer) lead *= [0.31, 0.65, 0.89, 1][diff];
   if (b.dash) lead *= 0.24;
   const target = aim.clone();
   for (let n = 0; n < 2; n++)
@@ -170,7 +171,7 @@ export function incoming(sim, a) {
     }
   }
   for (const s of sim.shots) {
-    if (s.a.team === a.team || s.type === 'pellet') continue;
+    if (s.a.team === a.team || (s.type === 'pellet' && a.aiLevel !== PERFECT)) continue;
     const relative = s.v.clone().sub(a.v),
       eta = center.clone().sub(s.p).dot(relative) / Math.max(1, relative.lengthSq());
     if (eta <= 0 || eta > 0.49 || eta > s.life - s.age || (next && eta >= next.eta)) continue;

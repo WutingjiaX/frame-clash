@@ -38,6 +38,17 @@ export function guide(s,frame,style='pilot'){
       dash:frame%265===0&&!p.act&&Math.abs(q)>.48,
       aux1:frame%137===0,aux2:frame%107===0,aux3:frame%167===0};
    if(p.id===HINU&&p.charge>.76)c.fire=false;
+   // Leave mandatory navigation and objective inputs intact.
+   if(s.watching && p.aiLevel != null){
+      const stride=[3,2,1,1][p.aiLevel];
+      if(frame%stride){c.fire=c.sub=c.ex=c.dash=c.melee=false}
+      if(p.aiLevel===0&&frame%180<60)c.fire=c.melee=false
+      if(p.aiLevel===3){
+         c.ult=!!(p.gauge>=100&&locked&&d<110);
+         c.dashHeld=chase&&p.sprint>.24&&locked;
+         if(p.counter&&d<p.st.reach)c.meleeTap=true
+      }
+   }
    if(s.watching){c.awaken=p.resolve>=100;c.rail=(p.st.sf||p.st.sword&&d<10)&&frame%109===0}
    if(director){
       if(!chase&&b.breed==='section')c.x=0;

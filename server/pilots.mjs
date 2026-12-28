@@ -1,3 +1,4 @@
+import {localSeats,validLevel} from '../src/pilotLevels.js';
 import {tickRate} from '../src/simulation/clock.js';
 import {formation,squadData,validCount,validFleetCount,fleetLimit} from '../src/formation.js';
 import {randomBytes} from 'node:crypto';
@@ -111,6 +112,11 @@ export class Pilots{
       requireState(enemy===expected.enemy&&ally===expected.ally&&other===expected.other,400,'战役编队无效');
       requireState(!body.support||expected.support,409,'没有可用的前线补给');
       config.mission=m.id;config.support=body.support
+   }
+   const allowed = new Set(config.mission ? [] : localSeats(config).map(s=>'ai_'+s.key));
+   for(const k of Object.keys(body).filter(k=>k.startsWith('ai_'))){
+      requireState(allowed.has(k)&&validLevel(body[k]),400,'机位 AI 难度无效');
+      config[k]=body[k]
    }
    requireState(JSON.stringify(body.points)===JSON.stringify(profile.points),409,'出击前档案已更改，请刷新后重新出击');
    this.db.prepare('DELETE FROM pilot_flights WHERE name=? AND id NOT IN (SELECT id FROM pilot_flights WHERE name=? ORDER BY at DESC,rowid DESC LIMIT 11)').run(name,name);

@@ -1,3 +1,4 @@
+import {pilotLevels} from './pilotLevels.js';
 import {applyFrame} from './protocol/playback.js';
 export {applyFrame,smoothFrame} from './protocol/playback.js';
 import {battlefield} from './resources/catalog.js';
@@ -10,6 +11,8 @@ import {escapeHTML as esc} from './icons.js';
 
 const button=(action,label,props='')=>`<button type="button" data-net="${action}" ${props}>${label}</button>`;
 const mode=room=>room.raid?'讨伐战 · '+raidSpec(room).name+' '+room.blue+' 机':(room.armada?'舰队决战 ':'自由对战 ')+formatSize(room);
+const cpuLabel=(armada,i)=>armada?(i?'红队僚机':'蓝队僚机'):'A'+(i+2)+' 补位';
+const roomAI=room=>(room.cpuRanks||[]).map((n,i)=>room.raid&&i+2<=room.members.length?'':cpuLabel(room.armada,i)+' '+pilotLevels[n]).filter(Boolean).join(' · ');
 const counts=Array.from({length:teamLimit},(_,i)=>i+1);
 const matchOptions=counts.flatMap(blue=>counts.map(red=>{
  const size=formatSize({blue,red});
@@ -76,10 +79,10 @@ export class Online{
   if(!data.name){
    content=`<p>用机库的驾驶员呼号登录。首次出击可直接注册。请使用游戏专用密码。</p><form data-network-form="login" class="net-form"><label>呼号<input id="net-name" type="text" autocomplete="username" minlength="2" maxlength="20" required></label><label>密码<input id="net-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label><div class="net-actions"><button class="accent" value="login">登录</button><button value="register">注册并登录</button></div></form>`;
   }else if(!room){
-   content=`<div class="net-line"><b>驾驶员 · ${esc(data.name)}　Lv.${app.pilots.level}</b>${button('logout','退出账号')}</div><div class="net-form"><label>机体<select id="net-unit">${options(units)}</select></label><label>战场<select id="net-map">${options(arenas)}</select></label><label>赛制<select id="net-capacity">${matchOptions}${counts.map(n=>`<option value="a${n*2}">舰队决战 ${n}v${n} · 每队另配 1 架僚机</option>`).join('')}${raids}</select></label><label>驾驶员能力<select id="net-rule"><option value="rated">成长 · 50% 加成</option><option value="fair">公平 · 关闭加成</option></select></label>${button('create','创建房间','class="accent"')}</div><div class="net-mx"><label>配装方案 <select id="net-fit"></select></label><span id="net-gear"></span>${button('fitting','武装工坊')}</div><form data-network-form="join" class="net-line"><label for="net-code">房间码</label><input id="net-code" placeholder="6 位房间码" maxlength="6" required><button value="join">加入房间</button></form><h4>公开房间</h4><div id="net-rooms">${this.roomList()}</div>`;
+   content=`<div class="net-line"><b>驾驶员 · ${esc(data.name)}　Lv.${app.pilots.level}</b>${button('logout','退出账号')}</div><div class="net-form"><label>机体<select id="net-unit">${options(units)}</select></label><label>战场<select id="net-map">${options(arenas)}</select></label><label>赛制<select id="net-capacity">${matchOptions}${counts.map(n=>`<option value="a${n*2}">舰队决战 ${n}v${n} · 每队另配 1 架僚机</option>`).join('')}${raids}</select></label><label>驾驶员能力<select id="net-rule"><option value="rated">成长 · 50% 加成</option><option value="fair">公平 · 关闭加成</option></select></label><div class="net-ai" id="net-ai" hidden></div>${button('create','创建房间','class="accent"')}</div><div class="net-mx"><label>配装方案 <select id="net-fit"></select></label><span id="net-gear"></span>${button('fitting','武装工坊')}</div><form data-network-form="join" class="net-line"><label for="net-code">房间码</label><input id="net-code" placeholder="6 位房间码" maxlength="6" required><button value="join">加入房间</button></form><h4>公开房间</h4><div id="net-rooms">${this.roomList()}</div>`;
   }else{
    const self=room.members.find(m=>m.name===data.name),canStart=(room.raid||room.members.length===room.capacity)&&room.members.every(m=>m.ready);
-   content=`<div class="net-line"><b class="room-code">${esc(room.code)}</b><span>${mode(room)} · ${arenas[room.map].name} · ${room.fair?'公平对战':'成长 50%'}</span></div><p>把房间码发给朋友，一起加入作战。${room.raid?' 全员准备后即可开始，空位由 CPU 补足。':''}</p><ol class="net-members">${room.members.map((m,index)=>`<li><span>${roomLayout(room)[index]?.team?'红':'蓝'}队 · ${esc(m.name)}　Lv.${m.level||1} ${m.name===room.host?'（房主）':''}</span><span>${units[m.unit].name} · ${m.ready?'已准备':'未准备'}<small>${used(cleanKit(m.kit))} 点 · ${esc(kitLabel(m.kit))}</small></span></li>`).join('')}</ol><div class="net-actions">${room.phase==='waiting'?button('ready',self.ready?'取消准备':'准备','class="accent"')+(data.name===room.host?button('start','开始对战',canStart?'':'disabled'):''):'正在进入战场…'}${button('leave','退出房间')}</div>`;
+   content=`<div class="net-line"><b class="room-code">${esc(room.code)}</b><span>${mode(room)} · ${arenas[room.map].name} · ${room.fair?'公平对战':'成长 50%'}</span></div><p>把房间码发给朋友，一起加入作战。${room.raid?' 全员准备后即可开始，空位由 CPU 补足。':''}</p>${roomAI(room)?'<p>CPU · '+roomAI(room)+'</p>':''}<ol class="net-members">${room.members.map((m,index)=>`<li><span>${roomLayout(room)[index]?.team?'红':'蓝'}队 · ${esc(m.name)}　Lv.${m.level||1} ${m.name===room.host?'（房主）':''}</span><span>${units[m.unit].name} · ${m.ready?'已准备':'未准备'}<small>${used(cleanKit(m.kit))} 点 · ${esc(kitLabel(m.kit))}</small></span></li>`).join('')}</ol><div class="net-actions">${room.phase==='waiting'?button('ready',self.ready?'取消准备':'准备','class="accent"')+(data.name===room.host?button('start','开始对战',canStart?'':'disabled'):''):'正在进入战场…'}${button('leave','退出房间')}</div>`;
   }
   app.ui.dialog('online',room?'作战房间':'联机大厅',room?`${room.members.length} / ${room.capacity}`:'ONLINE PVP',`<section class="net-panel">${content}<p id="net-status" role="status" aria-live="polite"></p></section>`);
   if(element('unit')){
@@ -100,14 +103,18 @@ export class Online{
        const armada=rule.value.startsWith('a'),raid=rule.value.startsWith('r');
        if((armada||raid)&&!map.disabled)map.dataset.last=map.value;
        if(raid)map.value=String(raidMap);else if(armada)map.value='3';else if(map.disabled)map.value=map.dataset.last;
-       map.disabled=armada||raid
+       map.disabled=armada||raid;
+       const cpu=element('ai'),count=armada?2:raid?Number(rule.value.at(-1))-1:0;
+       cpu.hidden=!count;
+       cpu.innerHTML=Array.from({length:count},(_,i)=>'<label>'+cpuLabel(armada,i)+' AI<select>'+
+          pilotLevels.map((text,n)=>'<option value="'+n+'"'+(n===1?' selected':'')+'>'+text+'</option>').join('')+'</select></label>').join('')
     };
     if(app.cfg.mode===ARMADA){rule.value='a2';rule.onchange()}
     else if(app.cfg.mode===SQUAD)rule.value=app.cfg.blue===2&&app.cfg.red===2?'4':formatSize(app.cfg)
   }
  }
  roomList(){
-  return this.data.rooms.length?this.data.rooms.map(r=>`<div class="net-line"><span>${esc(r.code)} · ${esc(r.host)} · ${mode(r)} · ${r.fair?'公平':'成长'} · ${arenas[r.map].name}　${r.members.length}/${r.capacity}</span>${button('join','加入',`data-code="${esc(r.code)}" ${r.members.length===r.capacity?'disabled':''}`)}</div>`).join(''):'<p>还没有待战房间，创建一个邀请朋友吧。</p>';
+  return this.data.rooms.length?this.data.rooms.map(r=>`<div class="net-line"><span>${esc(r.code)} · ${esc(r.host)} · ${mode(r)} · ${r.fair?'公平':'成长'} · ${arenas[r.map].name}　${r.members.length}/${r.capacity}${roomAI(r)?' · '+roomAI(r):''}</span>${button('join','加入',`data-code="${esc(r.code)}" ${r.members.length===r.capacity?'disabled':''}`)}</div>`).join(''):'<p>还没有待战房间，创建一个邀请朋友吧。</p>';
  }
  roomPlan(){
    const r=this.room;
@@ -172,7 +179,8 @@ export class Online{
      data.map=data.raid?raidMap:data.armada?3:Number(element('map').value);const opt=element('capacity').selectedOptions[0];
      data.blue=Number(opt.dataset.blue||Number(value.at(-1))/2);
      data.red=Number(opt.dataset.red||Number(value.at(-1))/2);
-     data.capacity=data.blue+data.red
+     data.capacity=data.blue+data.red;
+     data.cpuRanks=Array.from(element('ai').querySelectorAll('select'),el=>Number(el.value))
    }
    if(action==='ready')data.ready=!this.room.members.find(m=>m.name===this.data.name).ready;
   }

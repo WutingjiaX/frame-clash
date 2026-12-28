@@ -84,6 +84,7 @@ export function roomConfig(room, ids) {
   return {
     online: true,
     seats: room.members.length,
+    ...(room.cpuRanks?.length ? {cpuRanks: room.raid ? room.cpuRanks.slice(room.members.length - 1) : room.cpuRanks} : {}),
     boss: room.boss,
     mode: room.armada ? ARMADA : seating(room),
     map: room.map,

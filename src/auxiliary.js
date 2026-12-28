@@ -354,7 +354,7 @@ export function tickRack(sim,a,cmd,dt){
    if(r.cells[index]&&!cmd['aux'+(index+1)])use(sim,a,r.cells[index])
  }
  if(!a.isPlayer&&(!sim.training||sim.dummy===2)&&(r.next-=dt)<=0){
-   r.next=[.78,.46,.27][sim.combatRank]||.46;tryBot(sim,a,r)
+   r.next=[.78,.46,.27,.09][a.aiLevel??sim.combatRank]||.46;tryBot(sim,a,r)
  }
  for(const m of r.cells)if(m&&cmd['aux'+(m.i+1)])use(sim,a,m)
 }

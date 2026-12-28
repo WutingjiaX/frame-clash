@@ -1,3 +1,4 @@
+import { cpuDamage } from '../pilotLevels.js';
 import { RAPTOR, SIEGE } from '../content/roster.js';
 import { fleetRespawn } from '../content/modes.js';
 import { V, wrap, gainBurst, clamp } from '../common.js';
@@ -114,7 +115,8 @@ export function damage(
   const rear = melee && facing(b, a) > 1.88;
   if (rear) value *= a.id === RAPTOR ? 1.35 : 1.14;
   value *= melee ? 0.95 : ult ? 0.86 : 0.71;
-  if (!sim.watching && !a.isPlayer && a.team === 1) value *= sim.enemyDamage;
+  if (!sim.watching && !a.isPlayer && a.team === 1)
+    value *= a.aiLevel == null || sim.cfg.online ? sim.enemyDamage : cpuDamage(a.aiLevel);
   if (b.brace > 0) value *= 0.61;
   if (b.st.sword && !melee && (b.sprinting || b.dash || (b.act?.catch && b.act.t / b.act.len < 0.5))) value *= 0.88;
   const ordinary = !guaranteed && !ult && !(melee && a.act?.over);

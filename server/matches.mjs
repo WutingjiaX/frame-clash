@@ -1,3 +1,4 @@
+import {validLevel} from '../src/pilotLevels.js';
 import {tickSeconds} from '../src/simulation/clock.js';
 import {pack,snapshot} from '../src/protocol/snapshot.js';
 import {validCount,roomConfig} from '../src/formation.js';
@@ -19,7 +20,7 @@ const axis=value=>Number.isFinite(value)?Math.min(1,Math.max(-1,value)):0;
 const empty=()=>Object.create(null);
 export class Rooms{
  constructor(clock=Date.now,pilots=null){this.clock=clock;this.pilots=pilots;this.rooms=new Map();this.byUser=new Map()}
- info(room){return {...(room.raid?{raid:true,boss:room.boss}:{}),...(room.armada?{armada:true}:{}),code:room.code,capacity:room.capacity,blue:room.blue,red:room.red,fair:room.fair,map:room.map,phase:room.phase,host:room.members[0].name,
+ info(room){return {...(room.cpuRanks?.length?{cpuRanks:room.cpuRanks}:{}),...(room.raid?{raid:true,boss:room.boss}:{}),...(room.armada?{armada:true}:{}),code:room.code,capacity:room.capacity,blue:room.blue,red:room.red,fair:room.fair,map:room.map,phase:room.phase,host:room.members[0].name,
   members:room.members.map(({name,unit,ready,key,kit,level})=>({name,unit,ready,key,kit,level}))}}
  lobby(name){
   const room=this.byUser.get(name);
@@ -31,7 +32,7 @@ export class Rooms{
   requireState(room&&room.code===code,409,'你已不在这个房间');
   const member=room.members.find(m=>m.name===name);member.seen=this.clock();return {room,member};
  }
- enter(name,action,{code,unit,map,capacity,blue=capacity/2,red=capacity/2,kit=stock,armada=false,raid=false,boss=0,fair=false}){
+ enter(name,action,{code,unit,map,capacity,blue=capacity/2,red=capacity/2,kit=stock,armada=false,raid=false,boss=0,fair=false,cpuRanks}){
   requireState(!this.byUser.has(name),409,'请先退出当前房间');
   requireState(Number.isInteger(unit)&&unit>=0&&unit<units.length,400,'机体无效');
   const issue=kitIssue(kit);requireState(!issue,400,issue);
@@ -43,7 +44,10 @@ export class Rooms{
    do{code=randomBytes(3).toString('hex').toUpperCase()}while(this.rooms.has(code));
    requireState(typeof armada==='boolean'&&(!armada||map===3),400,'舰队决战仅支持轨道战场');
    requireState(typeof fair==='boolean',400,'驾驶员规则无效');
-   room={code,capacity,blue,red,armada,raid,boss,map,phase:'waiting',fair,members:[]};this.rooms.set(code,room);
+   const bots=armada?2:raid?blue-1:0;
+   if(cpuRanks===undefined)cpuRanks=Array(bots).fill(1);
+   requireState(Array.isArray(cpuRanks)&&cpuRanks.length===bots&&cpuRanks.every(validLevel),400,'机位 AI 难度无效');
+   room={code,capacity,blue,red,armada,raid,boss,map,cpuRanks:[...cpuRanks],phase:'waiting',fair,members:[]};this.rooms.set(code,room);
   }else{
    room=this.rooms.get(code);requireState(room,404,'房间不存在');
    requireState(room.phase==='waiting'&&room.members.length<room.capacity,409,'房间已满或已经开战');

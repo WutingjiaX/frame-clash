@@ -1,5 +1,6 @@
+import {levelSummary} from '../pilotLevels.js';
 import { HINU } from '../content/roster.js';
-import { ARMADA, RAID, modes, difficulties } from '../content/modes.js';
+import { ARMADA, RAID, modes } from '../content/modes.js';
 import { units, arenas } from '../common.js';
 import { eyebrow, key, button } from './widgets.js';
 import { icon, moveIcons } from '../icons.js';
@@ -174,6 +175,6 @@ export function pause(ui) {
   ui.modal = 'pause';
   ui.layer.className = 'modal';
   ui.layer.innerHTML = `<div class="scrim"></div><div class="panel pause"><div class="panel-head"><h3>战斗暂停</h3><span>PAUSE</span></div>
-     <p>${modes[ui.cfg.mode].name}　 /　 ${ui.cfg.mode === RAID ? arenas[raidMap].name : ui.cfg.mode === ARMADA ? '轨道战区' : arenas[ui.cfg.map].name}　 /　 ${difficulties[ui.cfg.diff]}</p>
+     <p>${modes[ui.cfg.mode].name}　 /　 ${ui.cfg.mode === RAID ? arenas[raidMap].name : ui.cfg.mode === ARMADA ? '轨道战区' : arenas[ui.cfg.map].name}　 /　 ${levelSummary(ui.cfg)}</p>
      <div class="vlist">${button('resume', '继续战斗' + key('ESC'), 'accent')}${button('help', '操作指南' + icon('controls'))}${button('settings', '系统选项' + icon('settings'))}${button('restart', '重新开始' + icon('rotate'))}${button('hangar', '返回机库' + icon('cube'))}</div></div>`;
 }

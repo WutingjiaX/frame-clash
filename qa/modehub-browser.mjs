@@ -28,9 +28,14 @@ try{
  };
  await checkLayout();
  await click('config:blue:4');await click('config:red:4');
+ assert.equal(await p.locator('[data-fit^="ai_"]').count(),7);
+ await click('config:diff:3');
+ await p.selectOption('[data-fit="ai_ally"]','0');
+ await p.selectOption('[data-fit="ai_red4"]','1');
  await p.selectOption('[data-fit="red4"]','3');await p.selectOption('[data-fit="fit_red4"]','2');
  await click('config:map:3');await capture('teams');await checkLayout();
  await click('launchMatch');await p.waitForFunction(()=>game.sim?.actors.length===8);await capture('battle');
+ assert.deepEqual(await p.evaluate(()=>game.sim.actors.map(a=>a.aiLevel)),[undefined,3,0,3,3,3,3,1]);
  await p.evaluate(()=>{const g=game;const a=g.sim.actors[7];if(a.id!==3||!a.rack)throw Error('seat 8 wrong');g.home()});
  await click('match:enemy');await click('config:blue:1');await click('config:red:3');await click('launchMatch');
  await p.waitForFunction(()=>game.sim?.actors.length===4);await p.waitForTimeout(250);
@@ -50,7 +55,11 @@ try{
  await click('config:mode:7');await click('config:blue:4');await click('config:boss:1');await capture('raid');await checkLayout();
  assert.equal(await p.locator('.hub-seat').count(),4);
  await click('watch');await click('watch:raid');await click('watchSize:blue:4');await click('watchSize:boss:0');
+ await click('watchDiff:3');
+ await p.selectOption('[data-watch="bossRank"]','0');
+ await p.selectOption('[data-watch="ai_blue4"]','1');
  await click('playWatch');await p.waitForFunction(()=>game.sim?.raid&&game.sim.watching);
+ assert.deepEqual(await p.evaluate(()=>[game.sim.cfg.diff,...game.sim.actors.map(a=>a.aiLevel)]),[0,3,3,3,1]);
  assert.ok(await p.evaluate(()=>game.sim.bots.length===4&&game.sim.parts.length===5));
  await click('lineup');await click('watch:free');await click('watchSize:blue:3');await click('watchSize:red:4');await click('shuffle');await capture('watch');await checkLayout();
  await click('playWatch');await p.waitForFunction(()=>game.sim?.watching);await p.keyboard.press('7');await capture('cast');

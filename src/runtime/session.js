@@ -1,3 +1,4 @@
+import { levelFor, PERFECT } from '../pilotLevels.js';
 import { HINU } from '../content/roster.js';
 import { units, MARK42 } from '../common.js';
 import { missionConfig, operations } from '../campaigns.js';
@@ -106,7 +107,13 @@ export function planBattle(
   }
   const armada = config.mode === ARMADA;
   const raid = config.mode === RAID;
-  if (raid) config.map = raidMap;
+  if (raid) {
+    config.map = raidMap;
+    if (!networkConfig) {
+      for (const {key} of formation(config)) config['ai_'+key] = levelFor(config,key);
+      config.diff = config.bossRank ?? config.diff;
+    }
+  }
   if (armada) config.map = 3;
   const sector = null,
     map = (autoMission || sortie?.mission)?.id === 'reentry' ? 1 : armada ? 3 : config.map;
@@ -179,6 +186,8 @@ export function enterBattle(app, plan) {
     app.sim.watching = true;
     app.sim.cfg.watch = 'campaign';
     app.sim.pilotFrame = 0;
+    app.sim.player.aiLevel = levelFor(config, 'slot');
+    app.sim.readCommands = app.sim.player.aiLevel === PERFECT;
     Object.assign(app.sim.player, { badge: 'A', tint: '#64e4ff' });
   }
   if (previewFinish) {

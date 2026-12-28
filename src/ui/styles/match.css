@@ -552,3 +552,35 @@
     padding-block: 0.24em;
   }
 }
+
+/* Leave room for the pilot level even when both teams have eight seats. */
+.hub-seat:not(.own) {
+  grid-template-columns: 1.55em minmax(0,1fr) 6.2em 4.95em;
+}
+.hub-seat:not(.own) .ico { display: none }
+.hub-seat .pilot-choice select {
+  padding-left: .65em;
+  font-weight: 700;
+  font-size: .93em;
+  color: #b6d2e8;
+}
+.hub-seat .rank-0 select { color:#a8bbca }
+.hub-seat .rank-2 select { color:var(--aqua) }
+.hub-seat .rank-3 select {
+  background:#38281a;
+  border-color:#e9aa56ae;
+  color:#ffcd79;
+}
+.hub-seat .pilot-choice option { background:#102339; color:#edf7ff }
+.boss-level { display:flex; align-items:center; gap:.8em; margin-top:.6em; color:var(--aqua) }
+.sortie-hub .boss-level select { width:6em }
+.rank-tip { display:block; font-size:.92em; font-weight:500; color:#c0d5e7 }
+#overlay .hub-diff button:last-child.chosen { color:#201605; background:#ffcd79; border-color:#ffcd79 }
+@media (min-width: 1300px) and (min-height: 790px) {
+  .hub-seat:not(.own) {grid-template-columns:1.55em 2em minmax(0,1fr) 6.2em 4.95em}
+  .hub-seat:not(.own) .ico {display:block}
+}
+@media (max-width: 1050px) {
+  .hub-seat:not(.own) {padding-inline:.4em; gap:.28em; font-size:.95em}
+  #overlay .hub-diff button {padding-inline:.6em}
+}

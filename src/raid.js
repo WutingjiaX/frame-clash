@@ -152,17 +152,19 @@ export class Raid extends Battle {
     }
     return true
  }
+ inBlast(q,p){return exposedTo(q,p)}
  brain(a){
     a.bot.pilot=true;
     if(a.down||a.stun||a.fall)return {};
     if(this.t>=this.stagger&&!a.act&&a.target===this.boss&&this.fractures<4)this.findTarget(a);
     const b=a.target,d=b.p.distanceTo(a.p),dy=b.p.y-a.p.y,close=a.st.sword||a.id===RAPTOR;
-    const danger=this.pattern.some(q=>q.fire>this.t&&q.fire<this.t+.31&&exposedTo(q,centerOf(a)));
+    const window=[0,.18,.31,0][a.aiLevel??1];
+    const danger=window>0&&this.pattern.some(q=>q.fire>this.t&&q.fire<this.t+window&&exposedTo(q,centerOf(a)));
     if(a.st.dragon)return pilotCommand(this,a,danger);
     const range=close?10:Math.min(44,.65*a.st.range);
     const c={up:dy>3,down:dy< -5,z:d>range+6?1:d<range-10?-.55:0,x:close?0:.38*Math.cos(this.t*.65+a.key),
        dashHeld:d>range+32&&a.sprint>.23};
-    if(danger&&this.cfg.diff>0&&!a.act&&a.energy>20&&!a.dashCD){
+    if(danger&&!a.act&&a.energy>20&&!a.dashCD){
        c.dash=true;c.x=a.key%2?1:-1;c.z=0
     }
     if(!canAim(a,b))return c;
@@ -175,7 +177,7 @@ export class Raid extends Battle {
        else if(!a.sub&&d<97&&(!a.nodes||a.bank>=37&&a.nodes.every(n=>n.state==='dock')))c.sub=true;
        else if(a.st.sf&&!a.rail)c.rail=true;
        else if(!a.ex&&(a.st.sf||[1,3,5,6].includes(a.id))&&a.energy>=a.st.cost&&!a.hot)c.ex=true;
-       if(c.sub||c.rail||c.ex){a.bot.skill=this.t+.7;return c}
+       if(c.sub||c.rail||c.ex){a.bot.skill=this.t+[1.3,.7,.52,.22][a.aiLevel??1];return c}
     }
     if(!c.melee&&!c.ult)c.fire=true;
     return c

@@ -1,3 +1,4 @@
+import {reaction} from './pilotLevels.js';
 import {RAPTOR} from './content/roster.js';
 import {earn,amplify} from './awakening.js';
 import {pilotCommand,wantsCut} from './cpu.js';
@@ -228,7 +229,7 @@ export class Armada extends Battle{
     const c={z:d>range?1:0,x:run?0:Math.cos(this.t*.65)*.55,dashHeld:run,up:height>5,down:height< -5};
     if(a.down||a.stun||a.fall)return {};
     if(this.t<o.think)return {...c,fire:o.fire,melee:o.melee};
-    o.think=this.t+[.224,.137,.089][this.cfg.diff];
+    o.think=this.t+reaction(this,a);
     o.fire=o.melee=false;
     if(!canAim(a,b))return c;
     if(salvo)c.salvo=true;

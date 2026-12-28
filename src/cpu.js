@@ -1,3 +1,4 @@
+import {PERFECT,skillRank,reaction} from './pilotLevels.js';
 import {SQUAD} from './content/modes.js';
 import {RAPTOR,SIEGE,CLERK,tacticsFor} from './content/roster.js';
 import {cutRange,impulseReach,clamp} from './common.js';
@@ -16,7 +17,6 @@ export function newBrain(rand){
 const distance=(a,b)=>a.p.distanceTo(b.p);
 const up=a=>a&&!a.dead&&a.hp>0;
 const cutting=a=>a.act?.kind==='slash'||a.act?.kind==='thrust';
-const rank=(s,a)=>!s.watching&&!a.team?1:s.combatRank;
 
 function selectTarget(s,a){
    if(a.act||s.armada||!(s.mode===SQUAD||s.watching&&s.cfg.watch==='ffa'))return;
@@ -211,10 +211,10 @@ function attack(s,a,b,d,clear,role,o,c,level){
    if(a.nodes&&a.energy>32&&d<51&&a.mag<=2&&!a.charge)c.assist=true;
    if(a.nodes&&!o.charge&&a.charge>.032)return; // release J between taps
    c.fire=true;
-   if(o.volley-t<.17)o.rest=t+[.91,.54,.29][level]+s.rand()*.39
+   if(o.volley-t<.17)o.rest=t+(a.aiLevel===PERFECT?.06:[.91,.54,.29][level]+s.rand()*.39)
 }
 export function pilotCommand(s,a,hazard=false){
-   const t=s.t,o=a.bot,level=rank(s,a);
+   const t=s.t,o=a.bot,level=skillRank(s,a);
    o.pilot=true;
    if(t>=o.switchAt){
       selectTarget(s,a);o.switchAt=t+.78+s.rand()*.54
@@ -239,7 +239,7 @@ export function pilotCommand(s,a,hazard=false){
       }
       return {...o.cmd}
    }
-   o.think=t+[.224,.137,.089][level]*(.91+s.rand()*.23);
+   o.think=t+reaction(s,a)*(.91+s.rand()*.23);
    o.recovering=!!(a.stun||a.down||a.fall||a.launch);
    const c={};
    if(o.recovering)Object.assign(c,retreat(s,a,o,level));
@@ -247,7 +247,7 @@ export function pilotCommand(s,a,hazard=false){
       const role=tacticsFor(a.id),d=distance(a,b),clear=s.line(a,b);
       move(s,a,b,d,clear,role,o,c,level);
       sight(a,b,d,clear,level,c);
-      const threat=defend(s,a,b,d,o,c,level,hazard);
+      const threat=a.aiLevel!==PERFECT&&defend(s,a,b,d,o,c,level,hazard);
       if(!threat&&a.st.dragon)flyDragon(s,a,b,d,clear,c,level);
       if(o.allowBurst!==false&&(!s.training||s.watching)&&a.resolve>=100&&!a.awake&&!a.fatigue&&!a.act&&
          (threat||!b.down&&clear&&d<Math.max(34,role.range+31)))c.awaken=true;
@@ -257,7 +257,7 @@ export function pilotCommand(s,a,hazard=false){
          }else if(b.down||b.inv>.12){
             if(!a.st.dragon){c.z=d<14?-.42:0;c.dashHeld=false}
             if(a.mag<a.st.mag*.55)c.reload=true
-         }else if(facing(a,b)<1.22&&d<=tracking(a)&&t>[1.45,1.09,.67][level]){
+         }else if(facing(a,b)<1.22&&d<=tracking(a)&&t>(a.aiLevel===PERFECT?.06:[1.45,1.09,.67][level])){
             attack(s,a,b,d,clear,role,o,c,level)
          }
       }
