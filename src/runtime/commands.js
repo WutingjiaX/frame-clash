@@ -1,6 +1,6 @@
 import { localSeats, validLevel } from '../pilotLevels.js';
 import { seats } from '../simulation/match.js';
-import { validCount, validFleetCount, switchTeamSizes } from '../formation.js';
+import { validCount, validSolo, switchTeamSizes } from '../formation.js';
 import { debrief } from '../campaignUI.js';
 import { setup, camera } from '../spectator.js';
 import { RAID } from '../raidData.js';
@@ -58,7 +58,8 @@ export function command(app, act, v, t) {
     case 'watchDiff': {
       const w = app.watchConfig;
       if (act === 'watchSize') {
-        if ((v === 'blue' || v === 'red') && !(w.mode === ARMADA ? validFleetCount : validCount)(+t)) break;
+        if ((v === 'blue' || v === 'red') && !validCount(+t)) break;
+        if (v === 'solo' && !validSolo(+t)) break;
         w[v] = +t;
       }
       else if (act === 'watchDiff' && w.watch !== 'campaign') {
@@ -162,13 +163,13 @@ export function command(app, act, v, t) {
       break;
     case 'config': {
       if (v === 'mode' && ![0, 3, ARMADA, RAID].includes(+t)) break;
-      if ((v === 'blue' || v === 'red') && !(c.mode === ARMADA ? validFleetCount : validCount)(+t)) break;
+      if ((v === 'blue' || v === 'red') && !validCount(+t)) break;
       if (v === 'mode') switchTeamSizes(c, +t);
       if (v === 'diff') {
         if (!validLevel(+t)) break;
         for (const { key } of localSeats(c)) c['ai_' + key] = +t;
       } else c[v] = +t;
-      if (c.mode !== RAID && c.mode !== ARMADA && (v === 'blue' || v === 'red' || (v === 'mode' && +t === 0)))
+      if (c.mode < 2 && (v === 'blue' || v === 'red' || (v === 'mode' && +t === 0)))
         c.mode = c.blue > 1 || c.red > 1 ? 1 : 0;
       save('config', c);
       ui.match();

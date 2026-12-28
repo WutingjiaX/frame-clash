@@ -16,6 +16,7 @@ import {RAID,raidMap,raidSpec,discPivot,discPose,chargeTime,drawingScale,armPitc
 // Hardpoints are targetable like a ship, but never take seats or act as pilots.
 // All five positions and the muzzle cues share this local coordinate frame.
 const X=V(1,0,0);
+const raidPads=[[0,-58],[-17,-58],[17,-58],[-9,-75],[9,-75],[-34,-58],[34,-58],[27,-75]];
 const ringAngles=Array.from({length:20},(_,i)=>(i%10-4.5)*.214);
 const fractions=[1,.12,.12,.155,.105];
 const alive=a=>a&&!a.dead&&a.hp>0;
@@ -45,7 +46,7 @@ export class Raid extends Battle {
     this.boss=this.parts[0];this.place();
     for(const {index,key,badge} of squad){
        const human=!this.watching&&index<(c.online?c.seats:1);
-       const a=this.spawn(c[key],0,[0,-17,17,-9][index],index===3?-75:-58,human);
+       const a=this.spawn(c[key],0,...raidPads[index],human);
        Object.assign(a,{badge,tint:'#6adeff',fractures:0});
        this.findTarget(a);a.yaw=Math.atan2(a.target.p.x-a.p.x,a.target.p.z-a.p.z)
     }

@@ -1,3 +1,4 @@
+import { missilePairs, rifleAt, coreAt, coreTick, bladeRifleAt } from '../thirtyTiming.js';
 import { ignition } from '../beamClash.js';
 import { PERFECT } from '../pilotLevels.js';
 import { EDGE } from '../layout.js';
@@ -47,8 +48,9 @@ function pulse(b) {
   const {kind, tick:i, t} = b.act;
   switch (kind) {
     case 'gravity': return (i < 2 ? ignition.gravity + .189*i : i === 2 ? 1.016 : Infinity) - t;
-    case 'overdriveCut': return i < 2 ? .056 + .126*i - t : Infinity;
-    case 'collapse': return i <= 10 ? 1.12 - t : Infinity;
+    case 'overdriveCut': return i < 2 ? bladeRifleAt[i] - t : Infinity;
+    case 'collapse': return i > coreTick ? Infinity :
+      (i === coreTick ? coreAt : rifleAt[Math.max(0, i - missilePairs)]) - t;
     case 'xiphias': return i < 2 ? .29 + .117*i - t : Infinity;
     case 'calidus': return i < 8 ? ignition.calidus + .119*i - t : Infinity;
     case 'unibeam': return i < 5 ? ignition.unibeam + .105*i - t : Infinity;
@@ -69,7 +71,7 @@ function threats(s, a, intents) {
     if (b.act) {
       const eta = pulse(b);
       if (b.act.target === a && eta >= 0 && eta < .38 && s.line(b,a))
-        alerts.push({p:b.p, eta, blast:b.act.kind === 'collapse'});
+        alerts.push({p:b.p, eta, blast:b.act.kind === 'collapse' && b.act.tick === coreTick});
       continue;
     }
     if (b.target !== a) continue;

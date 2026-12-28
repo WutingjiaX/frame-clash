@@ -54,6 +54,7 @@ export function damage(
   const melee = kind === 'slash' || kind === 'thrust',
     ult =
       (a.st?.sword && kind === 'slash' && a.act?.over) ||
+      kind === 'collapseRifle' ||
       kind === 'singularity' ||
       kind === 'salvo30' ||
       kind === 'overShot' ||

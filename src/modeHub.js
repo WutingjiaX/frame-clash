@@ -6,7 +6,7 @@ import {SQUAD,ARMADA,TRAINING,sorties,modes,difficulties,watchFormats} from './c
 import {operations,campaignOf,campaignDifficulties} from './campaigns.js';
 import {earnsXP,earnings,victoryXP} from './career.js';
 import {icon,escapeHTML as esc} from './icons.js';
-import {formation,sizes,formatSize,teamLimit,fleetLimit} from './formation.js';
+import {formation,sizes,formatSize,teamLimit,counts,soloSeats,soloBadge} from './formation.js';
 
 const routes=[
  ...sorties.map(([id,glyph])=>['config:mode:'+id,modes[id].name,id===TRAINING?modes[id].tag:modes[id].en,glyph]),
@@ -21,12 +21,11 @@ const pilotSelect=(c,key,badge,watch)=>{
  return '<span class="pilot-choice rank-'+n+'">'+select('ai_'+key,badge+' AI 难度',pilotLevels,n,watch)+'</span>'
 };
 const indexLabel=(number,title)=>`<strong><i>${number}</i>${title}</strong>`;
-const counts=Array.from({length:fleetLimit},(_,i)=>i+1);
-function panel(ui,active,body,footer,watch,largeFleet){
+function panel(ui,active,body,footer,watch,largeLineup){
  const old=ui.layer.querySelector('.sortie-hub'),scroll=old?.querySelector('.hub-scroll')?.scrollTop||0;
  const menu=routes.map(([act,title,sub,glyph])=>btn(act,`${icon(glyph)}<span>${title}<small>${sub}</small></span>${icon('arrow')}`,active===act)).join('');
  ui.dialog(watch?'watch':'match','模式选择','SORTIE',`<nav class="hub-nav" aria-label="作战模式">${menu}</nav>
-   <section class="hub-main"><div class="hub-scroll">${body}</div><footer>${footer}</footer></section>`,'sortie-hub matcher'+(watch?' cpu-room':'')+(largeFleet?' large-fleet':''));
+   <section class="hub-main"><div class="hub-scroll">${body}</div><footer>${footer}</footer></section>`,'sortie-hub matcher'+(watch?' cpu-room':'')+(largeLineup?' large-lineup':''));
  const node=ui.layer.querySelector('.sortie-hub');
  if(old){node.style.animation='none';node.querySelector('.hub-scroll').scrollTop=scroll}
 }
@@ -46,12 +45,11 @@ function teams(ui,c,watch,group,training){
      const spec=raidSpec(c);
      return `<aside class="raid-brief" style="--flare:${spec.color}"><b>${spec.name}　/　${spec.code}</b><p>${spec.skills.slice(0,3).join(' · ')}</p><p>${spec.tactic}</p><small>${arenas[raidMap].name}　·　共享增援 ${sizes(c).blue} 次　·　04:00</small><label class="boss-level">Boss 难度 ${select('bossRank','Boss 难度',difficulties,c.bossRank??c.diff,watch)}</label></aside>`
    }
-   const limit=c.mode===ARMADA?fleetLimit:teamLimit;
-   const changeable=c.mode===ARMADA||c.mode===RAID||(watch?c.watch==='free':c.mode<2);
+   const changeable=training||c.mode===ARMADA||c.mode===RAID||(watch?c.watch==='free':c.mode<2);
    const name=watch?(i?'红队':'蓝队'):i?(training?'训练目标':'敌方'):'我方';
-   const keys=changeable?counts.slice(0,limit).map(n=>btn((watch?'watchSize':'config')+':'+side+':'+n,n,n===seats.length)).join(''):'';
-   const more=changeable&&seats.length<limit?btn((watch?'watchSize':'config')+':'+side+':'+(seats.length+1),icon('add')+'添加'+(watch?name+'机体':i?'敌机':'僚机'),false,'hub-add'):'';
-   return `<div class="hub-team ${side}"><div class="hub-size${c.mode===ARMADA?' fleet-size':''}"><b>${name}</b>${keys}</div>${seats.map(seat).join('')}${more}</div>`
+   const keys=changeable?counts.map(n=>btn((watch?'watchSize':'config')+':'+side+':'+n,n,n===seats.length)).join(''):'';
+   const more=changeable&&seats.length<teamLimit?btn((watch?'watchSize':'config')+':'+side+':'+(seats.length+1),icon('add')+'添加'+(watch?name+'机体':i?'敌机':'僚机'),false,'hub-add'):'';
+   return `<div class="hub-team ${side}"><div class="hub-size team-size"><b>${name}</b>${keys}</div>${seats.map(seat).join('')}${more}</div>`
  };
  return `<div class="hub-teams">${team('blue',0)}${team('red',1)}</div>`
 }
@@ -73,9 +71,10 @@ export function modeHub(ui,watch=false){
     campaign?select('operation','战役任务',operations.map(m=>campaignOf(m.id).name+' / '+m.name),c.operation,true):maps(c,watch);
  const group=formation(c);
  const special=campaign||ffa;
- const size=raid?sizes(c).blue+' 机':free||fleet?formatSize(sizes(c)):ffa?'FFA':training?'TRAINING':'';
- const options=special?`<div class="hub-special">${(campaign?['slot']:['slot','enemy','ally','other']).map((key,i)=>{
-    const tag='ABCD'[i];
+ const size=raid?sizes(c).blue+' 机':free||fleet?formatSize(sizes(c)):ffa?soloSeats(c).length+' 机':training?formatSize(sizes(c)):'';
+ const soloCount=ffa?'<div class="hub-size team-size solo-count"><b>参战机体</b>'+counts.slice(1).map(n=>btn('watchSize:solo:'+n,n,soloSeats(c).length===n)).join('')+'</div>':'';
+ const options=special?soloCount+`<div class="hub-special">${(campaign?['slot']:soloSeats(c)).map((key,i)=>{
+    const tag=soloBadge(i);
     return `<div class="hub-seat"><b>${tag}</b>${icon(c[key],'silhouette')}${select(key,tag+' 机体',units.map((_,j)=>ui.name(j)),c[key],true)}${select('fit_'+key,tag+' 配装',ui.app.loadout.choices(c[key]).map(o=>o.label),c['fit_'+key]||0,true)}${pilotSelect(c,key,tag,true)}</div>`
  }).join('')}</div>`:teams(ui,c,watch,group,training);
  const keys=watch?seats(c.watch,c):localSeats(c).map(s=>s.key);
@@ -87,11 +86,11 @@ export function modeHub(ui,watch=false){
  const xp=watch?'观战不计经验':reward?'完成 +'+reward.xp+' EXP'+(reward.first?'（含首战）':'')+'　胜利再加 '+victoryXP:'训练不计经验';
  const body=`<div class="hub-intro${!watch&&Math.max(...Object.values(sizes(c)))<=2?' relaxed':''}"><h2>${heading}</h2><b>${size}</b><span>${desc}</span></div>${tabs}
     <div class="hub-line hub-map-title">${indexLabel('01',raid?'讨伐目标':campaign?'战役任务':'战场')}${!raid&&!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
-    <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'四机混战':'出击编成')}
+    <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'自由混战':'出击编成')}
       ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
       ${watch&&free&&c.mode===SQUAD?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
       ${levelTools}
     </div>${options}`;
  const footer=`<span class="pt-estimate">${xp}${hint?'<small class="rank-tip">'+hint+'</small>':''}</span>${watch?'':btn('close','保存设置')}${btn(watch?'playWatch':'launchMatch',(watch?'开始观战':'出击')+icon('arrow'),false,'accent')}`;
- panel(ui,active,body,footer,watch,fleet&&group.some(s=>s.index>=4))
+ panel(ui,active,body,footer,watch,!special&&group.some(s=>s.index>=3))
 }

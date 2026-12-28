@@ -444,15 +444,15 @@ for(let id=0;id<units.length;id++)test(units[id].name+' primary, melee and speci
    assert.ok(sim.actors.every(q=>Number.isFinite(q.p.length()+q.energy+q.hp)));
    assert.equal(a.dealt,Object.values(a.weaponDamage).reduce((n,v)=>n+v,0))
 });
-for(const capacity of [2,4,6,8])test('network fleet perspective, devices, relaunch and server verdict in '+capacity+' seats',()=>{
-   const rooms=new Rooms(()=>1000),names=['alpha','beta','gamma','delta','echo','foxtrot','golf','hotel'].slice(0,capacity);
+for(const capacity of [2,4,6,8,10,12,14,16])test('network fleet perspective, devices, relaunch and server verdict in '+capacity+' seats',()=>{
+   const rooms=new Rooms(()=>1000),names=['alpha','beta','gamma','delta','echo','foxtrot','golf','hotel',...Array.from({length:8},(_,i)=>'crew'+i)].slice(0,capacity);
    assert.throws(()=>rooms.change('alpha','create',{unit:0,capacity,map:2,armada:true}),/轨道/);
    const {room:{code}}=rooms.change('alpha','create',{unit:3,map:3,armada:true,capacity});
    for(const name of names.slice(1))rooms.change(name,'join',{unit:6,code});
    for(const name of names)rooms.change(name,'ready',{code,ready:true});
    rooms.change('alpha','start',{code});
    const sim=rooms.rooms.get(code).sim;sim.cd=0;
-   assert.equal(sim.mode,ARMADA);assert.equal(sim.actors.length,capacity+2);
+   assert.equal(sim.mode,ARMADA);assert.equal(sim.actors.length,capacity===16?16:capacity+2);
    assert.equal(sim.actors.filter(q=>q.isPlayer).length,capacity);
    assert.ok(sim.actors.every(q=>q.target&&!q.target.port));
    const target=sim.objective(sim.player);

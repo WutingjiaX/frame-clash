@@ -9,7 +9,7 @@ import { resetArray } from '../axiom.js';
 import * as freedom from '../freedom.js';
 import { clamp } from '../common.js';
 import { initMotion } from '../dynamics.js';
-import { sizes } from '../formation.js';
+import { sizes, arenaPad } from '../formation.js';
 import { weaponResults } from './match.js';
 
 // Reinforcements, tie breaks and victory conditions.
@@ -54,6 +54,9 @@ export function respawn(sim, a) {
         extra > 0 ? 19 : a === at ? -d / 2 : d / 2
       );
       sim.constrain(a, a.p.clone());
+    } else if (sim.actors.length > 2) {
+      const [x,z] = arenaPad(a.flightIndex), sign = a.team ? -1 : 1;
+      a.p.set(sign*x, 0, sign*z);
     } else if (a === at) {
       a.p.set(0, 0, -21);
     } else {
@@ -65,7 +68,9 @@ export function respawn(sim, a) {
     }
   } else {
     const z = a.team === 0 ? -1 : 1;
-    a.p.set(2 + 16 * sim.actors.filter((b) => b.team === a.team).indexOf(a), 16, 76 * z);
+    const index = sim.actors.filter(b => b.team === a.team).indexOf(a);
+    // Extend the second half to the left instead of spawning beyond the map.
+    a.p.set(index < 4 ? 2 + 16 * index : -14 - 16 * (index - 4), 16, 76 * z);
   }
   a.inv = sim.training ? 0.41 : 1.64;
   a.v.setScalar(0);

@@ -115,7 +115,7 @@ export function marker(hud, a, b, sim, cam) {
     melee = d <= a.st.reach * (a.st.sword && a.awake ? 1.35 : 1);
   const rotating = lock && !canAim(a, b);
   const color = b.tint || (!b.team ? cyan : rotating ? '#b5cbe0' : obstructed ? '#e5dacc' : melee ? orange : red);
-  if (sim.armada && !lock && !sim.wide && sim.actors.length > 6) {
+  if (!sim.mission && !lock && !sim.wide && sim.actors.length > 6) {
     // Keep the current sight prominent in a crowd. A short colored bar
     // still shows the side and health of every other visible pilot.
     const y1 = clamp(top.y - 12, 68, hud.h - 86);

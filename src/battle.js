@@ -2,7 +2,7 @@ import { assignLevels, PERFECT, cpuDamage } from './pilotLevels.js';
 import { pilotInput, planCommands } from './simulation/perfect.js';
 import { HINU } from './content/roster.js';
 import { VERSUS, TRAINING, SQUAD, watchMode } from './content/modes.js';
-import { defaultLineup, formation } from './formation.js';
+import { defaultLineup, formation, sizes, arenaPad, soloPads } from './formation.js';
 import { watchFormats, modes, seats, seatInfo } from './simulation/match.js';
 import { Fleet } from './fleet.js';
 import { rng, sides, units, V, PI } from './common.js';
@@ -117,19 +117,17 @@ export class Battle {
     this.readCommands = this.actors.some(a => a.aiLevel === PERFECT);
   }
   setupActors(cfg) {
-    if (this.watching ? cfg.watch === 'free' : this.mode === SQUAD) {
-      const pads = [
-        [0, -42],
-        [-22, -27],
-        [43, -41],
-        [-46, -42]
-      ];
+    const { blue, red } = sizes(cfg);
+    const groupTraining = this.training && blue + red > 2;
+    if (groupTraining || (this.watching ? cfg.watch === 'free' : this.mode === SQUAD)) {
+      if (groupTraining && this.watching) this.dummy = 2;
       if (this.watching && !cfg.reinforce) this.reserves = [0, 0];
       this.initialReserves = [...this.reserves];
       for (const { key, index, team, badge } of formation(cfg)) {
-        const [x, z] = pads[index],
+        const [x, z] = arenaPad(index),
           sign = team ? -1 : 1;
         const a = this.spawn(cfg[key], team, x * sign, z * sign, !this.watching && (key === 'slot' || !!cfg.online));
+        a.flightIndex = index;
         if (this.watching) Object.assign(a, { badge, tint: team ? '#ff7669' : '#64e4ff' });
       }
       this.player = this.actors[0];
@@ -141,22 +139,13 @@ export class Battle {
       return;
     }
     if (this.watching) {
-      const duel = seats(cfg.watch).length === 2,
+      const keys = seats(cfg.watch, cfg),
+        duel = keys.length === 2,
         squad = cfg.watch === '2v2';
       if (this.training) this.dummy = 2;
-      this.reserves = cfg.watch === 'ffa' ? [0, 0, 0, 0] : squad && cfg.reinforce ? [2, 2] : [0, 0];
-      const pads = duel
-        ? [
-            [0, -42],
-            [0, 42]
-          ]
-        : [
-            [-33, -33],
-            [33, -33],
-            [33, 33],
-            [-33, 33]
-          ];
-      seats(cfg.watch).forEach((key, i) => {
+      this.reserves = cfg.watch === 'ffa' ? Array(keys.length).fill(0) : squad && cfg.reinforce ? [2, 2] : [0, 0];
+      const pads = duel && cfg.watch !== 'ffa' ? [[0, -42], [0, 42]] : soloPads(keys.length);
+      keys.forEach((key, i) => {
         const { team, badge, tint } = seatInfo(cfg.watch, i);
         const a = this.spawn(cfg[key], team, ...pads[i]);
         a.badge = badge;

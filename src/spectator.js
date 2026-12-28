@@ -45,7 +45,13 @@ export function setup(ui,format,random=false){
  })
 }
 const roster=sim=>sim.mission?[sim.player]:sim.actors;
-const titleOf=c=>c.watch==='fleet'?watchFormats.fleet+'  '+formatSize(sizes(c)):['free','2v2'].includes(c.watch)?'自由对战  '+formatSize(c):watchFormats[c.watch];
+function titleOf(c){
+ const title=watchFormats[c.watch]||watchFormats.free;
+ if(c.watch==='ffa')return title+' · '+seats('ffa',c).length+' 机';
+ if(c.watch==='raid')return title+' · '+sizes(c).blue+' 机';
+ if(c.watch==='campaign')return title;
+ return title+'  '+formatSize(sizes(c))
+}
 export function broadcast(ui,sim){
  const list=ui.castList=roster(sim);
  ui.close();ui.main.className='broadcast';ui.main.scrollTop=0;

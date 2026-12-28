@@ -1,3 +1,4 @@
+import { rifleAt, coreAt, bladeRifleAt } from './thirtyTiming.js';
 import {T,V,PI,TAU,group,sides,clamp,smoothstep} from './common.js';
 import {sprite} from './geometry.js';
 import {library} from './foundry.js';
@@ -66,6 +67,7 @@ function deploy(g,w,a,overhead,dt,join,kick){
  let forward;
  if(s&&g.overhead){
     point.set(s*1.617,2.136,-.35).applyQuaternion(chest).add(origin);
+    point.z-=kick*.48;
     forward=1.54
  }else if(s){
     point.copy(shoulder(s));point.x+=s*.34;point.y-=1.31;point.z+=1.58;
@@ -117,12 +119,12 @@ export function pose(r,a,t,dt){
  const kit=r.pt,h=a.act,main=h?.kind==='collapse',sword=h?.kind==='overdriveCut',combo=h?.over;
  const gravity=h?.kind==='gravity',time=h?.t||0;
  const recoil=at=>smoothstep(time,at,at+.064)*(1-smoothstep(time,at+.10,at+.33));
- const kick=main?recoil(1.12):gravity?recoil(1.016):0;
+ const kick=main?recoil(coreAt):gravity?recoil(1.016):0;
  const join=gravity?smoothstep(time,.56,.91)*(1-smoothstep(time,1.275,1.47)):0;
  // Lift the centre piece, float it past the crest, then lower it into
  // both palms. Keep the muzzle steady during the missile and recoil beats.
  const raise=main?(smoothstep(time,.095,.48)*.64+smoothstep(time,.48,.788)*.36)*(1-smoothstep(time,1.73,2.138)):0;
- const set=main?smoothstep(h.t,.32,.926)*(1-smoothstep(h.t,1.64,2.09)):
+ const set=main?smoothstep(h.t,.09,.47)*(1-smoothstep(h.t,1.64,2.09)):
     sword?smoothstep(h.t,0,.056):gravity?smoothstep(h.t,0,.262)*(1-smoothstep(h.t,1.31,1.59)):
     combo&&h.step===0?1-smoothstep(h.t,0,.18):0;
  if(main||gravity){
@@ -131,11 +133,14 @@ export function pose(r,a,t,dt){
     r.body.rotation.y*=1-.91*brace;
     r.head.rotation.x-=.11*brace-.16*kick;
  }
+ const shots=main?rifleAt:sword?bladeRifleAt:null;
+ if(shots)r.body.rotation.y+=(recoil(shots[1])-recoil(shots[0]))*.058;
  chest.copy(r.hip.quaternion).multiply(r.body.quaternion);
  origin.copy(r.body.position).applyQuaternion(r.hip.quaternion).add(r.hip.position);
  deploy(kit.main,raise,a,main,dt,0,kick);
  for(const gun of kit.guns){
-    const single=gravity?recoil(gun.s<0?.29:.479):0;
+    const side=gun.s<0?0:1;
+    const single=shots?recoil(shots[side]):gravity?recoil(side?.479:.29):0;
     deploy(gun,set,a,main||sword||combo,dt,join,kick+single);
  }
  const links=r.studio.links;

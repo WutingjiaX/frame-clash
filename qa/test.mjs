@@ -962,7 +962,11 @@ test('G twin guns, wing missiles and gravity well run on the shared combat clock
    const start=sim.lastID;
    const ev=advance(sim,2.6,i=>({ult:!i}));
    assert.equal(sim.lastID-start,21);
-   assert.equal(ev.filter(e=>e.type==='beam'&&e.kind==='nucleus').length,1);
+   const volley=ev.filter(e=>e.type==='beam'&&e.a===a);
+   assert.deepEqual(volley.map(e=>e.kind),['gravity','gravity','singularity','singularity','nucleus']);
+   assert.ok(volley[0].from.distanceTo(volley[1].from)>3);
+   assert.ok(volley.slice(0,2).every(e=>e.from.y>a.p.y+6));
+   assert.equal(ev.filter(e=>e.type==='damage'&&e.kind==='collapseRifle').length,2);
    assert.equal(ev.filter(e=>e.type==='damage'&&e.kind==='singularity'&&e.finish).length,1);
    assert.equal(sim.zones.length,0);assert.ok(a.weaponDamage[a.st.moves[4]]>800)
  }
@@ -1046,6 +1050,31 @@ test('CPU exhibition keeps all seats autonomous on every map, including mirrored
  const net=create(1,0,{online:true,watch:'ffa'});
  assert.ok(!net.watching&&net.actors.every(a=>a.isPlayer));
  assert.deepEqual(net.reserves,[2,2])
+});
+test('every free-for-all size spawns clear and permits the final seat to win',()=>{
+ for(let solo=2;solo<=8;solo++)for(let map=0;map<4;map++){
+    const s=create(0,0,{watch:'ffa',map,solo}),last=s.actors.at(-1);
+    assert.equal(s.bots.length,solo);
+    assert.equal(last.badge,'ABCDEFGH'[solo-1]);
+    for(const a of s.actors){
+       assert.equal(s.opponents(a).length,solo-1);
+       assert.ok(!s.coverHit(a.p,centerOf(a),2).cover);
+    }
+    for(const a of s.actors)if(a!==last)s.damage(last,a,100000,'beam',centerOf(a));
+    s.checkResult();assert.equal(s.result.winner,solo-1)
+ }
+});
+test('full training teams respawn in their own lanes in local play and spectating',()=>{
+ for(const watch of [undefined,'training'])for(let map=0;map<4;map++){
+    const s=create(3,0,{watch,map,blue:8,red:8});
+    assert.equal(s.bots.length,watch?16:15);
+    assert.equal(s.dummy,watch?2:0);
+    const pads=s.actors.map(a=>a.p.toArray());
+    assert.equal(new Set(pads.map(String)).size,16);
+    for(const [i,a] of s.actors.entries()){
+       a.p.set(0,0,0);s.respawn(a);assert.deepEqual(a.p.toArray(),pads[i])
+    }
+ }
 });
 test('four-way contest survives both initial sides dying and retargets remaining rivals',()=>{
  const s=create(0,0,{watch:'ffa'}),[a,b,c,d]=s.actors;
@@ -1134,8 +1163,8 @@ test('CPU sparring has two armed bots and a respawn loop. Squad reserves are opt
  }
 });
 
-test('free match: all 16 lineups spawn clear on each map and score relative to their own initial lives',()=>{
- for(let blue=1;blue<=4;blue++)for(let red=1;red<=4;red++)for(let map=0;map<4;map++)for(const watch of [undefined,'free']){
+test('free match: all 64 lineups spawn clear on each map and score relative to their own initial lives',()=>{
+ for(let blue=1;blue<=8;blue++)for(let red=1;red<=8;red++)for(let map=0;map<4;map++)for(const watch of [undefined,'free']){
    const b=create(blue+red===2?0:1,0,{blue,red,map,watch,reinforce:true});
    assert.equal(b.actors.length,blue+red);
    assert.equal(b.living(0).length,blue);

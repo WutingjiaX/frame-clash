@@ -1,3 +1,4 @@
+import { rifleAt, bladeRifleAt, coreAt, coreTick } from '../thirtyTiming.js';
 import { SIEGE } from '../content/roster.js';
 import { dragonArt } from '../dragonArt.js';
 import { signature } from '../awakeningArt.js';
@@ -147,10 +148,20 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
         );
       }
     }
-    if (rig.pt && a.act?.kind === 'collapse' && a.act.t >= 0.82 && a.act.tick <= 10) {
+    if (rig.pt && (a.act?.kind === 'collapse' || a.act?.kind === 'overdriveCut')) {
+      const shots = a.act.kind === 'collapse' ? rifleAt : bladeRifleAt;
+      for (const barrel of rig.pt.guns) {
+        const remaining = shots[barrel.s < 0 ? 0 : 1] - a.act.t;
+        if (remaining < 0 || remaining > .14) continue;
+        const tip = barrel.tip.getWorldPosition(V());
+        const dir = V(0, 1, 0).applyQuaternion(barrel.barrelRoot.getWorldQuaternion(q));
+        fx.lightPaths.charge(tip, dir, 0xff1836, 1 - remaining / .14, 1.65, true, a.key);
+      }
+    }
+    if (rig.pt && a.act?.kind === 'collapse' && a.act.t >= coreAt - .3 && a.act.tick <= coreTick) {
       const muzzle = rig.pt.main.tip.getWorldPosition(V());
       const dir = V(0, 1, 0).applyQuaternion(rig.pt.cannon.getWorldQuaternion(q));
-      fx.lightPaths.charge(muzzle, dir, 0xae47ff, sat((a.act.t - 0.82) / 0.3), 3.97, true, a.key);
+      fx.lightPaths.charge(muzzle, dir, 0xae47ff, sat((a.act.t - coreAt + .3) / .3), 3.97, true, a.key);
     }
     if (a.act?.kind === 'unibeam') {
       const origin = rig.reactor.getWorldPosition(V()),

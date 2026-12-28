@@ -345,6 +345,9 @@ export function cast(sim, a, from, end, dmg, type, width, duration, finish = fal
   const dir = end.clone().sub(from).normalize(),
     to = from.clone().addScaledVector(dir, 226);
   const hit = sim.collide(from, to, a.team, width * 0.783);
-  fireRay(sim, { a, from, to: hit.point, kind: type, width, duration, contact: hit.t < 1 }, hit, dmg, dir, finish);
+  // Keep the same gravity beam FX. Record the source at fire time, since a
+  // deferred clash can change the action before damage is applied.
+  const source = type === 'gravity' && a.act?.kind === 'collapse' ? 'collapseRifle' : type;
+  fireRay(sim, { a, from, to: hit.point, kind: type, width, duration, contact: hit.t < 1 }, hit, dmg, dir, finish, source);
   return hit;
 }

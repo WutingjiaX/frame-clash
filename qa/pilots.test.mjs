@@ -252,7 +252,7 @@ test('a pre-existing account and session survive an additive migration, restart 
  assert.equal(logged.profile.name,credentials.name)
 });
 
-test('fleet tickets preserve 16 pilots and reject invalid teams, kits or maps before replay',t=>{
+test('formation tickets preserve full teams and reject invalid teams, kits or maps before replay',t=>{
  const accounts=new Accounts(':memory:'),pilots=new Pilots(accounts.db,()=>1500);
  t.after(()=>{pilots.close();accounts.db.close()});
  accounts.db.prepare('INSERT INTO users VALUES(?,?,?)').run('wing','fixture','fixture');
@@ -262,8 +262,17 @@ test('fleet tickets preserve 16 pilots and reject invalid teams, kits or maps be
  const restored=new Armada(stored,stored.seed);
  assert.equal(stored.kits.length,16);
  assert.deepEqual(restored.actors.map(q=>[q.id,q.team]),sim.actors.map(q=>[q.id,q.team]));
- for(const altered of [{blue:9},{red:0},{red8:units.length},{blue5:undefined},{map:2},{kits:body.kits.slice(1)},{mode:1}])
+ for(const altered of [{blue:9},{red:0},{red8:units.length},{blue5:undefined},{map:2},{kits:body.kits.slice(1)},{mode:1,blue:9}])
    assert.throws(()=>pilots.launch('wing',{...body,...altered}),/无效/);
+ const arena=pilots.launch('wing',{...body,mode:1});
+ const roster=JSON.parse(accounts.db.prepare('SELECT config FROM pilot_flights WHERE id=?').get(arena.id).config);
+ assert.equal(new Battle(roster,roster.seed).actors.length,16);
+ const raid=new Raid({blue:8,blue8:6,ai_blue8:3,kits:Array(8).fill(stock)},418);
+ const ticket=pilots.launch('wing',{...launchData(raid),points:blank});
+ const party=JSON.parse(accounts.db.prepare('SELECT config FROM pilot_flights WHERE id=?').get(ticket.id).config);
+ const replayed=new Raid(party,party.seed);
+ assert.equal(replayed.actors.length,8);
+ assert.deepEqual(replayed.actors.map(a=>[a.id,a.aiLevel]),raid.actors.map(a=>[a.id,a.aiLevel]));
  const old=launchData(new Armada({kits:Array(4).fill(stock)},453));
  delete old.blue;delete old.red;old.points=blank;
  assert.ok(pilots.launch('wing',old).id)

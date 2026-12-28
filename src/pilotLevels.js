@@ -1,5 +1,5 @@
 import { ARMADA, RAID, SQUAD, VERSUS, difficulties } from './content/modes.js';
-import { defaultLineup, formation } from './formation.js';
+import { defaultLineup, formation, soloSeats } from './formation.js';
 
 export const PERFECT = 3;
 export const pilotLevels = [...difficulties, '完美'];
@@ -37,7 +37,7 @@ export function rewardLevel(c) {
 export function assignLevels(sim) {
   const c = sim.cfg;
   if (sim.mission) return;
-  const keys = c.watch === 'ffa' ? ['slot','enemy','ally','other'] :
+  const keys = c.watch === 'ffa' ? soloSeats(c) :
     c.watch === '2v2' ? ['slot','ally','enemy','other'] : formation(c).map(s => s.key);
   for (const [i, a] of sim.actors.entries()) {
     if (a.isPlayer) continue;

@@ -1,7 +1,7 @@
 import { HINU } from '../content/roster.js';
 import { dragonWeapon } from '../dragon.js';
 import { modules } from '../modules.js';
-import { formation } from '../formation.js';
+import { formation, soloSeats, soloBadge } from '../formation.js';
 import { ARMADA } from '../content/modes.js';
 
 export { modes, difficulties, dummies, watchFormats } from '../content/modes.js';
@@ -14,6 +14,7 @@ export const moveSlot = {
   calidus: 3,
   wheel: 2,
   gravity: 3,
+  collapseRifle: 4,
   salvo30: 4,
   singularity: 4,
   overShot: 5,
@@ -78,12 +79,13 @@ export function weaponResults(actors) {
 export function seatInfo(format, i) {
   const paired = format === '2v2' || format === 'fleet',
     team = format === 'fleet' ? i % 2 : paired ? Math.floor(i / 2) : i;
-  const badge = 'ABCD'[team] + (paired ? String(1 + (format === 'fleet' ? Math.floor(i / 2) : i % 2)) : '');
-  return { team, badge, tint: ['#64e4ff', '#ff7669', '#ffcc52', '#c594ff'][team] };
+  const badge = soloBadge(team) + (paired ? String(1 + (format === 'fleet' ? Math.floor(i / 2) : i % 2)) : '');
+  return { team, badge, tint: ['#64e4ff', '#ff7669', '#ffcc52', '#c594ff', '#88ed93', '#ff97d6', '#679aff', '#ff994f'][team] };
 }
 export function seats(format, c) {
   if (format === 'fleet') return formation({ ...c, mode: ARMADA }).map((s) => s.key);
-  if (format === 'free' || format === 'raid') return formation(c).map((s) => s.key);
+  if (format === 'ffa') return soloSeats(c);
+  if (format === 'free' || format === 'raid' || (format === 'training' && c)) return formation(c).map((s) => s.key);
   return format === 'campaign'
     ? ['slot']
     : ['1v1', 'training'].includes(format)

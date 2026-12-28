@@ -35,7 +35,9 @@ try{
    return page
  }
  const [host,peer]=await Promise.all([pilot('试飞甲',true),pilot('试飞乙',false)]);
- await host.locator('#net-capacity').selectOption('r14');
+ await host.selectOption('#net-format','raid');
+ await host.selectOption('#net-blue','4');
+ await host.selectOption('#net-boss','1');
  assert.equal(await host.inputValue('#net-map'),'2');await net(host,'create');
  const code=await host.locator('.room-code').innerText();
  await peer.locator('#net-code').fill(code);await peer.locator('button[value="join"]').click();

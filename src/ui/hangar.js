@@ -58,7 +58,7 @@ export function lobby(ui) {
       </main>
       <div class="orbit">${icon('rotate')}拖动旋转<i></i>${icon('mouse')}滚轮缩放</div>
       <div class="stage-config">
-        ${row('模式选择', c.mode < 2 ? formatSize(sizes(c)) : modes[c.mode].tag, modes[c.mode].name, 'target', 'mode')}
+        ${row('模式选择', c.mode < 2 || c.mode === TRAINING ? formatSize(sizes(c)) : modes[c.mode].tag, modes[c.mode].name, 'target', 'mode')}
         ${row(c.mode === RAID ? '讨伐目标' : '战场', '', c.mode === RAID ? raidSpec(c).name : c.mode === ARMADA ? '轨道战区' : arenas[c.map].name, 'pin', 'map')}
         ${row(c.mode === TRAINING ? '训练目标' : '出击编成', c.mode === TRAINING ? '' : levelSummary(c), c.mode === RAID ? sizes(c).blue + ' 机协同' : c.mode === SQUAD || c.mode === ARMADA ? '我方 ' + sizes(c).blue + '　敌方 ' + sizes(c).red : esc(ui.name(c.enemy)), 'level', 'enemy')}
         ${button('start', `<span>出击</span><small>ENTER ${icon('enter')}</small><b>❯❯</b>`, 'deploy')}

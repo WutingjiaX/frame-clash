@@ -1,7 +1,7 @@
 import {validLevel} from '../src/pilotLevels.js';
 import {tickSeconds} from '../src/simulation/clock.js';
 import {pack,snapshot} from '../src/protocol/snapshot.js';
-import {validCount,roomConfig} from '../src/formation.js';
+import {validCount,roomConfig,roomBots} from '../src/formation.js';
 import {rank} from '../src/career.js';
 import {kitIssue,stock} from '../src/modules.js';
 import {randomBytes} from 'node:crypto';
@@ -44,7 +44,7 @@ export class Rooms{
    do{code=randomBytes(3).toString('hex').toUpperCase()}while(this.rooms.has(code));
    requireState(typeof armada==='boolean'&&(!armada||map===3),400,'舰队决战仅支持轨道战场');
    requireState(typeof fair==='boolean',400,'驾驶员规则无效');
-   const bots=armada?2:raid?blue-1:0;
+   const bots=roomBots({armada,raid,blue});
    if(cpuRanks===undefined)cpuRanks=Array(bots).fill(1);
    requireState(Array.isArray(cpuRanks)&&cpuRanks.length===bots&&cpuRanks.every(validLevel),400,'机位 AI 难度无效');
    room={code,capacity,blue,red,armada,raid,boss,map,cpuRanks:[...cpuRanks],phase:'waiting',fair,members:[]};this.rooms.set(code,room);

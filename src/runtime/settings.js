@@ -1,6 +1,6 @@
 import {pilotSettings,levelFields} from '../pilotLevels.js';
 import { units, clamp } from '../common.js';
-import { defaultLineup, extraUnits, validCount, validFleetCount, switchTeamSizes } from '../formation.js';
+import { defaultLineup, extraUnits, validCount, switchTeamSizes } from '../formation.js';
 import { VERSUS, SQUAD, TRAINING, modes, ARMADA, RAID } from '../content/modes.js';
 import { slots } from '../resources/catalog.js';
 import { readSettings as load, selectedSlot } from './selection.js';
@@ -74,7 +74,7 @@ export function initialSettings(params) {
   for (const k of ['blue', 'red']) {
     if (cfg.mode === ARMADA) {
       // Older saves used the free-match counts even though fleets were always 2v2.
-      if (!cfg['alternate_' + k] || !validFleetCount(cfg[k])) cfg[k] = 2;
+      if (!cfg['alternate_' + k] || !validCount(cfg[k])) cfg[k] = 2;
       if (!validCount(cfg['alternate_' + k])) cfg['alternate_' + k] = 1;
     } else if (!validCount(cfg[k]) || cfg.mode === VERSUS) cfg[k] = cfg.mode === SQUAD ? 2 : 1;
   }
@@ -88,10 +88,10 @@ export function initialSettings(params) {
   if (params.get('view') === 'armada') {
     switchTeamSizes(cfg, ARMADA);
     cfg.mode = ARMADA;
-    for (const k of ['blue', 'red']) if (validFleetCount(+params.get(k))) cfg[k] = +params.get(k);
+    for (const k of ['blue', 'red']) if (validCount(+params.get(k))) cfg[k] = +params.get(k);
   }
-  if (params.get('view') === 'xframe') Object.assign(cfg, { mode: TRAINING, enemy: 1, map: 0 });
+  if (params.get('view') === 'xframe') Object.assign(cfg, { mode: TRAINING, blue: 1, red: 1, enemy: 1, map: 0 });
   if (params.get('view') === 'damage')
-    Object.assign(cfg, { mode: TRAINING, enemy: 3, map: params.get('map') === 'orbit' ? 3 : 0 });
+    Object.assign(cfg, { mode: TRAINING, blue: 1, red: 1, enemy: 3, map: params.get('map') === 'orbit' ? 3 : 0 });
   return { s, cfg };
 }

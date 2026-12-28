@@ -36,7 +36,7 @@ export const modes = [
     name: '讨伐战',
     tag: 'RAID',
     en: 'RAID',
-    desc: '1–4 机协同作战。Z 切换部位，击破部位可打断攻击并使核心露出。限时 4 分钟。',
+    desc: '1–8 机协同作战。Z 切换部位，击破部位可打断攻击并使核心露出。限时 4 分钟。',
     seconds: 240
   }
 ];
@@ -53,7 +53,7 @@ export const sorties = [
 const formats = { free: VERSUS, ffa: VERSUS, training: TRAINING, fleet: ARMADA, raid: RAID, campaign: VERSUS };
 export const watchFormats = {
   free: modes[VERSUS].name,
-  ffa: '四机混战',
+  ffa: '自由混战',
   training: modes[TRAINING].name,
   fleet: modes[ARMADA].name,
   raid: modes[RAID].name,

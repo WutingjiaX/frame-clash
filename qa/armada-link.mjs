@@ -25,7 +25,8 @@ try{
  }
  const [one,two]=await Promise.all([pilot('晨星号'),pilot('赤潮号')]);
  const click=(p,k)=>p.locator('[data-net="'+k+'"]').first().click();
- await one.locator('#net-capacity').selectOption('a2');
+ await one.selectOption('#net-format','fleet');
+ await one.selectOption('#net-blue','1');
  assert.equal(await one.locator('#net-map').inputValue(),'3');
  assert.ok(await one.locator('#net-map').isDisabled());
  await click(one,'create');

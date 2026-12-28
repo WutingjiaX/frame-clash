@@ -402,25 +402,25 @@ test('server owns the Ctrl meter, replicates one resonance and its shield to bot
 });
 
 test('free rooms: all team sizes keep seat order, perspective and timeout result across snapshots',()=>{
- for(let blue=1;blue<=4;blue++)for(let red=1;red<=4;red++){
+ for(let blue=1;blue<=8;blue++)for(let red=1;red<=8;red++){
    const rooms=new Rooms(()=>100),capacity=blue+red,names=Array.from({length:capacity},(_,i)=>'pilot'+i);
    const {code}=rooms.change(names[0],'create',{unit:0,blue,red,capacity,map:0}).room;
-   for(let i=1;i<capacity;i++)rooms.change(names[i],'join',{code,unit:i});
+   for(let i=1;i<capacity;i++)rooms.change(names[i],'join',{code,unit:i%units.length});
    for(const name of names)rooms.change(name,'ready',{code,ready:true});
    rooms.change(names[0],'start',{code});
    const {sim}=rooms.rooms.get(code);
-   assert.deepEqual(sim.actors.map(a=>a.id),names.map((_,i)=>i));assert.equal(sim.bots.length,0);
+   assert.deepEqual(sim.actors.map(a=>a.id),names.map((_,i)=>i%units.length));assert.equal(sim.bots.length,0);
    assert.equal(sim.living(0).length,blue);assert.equal(sim.living(1).length,red);
    rooms.step();
    for(let i=0;i<capacity;i++){
      const view=new Battle(sim.cfg);
      applyFrame(view,JSON.parse(JSON.stringify(rooms.sync(names[i],{code,after:0}))),i+1,true);
-     assert.equal(view.player.id,i);assert.equal(view.player.team,0);
+     assert.equal(view.player.id,i%units.length);assert.equal(view.player.team,0);
      assert.equal(view.living(0).length,sim.actors[i].team?red:blue)
    }
    sim.actors[1].hp*=.9;sim.timeLeft=0;sim.checkResult();assert.equal(sim.result.winner,0)
  }
  const rooms=new Rooms();
- for(const [blue,red,capacity] of [[5,1,6],[0,3,3],[2,1,4],[1.5,1.5,3]])
+ for(const [blue,red,capacity] of [[9,1,10],[0,3,3],[2,1,4],[1.5,1.5,3]])
     assert.throws(()=>rooms.change('pilot','create',{unit:0,blue,red,capacity,map:0}),/模式/)
 });

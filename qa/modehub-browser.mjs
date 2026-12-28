@@ -27,6 +27,10 @@ try{
  }
  };
  await checkLayout();
+ await click('config:blue:8');await click('config:red:8');await checkLayout(true);
+ assert.equal(await p.locator('[data-fit^="ai_"]').count(),15);
+ await click('launchMatch');await p.waitForFunction(()=>game.sim?.actors.length===16);
+ await p.evaluate(()=>game.home());await click('match:mode');
  await click('config:blue:4');await click('config:red:4');
  assert.equal(await p.locator('[data-fit^="ai_"]').count(),7);
  await click('config:diff:3');
@@ -41,6 +45,9 @@ try{
  await p.waitForFunction(()=>game.sim?.actors.length===4);await p.waitForTimeout(250);
  assert.deepEqual(await p.evaluate(()=>game.sim.actors.map(a=>a.team)),[0,1,1,1]);
  await p.evaluate(()=>game.home());await click('match:mode');await click('config:mode:3');await capture('practice');
+ await click('config:blue:8');await click('config:red:8');await checkLayout(true);
+ await click('launchMatch');await p.waitForFunction(()=>game.sim?.training&&game.sim.actors.length===16);
+ await p.evaluate(()=>game.home());await click('match:mode');await click('config:blue:1');await click('config:red:3');
  await click('config:mode:6');await capture('fleet');await checkLayout();
  assert.equal(await p.locator('.hub-seat').count(),4);
  await click('config:blue:8');await click('config:red:6');await checkLayout(true);
@@ -54,7 +61,9 @@ try{
  await click('config:mode:6');assert.equal(await p.locator('.hub-seat').count(),16);
  await click('config:mode:7');await click('config:blue:4');await click('config:boss:1');await capture('raid');await checkLayout();
  assert.equal(await p.locator('.hub-seat').count(),4);
- await click('watch');await click('watch:raid');await click('watchSize:blue:4');await click('watchSize:boss:0');
+ await click('watch');await click('watch:raid');await click('watchSize:blue:8');await checkLayout(true);
+ await click('playWatch');await p.waitForFunction(()=>game.sim?.raid&&game.sim.bots.length===8);
+ await click('lineup');await click('watchSize:blue:4');await click('watchSize:boss:0');
  await click('watchDiff:3');
  await p.selectOption('[data-watch="bossRank"]','0');
  await p.selectOption('[data-watch="ai_blue4"]','1');
@@ -64,7 +73,10 @@ try{
  await click('lineup');await click('watch:free');await click('watchSize:blue:3');await click('watchSize:red:4');await click('shuffle');await capture('watch');await checkLayout();
  await click('playWatch');await p.waitForFunction(()=>game.sim?.watching);await p.keyboard.press('7');await capture('cast');
  assert.ok(await p.evaluate(()=>game.sim.bots.length===7&&game.sim.player===game.sim.actors[6]));
- await click('lineup');await click('watch:ffa');await click('watch:campaign');await click('watch:training');await click('watch:fleet');
+ await click('lineup');await click('watch:ffa');await click('watchSize:solo:8');await checkLayout(true);
+ await click('playWatch');await p.waitForFunction(()=>game.sim?.watching&&game.sim.actors.length===8);
+ await click('camera:7');assert.equal(await p.evaluate(()=>game.sim.player.badge),'H');
+ await click('lineup');await click('watch:campaign');await click('watch:training');await click('watch:fleet');
  await click('watchSize:blue:8');await click('watchSize:red:8');await click('shuffle');await checkLayout(true);
  await click('playWatch');await p.waitForFunction(()=>game.sim?.armada&&game.sim.watching&&game.sim.actors.length===16);
  assert.equal(await p.locator('.cast-seats button').count(),16);
@@ -73,5 +85,16 @@ try{
  await p.keyboard.press('Tab');assert.ok(await p.evaluate(()=>game.sim.player.badge==='A1'));
  await click('lineup');await click('campaign');await p.waitForSelector('.op-panel');
  await p.keyboard.press('Escape');await click('match:mode');await click('online');await p.waitForFunction(()=>game.ui.modal==='online');
+ // Exercise room settings without creating an account or a room.
+ await p.waitForSelector('#net-name');
+ await p.evaluate(()=>{const net=game.online;net.stop();net.data={name:'QA',rooms:[]};net.render()});
+ await p.selectOption('#net-format','free');await p.selectOption('#net-red','6');
+ await p.selectOption('#net-format','fleet');await p.selectOption('#net-blue','5');
+ assert.equal(await p.inputValue('#net-red'),'5');
+ assert.equal(await p.locator('#net-ai select').count(),2);
+ await p.selectOption('#net-blue','8');assert.equal(await p.locator('#net-ai select').count(),0);
+ await p.selectOption('#net-format','raid');assert.equal(await p.locator('#net-ai select').count(),7);
+ assert.ok(await p.isHidden('#net-red'));
+ await p.selectOption('#net-format','free');assert.equal(await p.inputValue('#net-red'),'6');
  assert.deepEqual(errors,[]);console.log('mode hub OK')
 }finally{await browser.close()}

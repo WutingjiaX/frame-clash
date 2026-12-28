@@ -12,7 +12,7 @@ export {MARK42,PT30,XFRAME,SF,SI,WATARU,impulseReach,units} from './content/rost
 export const cutRange=32;
 // Both finishers earn the same combat rewards. Spending one never resets the other.
 export function gainBurst(a,amount,kind){
-   if(a.st?.pt30&&(kind==='salvo30'||kind==='slash'&&a.act?.over))return;
+   if(a.st?.pt30&&(kind==='salvo30'||kind==='collapseRifle'||kind==='slash'&&a.act?.over))return;
    a.gauge=Math.min(100,a.gauge+amount);
    if(a.st?.pt30)a.cutGauge=Math.min(100,a.cutGauge+amount)
 }

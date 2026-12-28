@@ -483,6 +483,7 @@
     background: #07192699;
   }
 }
+.net-form label[hidden] { display:none }
 .net-ai:not([hidden]) {
   grid-column: 1 / -1;
   display: grid;

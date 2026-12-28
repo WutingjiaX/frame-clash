@@ -53,15 +53,15 @@ test('telegraphs miss a dodging pilot, phases escalate, timeout and wipe lose',(
  s.player.dead=true;s.step(1/120);assert.equal(s.result.winner,1);
  const timeout=new Raid();timeout.cd=timeout.timeLeft=0;timeout.step(.01);assert.ok(timeout.result.timeout&&!timeout.result.win)
 });
-test('raid rooms accept 1–4 humans, fill empty seats with CPU and roundtrip targets, breakage and attacks',()=>{
- for(const n of [1,2,3,4]){
-    const rooms=new Rooms(()=>1),data={boss:1,map:raidMap,blue:4,red:0,raid:true,capacity:4,unit:0};
+test('raid rooms accept 1–8 humans, fill empty seats with CPU and roundtrip targets, breakage and attacks',()=>{
+ for(const size of [4,8])for(let n=1;n<=size;n++){
+    const rooms=new Rooms(()=>1),data={boss:1,map:raidMap,blue:size,red:0,raid:true,capacity:size,unit:0};
     const {code}=rooms.change('p0','create',data).room;
     for(let j=1;j<n;j++)rooms.change('p'+j,'join',{code,unit:j});
     for(let j=0;j<n;j++)rooms.change('p'+j,'ready',{code,ready:true});
     rooms.change('p0','start',{code});
     const s=rooms.rooms.get(code).sim;
-    assert.equal(s.bots.length,4-n);
+    assert.equal(s.bots.length,size-n);
     for(let j=0;j<445;j++)rooms.step();
     assert.ok(s.actors.slice(n).every(a=>a.p.z> -55||a.shots>0));
     const client=new Raid({...s.cfg},8);
@@ -84,7 +84,7 @@ test('raid rooms accept 1–4 humans, fill empty seats with CPU and roundtrip ta
 });
 test('invalid raid sizes, mixed modes and unavailable targets are rejected',()=>{
  const base={boss:0,map:raidMap,blue:2,red:0,raid:true,capacity:2,unit:0};
- for(const cfg of [{boss:2},{boss:'1'},{blue:5,capacity:5},{red:1},{armada:true},{map:3},{raid:'yes'}])
+ for(const cfg of [{boss:2},{boss:'1'},{blue:9,capacity:9},{red:1},{armada:true},{map:3},{raid:'yes'}])
    assert.throws(()=>new Rooms().change('p','create',{...base,...cfg}))
 });
 test('deterministic raid replay matches the local result, including elevated launcher targets',()=>{
