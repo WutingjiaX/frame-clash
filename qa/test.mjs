@@ -619,12 +619,13 @@ test('D pins moving lock through field, parry, dash and knockdown across the are
  assert.ok(new Set(hit.map(x=>x.pos.x)).size>6);
  assert.ok(e.find(x=>x.type==='beamStart').pos.distanceTo(a.p)>12)
 });
-test('D mirror charges resolve without cancelling the other support',()=>{
+test('D mirror charges fire both volleys and consume only pulses overlapping startup',()=>{
  const s=create(3,3,{enemy:3}),a=s.player,b=a.target;
  s.brain=()=>({ult:s.t>.18&&s.t<.24});
  const e=advance(s,3.6,i=>({ult:!i}));
  for(const q of [a,b]){
-   assert.equal(e.filter(x=>x.type==='damage'&&x.a===q).length,11);
+   assert.equal(e.filter(x=>x.type==='beam'&&x.a===q).length,11);
+   assert.equal(e.filter(x=>x.type==='damage'&&x.a===q).length,q===a?8:11);
    assert.ok(q.hp<q.max);assert.equal(q.act,null)
  }
 });

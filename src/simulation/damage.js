@@ -41,7 +41,15 @@ export function damage(
   skinContact = false,
   emitter = a.act
 ) {
-  if (!active(b) || charging(b) || b.down) return false;
+  if (!active(b) || b.down) return false;
+  if (guaranteed && kind === 'ult' && b.ultInv > 0 && b.inv > 0) {
+    if (emitter && !emitter.countered) {
+      emitter.countered = true;
+      sim.emit('arrayInfo', {a:b, name:'大招无敌 · 抵消命中'});
+    }
+    return false;
+  }
+  if (charging(b)) return false;
   if (b.nodes && b.awake && kind !== 'slash' && kind !== 'thrust' && !skinContact) {
     psiBlock(sim, b, a, pos, incoming, kind);
     return false;
@@ -63,7 +71,13 @@ export function damage(
       kind === 'salvo' ||
       kind === 'legion';
   const dir = (incoming?.clone() || b.p.clone().sub(a.p)).normalize();
-  const guard = !guaranteed && b.guard && Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - b.yaw)) < 1.36;
+  // An overhead strike can arrive almost vertically. Brace toward the
+  // attacker, not the horizontal projection of the descending blade.
+  // Scripted campaign troops keep their authored escort timings. The
+  // player and campaign pilots with the full control set can still brace.
+  const braceHit = guaranteed && kind === 'ult' && b.guard && !b.dash &&
+    (!sim.mission || canPilot(b)) && facing(b, a) < 1.36;
+  const guard = braceHit || (!guaranteed && b.guard && Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - b.yaw)) < 1.36);
   if (b.rack && !guaranteed && !ult && !guard && reflect(sim, b, a, kind, value)) return false;
   const sweep = melee ? (a.act?.step % 2 ? -1 : 1) : 0;
   const push = V(dir.x, 0, dir.z).normalize();
@@ -74,7 +88,7 @@ export function damage(
       push.addScaledVector(right(a.yaw), -0.63 * sweep).normalize();
   }
   if (kind === 'facts' && a.desk?.sampleKey === b.key) value += 70 * a.desk.samples;
-  const parry = guard && b.guardTime < 0.184;
+  const parry = !guaranteed && guard && b.guardTime < 0.184;
   if (guard) {
     if (parry) {
       b.inv = 0.211;
@@ -94,7 +108,12 @@ export function damage(
       return false;
     }
     // The short blade catches the shield latch; a perfect guard above still wins.
-    b.energy -= melee && a.act?.knife ? 42 : value * 0.098;
+    // Charge each pulse separately. A nearly empty shield only absorbs
+    // the fraction it can pay for, including on a single heavy strike.
+    const cost = braceHit ? value * 0.03 : melee && a.act?.knife ? 42 : value * 0.098;
+    const mitigation = failed(b, SHIELD) ? 0.25 : 0.5;
+    const fraction = braceHit ? clamp(b.energy / Math.max(cost, 0.001), 0, 1) : 0;
+    b.energy -= cost;
     if (b.energy <= 0) {
       b.energy = 0;
       b.guardLock = 1.423;
@@ -102,7 +121,7 @@ export function damage(
       if (!redArmor(b)) b.stun = 0.54;
       sim.emit('break', { a, b, pos, voice: kind, over: !!a.act?.over });
     }
-    value *= failed(b, SHIELD) ? 0.38 : 0.178;
+    value *= braceHit ? 1 - mitigation * fraction : failed(b, SHIELD) ? 0.38 : 0.178;
   }
   const armored = redArmor(b);
   const solid = !guard && !b.brace && b.dash <= 0;
@@ -356,7 +375,7 @@ export function damage(
     return true;
   }
   if (a.rack || b.rack) afterHit(sim, a, b, amount, melee, guard, pos, ordinary, stockShot);
-  if (stagger || (solid && !armored && finish && guaranteed)) {
+  if (stagger || ((solid || braceHit) && !armored && finish && guaranteed)) {
     if (finish || melee || broken || blast || openingTime || gravityTime) {
       b.chain = b.meleeBuf = b.comboWait = 0;
       if (b.request !== 'dash') b.request = '';

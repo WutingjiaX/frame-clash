@@ -47,6 +47,12 @@ export function wheel(sim,a,b,kind='wheel'){
    else sim.drones.push({...d,key:++sim.lastID})
  }
 }
+export function wheelPoint(d,travel,p){
+ const u=sat(travel/d.time),v=sat((travel-d.time)/.132);
+ p.lerpVectors(d.start,d.aim,u).addScaledVector(d.side,Math.sin(u*PI)*Math.min(11,d.time*32));
+ if(v)p.lerpVectors(d.aim,d.end,v);
+ return v
+}
 export function stepWheel(sim,d,dt){
  const {a,b,p}=d;
  if(!alive(b)||d.back){
@@ -66,10 +72,8 @@ export function stepWheel(sim,d,dt){
    d.time=clamp(range/149,.13,1.56);d.hit=false
  }
  d.travel+=dt;
- const u=sat(d.travel/d.time),v=sat((d.travel-d.time)/.132);
  const prev=p.clone();
- p.lerpVectors(d.start,d.aim,u).addScaledVector(d.side,Math.sin(u*PI)*Math.min(11,d.time*32));
- if(v)p.lerpVectors(d.aim,d.end,v);
+ const v=wheelPoint(d,d.travel,p);
  const hit=sim.collide(prev,p,a.team,1.21);
  if(hit.cover){d.back=true;p.copy(hit.point);sim.emit('impact',{a,pos:p.clone(),kind:'wheel'});return true}
  if(hit.target&&!d.hit){

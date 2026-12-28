@@ -29,6 +29,11 @@ function recall(a){
 }
 // All pods share a firing clock even though the second pair launches later.
 const salvos=[.13,1.22,2.22,3.32,4.29,5.5];
+export function nodeDelay(n,time){
+ const locked=n.volley===salvos.length-1||n.volley===2;
+ const offset=locked?0:((n.i+n.volley)%3)*.107;
+ return n.volley<salvos.length?n.sync+salvos[n.volley]+offset-time:Infinity
+}
 function deploy(sim,a,all){
  const cost=all?(a.isPlayer?18:28):10;
  if(!a.target||a.target.dead)return;
@@ -253,8 +258,7 @@ export function updateArray(sim,a,dt){
        // Alternate crossfire, a synchronized volley and a final convergent strike.
        const final=n.volley===salvos.length-1,locked=final||n.volley===2;
        if(n.volley<salvos.length){
-          const offset=locked?0:((i+n.volley)%3)*.107;
-          const until=n.sync+salvos[n.volley]+offset-sim.t;
+          const until=nodeDelay(n,sim.t);
           if(until<=(final?.19:.128)&&!n.aim)n.aim=center(b).addScaledVector(b.v,final?.095:.071);
           if(until<=0&&u===1){
              sim.cast(a,n.p.clone(),n.aim,final?52:locked?38:28,'node',final?.31:locked?.224:.155,final?.223:.16);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SHIELD } from '../src/wear.js';
 import { Battle } from '../src/battle.js';
 import { Armada } from '../src/armada.js';
 import { Raid } from '../src/raid.js';
@@ -144,4 +145,121 @@ test('room owner sets both fleet escorts or remaining raid seats, never human pi
     for(let i=0;i<120;i++) rooms.step();
     assert.ok(room.sim.t>0);
   }
+});
+
+function lockedFinisher(
+  attacker,
+  defender,
+  { auto = false, full = false, broken = false, swap = false, reply } = {}
+) {
+  const sim = new Battle(
+    {
+      watch: 'free',
+      slot: swap ? defender : attacker,
+      enemy: swap ? attacker : defender,
+      ai_slot: auto && swap ? 3 : 2,
+      ai_enemy: auto && !swap ? 3 : 2,
+      map: 3
+    },
+    42
+  );
+  sim.cd = 0;
+  sim.t = 2;
+  sim.cover = [];
+  const a = sim.actors[+swap],
+    b = sim.actors[1 - Number(swap)];
+  a.gauge = 100;
+  b.gauge = full ? 100 : 0;
+  if (broken) b.wear[SHIELD] = 1000;
+  const hits = [];
+  let fired = false,
+    stopped = false;
+  const brain = sim.brain.bind(sim);
+  sim.brain = (q, dt) => (q === a ? { ult: !fired } : auto ? brain(q, dt) : (reply?.(a, b) ?? {}));
+  for (let i = 0; i < 400; i++) {
+    sim.step(tickSeconds);
+    fired = true;
+    for (const e of sim.drain()) {
+      if (e.type === 'damage' && e.b === b && e.kind === 'ult') hits.push(e);
+      if (e.type === 'arrayInfo' && e.a === b && e.name.includes('抵消')) stopped = true;
+    }
+    if (a.act?.tick === (attacker === 3 ? 11 : 1)) break;
+  }
+  assert.equal(a.act?.tick, attacker === 3 ? 11 : 1);
+  return { hits, b, stopped, loss: b.received };
+}
+
+test('locked finishers pierce parry, but a front guard absorbs damage and spends energy on each hit', () => {
+  for (const id of [3, 10]) {
+    const guard = { reply: () => ({ block: true }) };
+    const normal = lockedFinisher(id, 0);
+    const manual = lockedFinisher(id, 0, guard);
+    const damaged = lockedFinisher(id, 0, { ...guard, broken: true });
+    const cpu = lockedFinisher(id, 0, { auto: true });
+    assert.equal(manual.hits.length, id === 3 ? 11 : 1);
+    assert.ok(manual.hits.every((e) => e.guard && e.amount > 0));
+    assert.equal(cpu.loss, manual.loss);
+    assert.ok(manual.loss < damaged.loss && damaged.loss < normal.loss);
+    assert.ok(manual.b.down && manual.b.energy < manual.b.st.boost);
+    assert.equal(manual.b.deflects, 0);
+  }
+});
+
+test('perfect guard into ultimate covers the real startup window, with no borrowed i-frames from armor', () => {
+  for (const swap of [true, false]) {
+    const opts = { auto: true, full: true, swap };
+    const single = lockedFinisher(10, 8, opts);
+    assert.ok(single.stopped && single.loss === 0 && single.b.gauge < 10);
+    const beam = lockedFinisher(3, 8, opts);
+    assert.ok(beam.stopped && beam.hits.length > 0 && beam.hits.length < 11);
+    assert.ok(beam.hits.every((e) => e.guard && !e.finish));
+    const charge = lockedFinisher(3, 10, opts);
+    assert.ok(charge.stopped && charge.loss === 0);
+    const armor = lockedFinisher(10, 6, opts);
+    assert.ok(!armor.stopped && armor.hits[0].guard && armor.loss > 0);
+    const late = lockedFinisher(10, 8, { full: true, swap, reply: (a) => ({ ult: a.act?.t >= 1.77 }) });
+    assert.ok(late.stopped && late.loss === 0);
+  }
+});
+
+test('the perfect pilot parries a shield rifle from either seat before its own armed guard fires', () => {
+  for (const swap of [false, true]) {
+    const s = instant({ watch: 'free', slot: 3, enemy: 3, ai_slot: swap ? 3 : 2, ai_enemy: swap ? 2 : 3 });
+    const attacker = s.actors[+swap],
+      ace = s.actors[1 - Number(swap)];
+    s.brain = () => ({ block: true, fire: true });
+    s.step(tickSeconds);
+    assert.equal(ace.deflects, 1);
+    assert.equal(ace.hp, ace.max);
+    assert.ok(attacker.guardBeam > 0);
+  }
+});
+
+test('rear hits and depleted shields cannot get the full locked-attack reduction', () => {
+  function loss(energy, yaw) {
+    const s = instant({ slot: 10 }),
+      [a, b] = s.actors;
+    Object.assign(b, { yaw, energy, guard: true, guardTime: 0, inv: 0.15 });
+    s.damage(a, b, 1000, 'ult', b.p.clone(), true, null, true, true);
+    return b.received;
+  }
+  const bare = loss(100, 0);
+  assert.equal(loss(100, Math.PI), Math.round(bare * 0.5));
+  assert.equal(loss(15, Math.PI), Math.round(bare * 0.75));
+  assert.equal(loss(0, Math.PI), bare);
+});
+
+test('defensive read follows detached fire even with the owner disabled', () => {
+  const s = instant({ slot: 0 }),
+    [a, b] = s.actors;
+  a.stun = 0.6;
+  const drone = { a, b, p: b.p.clone(), n: 0, rounds: 1, age: 0.7, fireAt: 0.705 };
+  s.drones.push(drone);
+  const order = () => planCommands(s, tickSeconds, {}).orders.get(b);
+  drone.p.z -= 12;
+  assert.equal(order().block, true);
+  drone.p.z += 24;
+  assert.equal(order().dash, true);
+  drone.back = true;
+  assert.ok(!order().dash);
 });

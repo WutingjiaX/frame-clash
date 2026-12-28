@@ -12,7 +12,7 @@ import { redArmor } from '../awakening.js';
 import { ignition, fireRay } from '../beamClash.js';
 import { fieldHit, psiBlock, absorb } from '../axiom.js';
 import { torqueAt } from '../dynamics.js';
-import { landAt, gunPose, supporting, fireAt, interval, charging } from '../support.js';
+import { landAt, gunPose, supporting, fireAt, interval } from '../support.js';
 
 // Advance timed actions and resolve contact on their authored timelines.
 export function orbitStep(sim, a, dt) {
@@ -481,7 +481,7 @@ export function supportStep(sim, a, h) {
   }
   if (h.tick >= 11 || h.t < fireAt + h.tick * interval) return;
   // Keep the guaranteed lock, holding the shot through knockdown protection.
-  if (charging(b) || b?.down) {
+  if (b?.down) {
     h.t = fireAt + h.tick * interval;
     a.brace = a.aim = h.len - h.t;
     return;

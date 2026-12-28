@@ -1,3 +1,4 @@
+import {startProtection} from './simulation/ultimate.js';
 import {ignition,fireRay} from './beamClash.js';
 import {sfBeam} from './freedomLight.js';
 import {V,TAU,clamp} from './common.js';
@@ -118,7 +119,7 @@ export function abdomen(a,b){
 export function burst(sim,a,b){
    if(!a.pods.length)launch(sim,a,b);
    a.act={kind:'ult',t:0,len:4,tick:0,target:b,lock:centerOf(b),split:false};
-   a.fullBurst=true;a.multi=false;a.wings=4;a.sub=Math.max(a.sub,6);a.aim=4;a.brace=3.45;a.inv=Math.max(a.inv,.32)
+   a.fullBurst=true;a.multi=false;a.wings=4;a.sub=Math.max(a.sub,6);a.aim=4;a.brace=3.45;startProtection(a)
 }
 export function action(sim,a,h,c){
    const {target:b,t,tick:i}=h,valid=alive(b)&&canAim(a,b);

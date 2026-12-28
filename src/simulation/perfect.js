@@ -1,8 +1,12 @@
+import { impactAt } from '../dragon.js';
+import { startupWindow } from './ultimate.js';
+import { fireAt, releaseAt } from '../support.js';
+import { duel } from './duel.js';
 import { missilePairs, rifleAt, coreAt, coreTick, bladeRifleAt } from '../thirtyTiming.js';
 import { ignition } from '../beamClash.js';
 import { PERFECT } from '../pilotLevels.js';
 import { EDGE } from '../layout.js';
-import { active, canAim, canTech, centerOf, forward, right, facing, striking } from './rules.js';
+import { active, canAim, canTech, centerOf, forward, right, facing, striking, rushBlock } from './rules.js';
 
 // A missing network input means idle for humans, AI control for fill-ins.
 export function pilotInput(sim, a, input, pilots) {
@@ -33,13 +37,15 @@ export function planCommands(sim, dt, input, pilots) {
   // Resolve committed defence first for every pilot, humans included.
   // Otherwise a hitscan shot from seat 1 can stun seat 2 before it guards.
   // Preserve roster order for targeting, snapshots and replay seat keys.
-  const defence = [], rest = [];
+  // A shield rifle combines guard and hitscan fire in the same input.
+  const defence = [], armed = [], rest = [];
   for (const a of sim.actors) {
     const c = orders.get(a) ?? intents.get(a);
-    if (c?.block || c?.dash) defence.push(a);
+    if (c?.block && (c.fire || c.ex || c.ult)) armed.push(a);
+    else if (c?.block || c?.dash) defence.push(a);
     else rest.push(a);
   }
-  return { orders, actors: defence.length ? defence.concat(rest) : sim.actors };
+  return { orders, actors: defence.length || armed.length ? defence.concat(armed, rest) : sim.actors };
 }
 
 // Scheduled pulses are observable wind-ups. Dodge at release, not at the
@@ -47,6 +53,8 @@ export function planCommands(sim, dt, input, pilots) {
 function pulse(b) {
   const {kind, tick:i, t} = b.act;
   switch (kind) {
+    case 'cannon': return i ? Infinity : .735 - t;
+    case 'dragon': return i ? Infinity : (b.awake && b.act.dragon === 3 ? .36 : .32) - t;
     case 'gravity': return (i < 2 ? ignition.gravity + .189*i : i === 2 ? 1.016 : Infinity) - t;
     case 'overdriveCut': return i < 2 ? bladeRifleAt[i] - t : Infinity;
     case 'collapse': return i > coreTick ? Infinity :
@@ -128,12 +136,45 @@ function escape(s, a, alerts) {
 }
 
 function counter(s, a, cmd, intents) {
-  if (a.deck >= 0 || a.down || a.fall || a.dash || a.hot || a.bindTime || a.bladeBind) return cmd;
+  const single = s.actors.length === 2 && !s.armada && !s.raid && !s.mission;
+  if (a.deck >= 0 || a.down || a.fall || a.hot || a.bladeBind) return cmd;
+  // A normal dodge or parry cannot stop a locked finisher. Reserve the
+  // startup window of our own finisher or hold a frontal shield.
+  if (!a.act) {
+    let reserve = false;
+    for (const enemy of s.actors) {
+      const h = enemy.act;
+      if (enemy.team === a.team || h?.target !== a || h.kind !== 'ult') continue;
+      const beam = h.support && h.tick < 11;
+      const eta = beam ? fireAt - h.t : h.dragon === 4 && !h.tick ? impactAt - h.t : Infinity;
+      if (eta > .65) continue;
+      if (eta > .13) {
+        if (single) reserve = true;
+        continue;
+      }
+      // With a short startup, guard the early pulses and spend the
+      // gauge only when it covers the last (heaviest) pulse too.
+      const remaining = beam ? releaseAt - h.t : eta;
+      if (a.gauge >= 99.99 && !a.dash && !a.stun && !a.recovery && !a.overdrive &&
+          startupWindow(a) > remaining + .025 && active(a.target) &&
+          (a.st.sword ? !rushBlock(s,a,a.target) : a.nodes || a.st.dragon || canAim(a,a.target)))
+        return {ult:true};
+      if (!a.guardLock && a.energy > 1 && facing(a, enemy) < 1.36) return {block:true};
+    }
+    if (reserve) return { x: a.bot.direction };
+  }
+  if (!single && (a.dash || a.bindTime)) return cmd;
   if (!a.techDelay && !a.impulseHold && (canTech(a) || (a.escapeWindow && !a.escapeCD && !a.act)))
     return { dash:true, x:a.bot.direction, z:-1 };
-  if (a.stun || (a.act && !striking(a))) return cmd;
+  if (a.stun || (a.act && !striking(a))) return single ? {} : cmd;
   const b = a.target, foe = intents.get(b);
   if (!active(b)) return cmd;
+  // Don't spend the gauge on the same tick as the opponent. The
+  // proposal can still fail, so wait for the actual windup next tick.
+  if (single && !a.act && foe?.ult && b.gauge >= 99.99 && (b.nodes || b.st.dragon) &&
+      a.gauge >= 99.99 && startupWindow(a) && !b.act && !b.stun && !b.recovery && !b.dash)
+    return { x: a.bot.direction };
+  if (single) return duel(s, a, b, cmd, foe, pulse);
   const close = a.p.distanceTo(b.p) < a.st.reach;
   if (a.inv < .025) {
     const alerts = threats(s, a, intents);

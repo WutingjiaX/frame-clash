@@ -2,7 +2,7 @@ import {fireRay} from './beamClash.js';
 import {focusPoint,broken,WEAPON} from './wear.js';
 import {V,clamp} from './common.js';
 import {redArmor} from './awakening.js';
-import {charging} from './support.js';
+import {startProtection} from './simulation/ultimate.js';
 
 // Simulation owns the transformation. Both the local and network rigs derive
 // their appearance from the current action, never from a presentation timer.
@@ -38,7 +38,7 @@ export function invoke(sim,a,b,i){
    a.act={kind:i===4?'ult':'dragon',dragon:i,t:0,tick:0,target:b,len,lock:chest(b)};
    a.aim=len;
    if(i===4){
-      a.inv=Math.max(a.inv,1.81);a.brace=len;a.v.setScalar(0);a.kick.setScalar(0)
+      startProtection(a);a.brace=len;a.v.setScalar(0);a.kick.setScalar(0)
    }else if(i===7){
       a.gatling=a.st.iceCD;
       a.fireBuf=0;
@@ -99,11 +99,14 @@ function descend(sim,a,h){
    if(h.tick||h.t<impactAt)return;
    // Resolve exactly once. Like Hi-Nu, wait through protected recovery,
    // keeping the original victim even after a manual lock change.
-   if(b&&(b.down||charging(b))){h.t=impactAt-.003;return}
+   if(b?.down){h.t=impactAt-.003;return}
    h.tick=1;
    if(!b){a.gauge=100;return}
    const from=chest(a,9),pos=h.lock.clone(),dir=pos.clone().sub(from).normalize();
-   sim.damage(a,b,a.awake?1810:1510,'ult',pos,true,dir,true,true);
+   // As with rays, let both seats commit their controls for this tick
+   // before resolving impact. A same-tick counter works from either seat.
+   const power=a.awake?1810:1510;
+   (sim.swordImpacts??=[]).push({a,b,power,pos,dir});
    sim.emit('nova',{a,from,pos,dir,contact:true});
    sim.emit('swing',{a,step:2,pos,finish:true,over:true});
    a.recoilTime=.25

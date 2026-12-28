@@ -10,7 +10,8 @@ import { commandArray, auxiliaries } from '../axiom.js';
 import { invoke } from '../dragon.js';
 import { stamp } from '../office.js';
 import { assembleLegion } from '../legion.js';
-import { supportLen, fireAt } from '../support.js';
+import { startProtection } from './ultimate.js';
+import { supportLen } from '../support.js';
 import { poleSpin } from '../impulseForm.js';
 
 // Weapon selection and cancels. A consumed finisher skips movement this tick.
@@ -192,7 +193,7 @@ export function dispatchWeapons(frame) {
       if (st.dragon) invoke(sim, a, b, 4);
       else if (st.sword) {
         rushStep(a, b, 0);
-        a.inv = Math.max(a.inv, 0.28);
+        startProtection(a);
         a.chain = a.comboWait = a.meleeBuf = 0;
         if (d > 10) sim.emit('rush', { a, pos: centerOf(a) });
       } else if (st.sf) freedom.burst(sim, a, b);
@@ -215,7 +216,7 @@ export function dispatchWeapons(frame) {
           lock: centerOf(b)
         };
         if (a.nodes) a.charge = 0;
-        a.inv = Math.max(a.nodes ? fireAt : 0.32, a.inv);
+        startProtection(a);
         a.brace = a.act.len;
         a.aim = a.act.len;
       }

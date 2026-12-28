@@ -376,6 +376,11 @@ export class Battle {
       if (a.rack) tickRack(this, a, cmd, dt);
       if (!a.dead) this.updateActor(a, cmd, dt);
     }
+    if (this.swordImpacts?.length) {
+      for (const hit of this.swordImpacts)
+        this.damage(hit.a, hit.b, hit.power, 'ult', hit.pos, true, hit.dir, true, true);
+      this.swordImpacts.length = 0;
+    }
     settleBeams(this);
     this.separate();
     this.fleet?.step(this, dt);

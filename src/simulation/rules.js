@@ -129,6 +129,7 @@ export const timers = [
   'dashCD',
   'aim',
   'inv',
+  'ultInv',
   'stun',
   'fall',
   'flashTime',
