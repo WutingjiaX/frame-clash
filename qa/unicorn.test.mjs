@@ -201,3 +201,35 @@ test('RX-0 protruding barrels cannot shoot through a wall or past a point-blank 
     assert.deepEqual(safeEmission(s, a, key, b), origin);
   }
 });
+
+test('RX-0 shoulder launcher, shield ram, paired hilts and elbow thrust use separate mounts', async () => {
+  installRig(
+    'unicorn',
+    await readRigid(await readFile(new URL('../assets/foundry/unicorn.glb.gz', import.meta.url)))
+  );
+  const { a, b } = sortie();
+  const rig = new UnicornRig(new T.Scene(), RX0, 0);
+  function pose(rx, nt, t) {
+    a.awake = nt ? 25 : 0;
+    a.act = { kind: 'rx', rx, nt, t, len: 0.72, target: b };
+    rig.pose(a, t, 0.25);
+    return rig.blades.filter((e) => e.node.visible).map((e) => e.node.parent.name);
+  }
+  assert.deepEqual(pose(5, false, 0.31), []);
+  const grip = rig.parts.handR.getWorldPosition(V());
+  const tube = rig.socketWorld('launcher', V());
+  const barrel = rig.launcher.localToWorld(V(0, 0, -0.94));
+  assert.ok(grip.distanceTo(rig.launcher.getWorldPosition(V())) < 0.16);
+  assert.ok(barrel.y > grip.y + 0.73);
+  assert.ok(Math.abs(barrel.distanceTo(tube) - 4) < 0.01);
+  assert.equal(rig.stowed.visible, false);
+  pose(5, false, 0.38);
+  assert.ok(rig.slide.position.y < -0.25);
+  assert.deepEqual(pose(3, false, 0.25), []);
+  assert.equal(rig.parts.magnum.visible, false);
+  assert.equal(rig.stowed.visible, true);
+  assert.ok(rig.shield.getWorldPosition(V()).z > 3);
+  assert.deepEqual(pose(5, true, 0.22), ['handR', 'handL']);
+  assert.deepEqual(pose(3, true, 0.22), ['forearmR']);
+  rig.destroy();
+});

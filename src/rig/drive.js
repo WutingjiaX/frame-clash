@@ -1,3 +1,4 @@
+import { cutPlane } from './cutPlanes.js';
 import { RAPTOR, SIEGE } from '../content/roster.js';
 import { shotMotion } from '../shotMotion.js';
 import { launcherAge } from '../shoulderLauncher.js';
@@ -251,6 +252,7 @@ export function samplePose(rig, a, t, dt, showcase) {
       plant
     },
     swing: {
+      plane: cutPlane(rig,raw),
       attacking,
       u,
       phase,

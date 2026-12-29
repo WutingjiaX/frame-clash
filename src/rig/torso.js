@@ -1,3 +1,4 @@
+import { loadCut } from './cutPlanes.js';
 import { broken, LEGS } from '../wear.js';
 import { lerp, smoothstep } from '../common.js';
 
@@ -204,6 +205,7 @@ export function poseTorso(sample) {
   rig.head.rotation.x += 0.72 * shot.rock - 0.21 * surge * launch + 0.14 * stop - 0.15 * trail;
   rig.head.rotation.y -= 0.88 * shot.turn + 0.43 * handed * trail;
   rig.head.rotation.z -= 0.29 * shot.turn;
+  loadCut(rig, sample.swing);
   if (attacking && raw.knife) {
     // Step into the cut with the hips, turn the shoulder through it,
     // then load the other leg. The stab finishes with the deepest lunge.

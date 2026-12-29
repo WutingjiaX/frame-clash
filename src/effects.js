@@ -142,7 +142,7 @@ export class FX {
     shadow.rotation.x = -PI / 2;
     this.root.add(shadow);
     let trails = rig.blades.map((b) =>
-      rig.motion || rig.studio
+      rig.motion || rig.studio || a.st.unicorn
         ? new Ribbon(this.root, b.base, b.tip, b.edgeColor, 80, 0.84, 0.278, true)
         : new Ribbon(this.root, b.base, b.tip, a.st.pt30 ? 0xff46bf : col, 44, 0.76, 0.245)
     );

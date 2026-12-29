@@ -4,7 +4,7 @@ import { T, V, UP, smoothstep } from './common.js';
 import { focusPoint } from './wear.js';
 
 export const magTip = V(0, 3.463, -0.37),
-  tubeTip = V(0, 3.445, 0);
+  tubeTip = V(0, 4, -0.94);
 export const gatTip = (side) => V(side * 0.37, -1.84, -0.41);
 export const browTip = (side) => V(side * 0.321, 0.123, 0.48);
 const turn = (x, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
@@ -30,7 +30,7 @@ export function station(a, key, b = a.act?.target || a.target, time = a.act?.t |
       : shield
         ? V(2.23, 6.41, 1.79)
         : tube
-          ? V(-1.66, high ? 7.57 : 7.25, 1.48)
+          ? V(-2.12, high ? 7.94 : 7.53, 1.38)
           : V(-1.19, high ? 7.12 : 6.82, 1.64);
   const bore = head ? browTip(side) : shield ? gatTip(side) : tube ? tubeTip : magTip;
   const aim =

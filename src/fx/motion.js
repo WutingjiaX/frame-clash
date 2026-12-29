@@ -35,6 +35,9 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       );
       trails[i].life = h.form ? (h.form === 'cleave' ? 0.21 : 0.138) : h.knife ? 0.115 : h.assault ? 0.175 : 0.278;
     }
+    if (a.st.unicorn && on) {
+      trails[i].life = h.rx === 3 ? .064 : h.tonfa || h.rx === 4 ? .102 : .155;
+    }
     if (a.st.dragon && on) {
       trails[i].life = h.dragon === 2 ? .092 : .17;
       trails[i].color.setHex(rig.form === 'tiger' ? 0x80eaff : 0xffc330);
@@ -55,7 +58,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
         fx.flares.segment(from, tail, 0.19, hue, 0.9);
         fx.cores.segment(from, tail, 0.042, white, 0.96);
       }
-      if (rig.motion || h.knife || h.assault || h.form) {
+      if (rig.motion || a.st.unicorn || h.knife || h.assault || h.form) {
         // A white-hot rim follows the path of the real tip. Split at
         // the next attack so the blade never draws between two cuts.
         const history = trails[i].nodes;
@@ -111,58 +114,34 @@ export function thrusters(fx, rec, a, c, t, dt, poseDT) {
       fx.glow(p, 1.34 * power, c);
     }
   }
-  // Nose and hip verniers cover the reverse and lateral hemispheres.
-  // A short afterglow keeps the braking burst readable at 30 Hz.
+  // Braking vents live on the moving greaves. A short diffuse bloom
+  // and drifting particles, never a solid weapon beam out of the pelvis.
   const accel = a.motion?.thrust;
-  if (accel && !a.down && !a.retreat && !a.tech && !a.desk && !a.hitStop) {
-    const f = forward(a.yaw),
-      r = right(a.yaw);
-    const ax = accel.dot(r),
-      az = accel.dot(f);
-    const burn = sat(Math.max(-az, Math.abs(ax) * 0.82) / 490);
-    if (burn > 0.11) {
-      rec.counterJet = accel.clone().normalize().negate();
-      rec.flare = Math.max(rec.flare || 0, burn);
+  if (accel && !a.down && !a.tech && !a.desk && !a.hitStop) {
+    const f = forward(a.yaw), r = right(a.yaw);
+    const burn = sat(Math.max(-accel.dot(f), Math.abs(accel.dot(r)) * .82) / 490);
+    if (burn > .11 || a.retreat > 0) {
+      rec.counterJet = (a.retreat ? a.ddir : accel).clone().normalize().negate();
+      rec.flare = Math.max(rec.flare || 0, a.retreat ? 1 : burn);
     }
-    if (rec.flare > 0.051) {
-      const n = rec.counterJet,
-        side = n.dot(r),
-        power = rec.flare * (a.act?.knife ? 0.33 : 1);
-      for (const s of sides) {
-        if (side * s < -0.31) continue;
-        const start = centerOf(a, 3.57)
-          .addScaledVector(r, s * 1.2)
-          .addScaledVector(f, 0.85);
-        const out = n.clone().addScaledVector(r, 0.33 * s);
-        out.y -= 0.23;
-        fx.beam(
-          start,
-          start.clone().addScaledVector(out, power * (2.65 + 0.21 * Math.sin(t * 91 + s))),
-          0.128 * power,
-          c
-        );
-        fx.glow(start, power * 1.84, c, 0.94);
+    if (rec.flare > .051) {
+      const n = rec.counterJet, side = n.dot(r);
+      for (const leg of rig.legs || []) {
+        if (!leg.ankle || side * leg.s < -.31) continue;
+        const p = leg.ankle.getWorldPosition(V()).addScaledVector(r, leg.s * .38);
+        p.y += .35;
+        const force = rec.flare;
+        fx.glow(p, 1.36 * force, 0x62baff, .74);
+        fx.glow(p, .59 * force, white, .95);
+        if (poseDT > 0 && fx.particleCount < 520 && Math.random() < poseDT * 62) {
+          const v = n.clone().addScaledVector(r, .55 * leg.s).multiplyScalar(10 * force);
+          v.y = -5;
+          fx.chunk(p, v, 0x91dbff, .085, .095, 'spark');
+        }
       }
     }
   }
   if (rec.flare) rec.flare *= Math.exp(-dt * 22);
-  if (a.retreat > 0) {
-    // Two hip verniers fire against the withdrawal vector, leaving the sights clear.
-    for (const s of sides) {
-      const p = centerOf(a, 3.63)
-        .addScaledVector(right(a.yaw), s * 1.17)
-        .addScaledVector(a.ddir, -0.69);
-      const exhaust = a.ddir
-        .clone()
-        .negate()
-        .addScaledVector(right(a.yaw), s * 0.32);
-      exhaust.y = -0.25;
-      const end = p.clone().addScaledVector(exhaust, (3.1 + a.retreat * 15) * (1 + 0.12 * Math.sin(t * 117 + s)));
-      fx.beam(p, end, 0.26, c);
-      fx.glow(p, 2.36, c);
-      if (dt > 0) fx.chunk(p, exhaust.multiplyScalar(32), c, 0.074, 0.124, 'spark');
-    }
-  }
   const boost = a.bladeBind?.heavy || a.dash > 0 || a.speed > a.st.speed * 1.38 || a.v.y > 24;
   for (let i = 0; i < jets.length; i++) {
     jets[i].update(boost, dt);

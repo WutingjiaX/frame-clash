@@ -240,7 +240,17 @@ export class WeaponDemo{
           const finish=take.variant?smoothstep(at,2.59,3.25):0;
           az=-.83-1.32*smoothstep(at,.36,2.42)+.88*finish;
           d=26+15*wide+6*finish;h=5.36;mix=.27*pull;tilt=.09+.18*wide;
-       }else if(take.key==='I'&&!take.variant)az=1.15+.72*pull;
+       }else if(take.key==='I'&&!take.variant){
+          az=.81+.91*pull;h=4.15;mix=.32;d=26;tilt=.16;
+       }else if(take.key==='K'||take.key==='L'||take.key==='I'){
+          const twin=take.key==='L';
+          az=twin ? -1.19-.62*pull : -1.36-.65*pull;
+          h=4.34;d=twin?27:29;tilt=twin?.47-.23*pull:.13-.17*pull;mix=.3;
+       }
+       if(take.key==='L'&&!take.variant){
+          az=-.21-1.54*smoothstep(at,.285,1.16);
+          d=20+15*pull;h=5.64;tilt=.05-.145*pull;
+       }
     }
     // Limit the pan at the end of a launcher hit. A long knockback
     // must not pull the firing pilot out of the shot.

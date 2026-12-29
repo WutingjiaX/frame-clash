@@ -17,10 +17,13 @@ export function poseArms(sample, spine) {
   const { pulse, back, buckle, lateral, tech, block, stagger } = sample.hit;
   const { glide, speed, rush, bank, sweepBack, stride, brake, pitch, crouch, groundMove, readyWeight, idle } =
     sample.motion;
-  const { attacking, phase, side, cut, swing, stab, high, arc, wind, drive, wide, liftHit, follow } = sample.swing;
+  const { plane, attacking, phase, side, cut, swing, stab, high, arc, wind, drive, wide, liftHit, follow } =
+    sample.swing;
   const { hip, body, curves, launch, twist, lean, stop, hitDrive, folded } = spine;
   // Clear the hip rails with both arms. The torso absorbs the chest pulse.
-  const clearance = fixedGun ? smoothstep(raw.t, 0, 0.16) * (1 - smoothstep(raw.t, raw.len - 0.18, raw.len)) : 0;
+  const clearance = fixedGun
+    ? smoothstep(raw.t, 0, 0.16) * (1 - smoothstep(raw.t, raw.len - 0.18, raw.len))
+    : 0;
   if (fixedGun)
     body.rotation.x += clearance * (0.075 - (raw.kind === 'calidus' ? 0.108 : 0.065) * (a.mountKick || 0));
   for (const { s, arm, elbow, wrist, mount, gunRoot, blade, pauldron } of rig.arms) {
@@ -39,7 +42,10 @@ export function poseArms(sample, spine) {
         trigger
       ) +
       recoil * 0.17;
-    let az = s * (0.148 + 0.053 * speed + (showcase ? 0.071 : 0) + rush * 0.31 + glide * 0.14) * (1 - trigger * 0.72);
+    let az =
+      s *
+      (0.148 + 0.053 * speed + (showcase ? 0.071 : 0) + rush * 0.31 + glide * 0.14) *
+      (1 - trigger * 0.72);
     let ay = -twist * 0.76 - 0.29 * bank * (1 - trigger);
     let ex =
       lerp(
@@ -105,6 +111,20 @@ export function poseArms(sample, spine) {
       ay = lerp(ay, useBlade ? arc * (rig.motion ? 0.53 : 1.12) * wide - side * 0.13 : -arc * 0.244, swing);
       az = lerp(az, useBlade ? (high ? s * 0.277 : s * (0.64 - 0.41 * cut)) : 0.72 * s, swing);
       ex = lerp(ex, useBlade ? -0.92 + 0.74 * cut + 0.29 * drive : -0.92, swing);
+    }
+    if (plane && s === side) {
+      const stroke = 2 * cut - 1;
+      const press = swing * (1 - drive);
+      ax = lerp(ax, -1.38 - 0.45 * plane.rise * stroke, press * 0.64);
+      ay += (0.43 * plane.span * stroke - 0.27 * arc * wide) * swing;
+      ex -= plane.fold * press * 0.57;
+      // The interceptor closes several metres during the wind-up. Fold
+      // the leading elbow back inside the shoulder line on the first pass.
+      if (rig.id === RAPTOR && raw.step < 2) {
+        ay -= s * 0.51 * drive;
+        az -= s * 0.28 * drive;
+        ex -= 0.47 * drive;
+      }
     }
     if (support) {
       ax = lerp(ax, s < 0 ? -0.56 : 0.238, seat);
@@ -200,7 +220,8 @@ export function poseArms(sample, spine) {
     if (folded > 0.002) foldArms(arm, elbow, s, folded);
     if (rig.reactor) {
       wrist.rotation.y = -s * 0.96 * (1 - palmAim);
-      if (attacking && s === side) aimLimb(rig.root, arm, wrist, 1 - smoothstep(Math.abs(phase), 0.026, 0.193));
+      if (attacking && s === side)
+        aimLimb(rig.root, arm, wrist, 1 - smoothstep(Math.abs(phase), 0.026, 0.193));
       if (palmAim > 0) {
         q1.copy(hip.quaternion)
           .multiply(body.quaternion)
@@ -230,16 +251,31 @@ export function poseArms(sample, spine) {
     // Align emitters in world space with the simulated aim vector.
     if (use) {
       gunRoot.visible = !support && !(attacking || swing > 0.32);
-      blade.visible = !support && !gunRoot.visible && (s === side || rig.id === RAPTOR || rig.sf || rig.impulse);
+      blade.visible =
+        !support && !gunRoot.visible && (s === side || rig.id === RAPTOR || rig.sf || rig.impulse);
 
-      q1.copy(hip.quaternion).multiply(body.quaternion).multiply(arm.quaternion).multiply(elbow.quaternion).invert();
+      q1.copy(hip.quaternion)
+        .multiply(body.quaternion)
+        .multiply(arm.quaternion)
+        .multiply(elbow.quaternion)
+        .invert();
       if (blade.visible) {
         // The keyed shoulders already supply part of the cut. Keep the
         // hand in front of the fin racks even during the backswing.
-        const theta = arc * (high ? 0.52 : rig.motion ? 1.49 : 1.98) * wide;
+        const theta = plane
+          ? (2 * cut - 1) * plane.span
+          : arc * (high ? 0.52 : rig.motion ? 1.49 : 1.98) * wide;
         const towards = V(
           Math.sin(theta),
-          liftHit ? -1.12 + 2.38 * cut : stab ? 0.04 : high ? 1.27 - 2.45 * cut : 0.02 - arc * 0.53,
+          plane
+            ? (2 * cut - 1) * plane.rise
+            : liftHit
+              ? -1.12 + 2.38 * cut
+              : stab
+                ? 0.04
+                : high
+                  ? 1.27 - 2.45 * cut
+                  : 0.02 - arc * 0.53,
           Math.cos(theta)
         ).normalize();
         if (s !== side) towards.set(s * 0.52, -0.48 + follow * 0.37, -0.79).normalize();
@@ -249,7 +285,9 @@ export function poseArms(sample, spine) {
             ? 1 - smoothstep(Math.abs(phase), 0.028, 0.161)
             : 0;
         if (align) {
-          const goal = raw.aimVector ? a.p.clone().add(raw.aimVector) : raw.target.p.clone().add(V(0, 4.28, 0));
+          const goal = raw.aimVector
+            ? a.p.clone().add(raw.aimVector)
+            : raw.target.p.clone().add(V(0, 4.28, 0));
           rig.root.worldToLocal(goal);
           const grip = rig.root.worldToLocal(mount.getWorldPosition(V()));
           towards.lerp(goal.sub(grip).normalize(), align).normalize();
@@ -267,7 +305,9 @@ export function poseArms(sample, spine) {
         );
       if (rig.id === SIEGE && !rig.custom) {
         // The long siege muzzle needs clearance even at the lowest point of the stance.
-        q3.copy(q1).multiply(q2.setFromEuler(e1.set((showcase ? 0.709 : 0.586) + pitch, -0.189, 0.043, 'YXZ')));
+        q3.copy(q1).multiply(
+          q2.setFromEuler(e1.set((showcase ? 0.709 : 0.586) + pitch, -0.189, 0.043, 'YXZ'))
+        );
       }
       gunRoot.quaternion.copy(q3).slerp(q1, trigger);
     }

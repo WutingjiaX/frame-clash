@@ -58,3 +58,30 @@ for (const hz of [30, 60, 120]) {
     assert.equal(rig.body.children.length, 2);
   });
 }
+
+test('Braking glows follow the two ankle mounts without pelvis beams', async () => {
+  const { thrusters } = await import('../src/fx/motion.js');
+  const ankles = [-1, 1].map((s) => {
+    const ankle = new T.Group();
+    ankle.position.set(s, 1, 5);
+    return { s, ankle };
+  });
+  const jets = [];
+  const fx = {
+    glow: (p) => jets.push(p),
+    beam: () => assert.fail('weapon beam used as brake'),
+    particleCount: 600
+  };
+  const rec = { rig: { legs: ankles }, jets: [] };
+  const pilot = {
+    yaw: 0,
+    st: { speed: 35 },
+    speed: 0,
+    v: new T.Vector3(),
+    motion: { thrust: new T.Vector3(0, 0, -550) }
+  };
+  thrusters(fx, rec, pilot, 0xff4488, 0, 0.01, 0.01);
+  assert.equal(jets.length, 4);
+  assert.ok(jets.every((p) => p.y < 1.5 && p.z === 5));
+  assert.ok(jets[0].x * jets[2].x < 0);
+});

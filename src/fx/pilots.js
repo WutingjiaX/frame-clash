@@ -111,7 +111,28 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
           rec.bash=a.attackNum;
           fx.ring(face,4.9,0x6ecaff,.19,forward(a.yaw));
         }
-        fx.glow(face,2.8,0x51caff,.7);
+        // Shield face pulses on impact, independently of blade trails.
+        const pulse=h.connected ? 1-sat((h.t-h.contactTime)/.14) : 0;
+        const normal=V(0,0,1).transformDirection(rig.shield.matrixWorld);
+        const field=sat(h.t/.082)*sat((h.len-h.t)/.11);
+        fx.glow(face,(3.4+2.1*pulse)*field,0x51caff,.7);
+        if(pulse && rec.shieldHit!==a.attackNum){
+          rec.shieldHit=a.attackNum;
+          fx.ring(face,7.1,0x86eaff,.24,normal);
+          fx.shine(face,0x3acaff,192,22);
+        }
+        const v=V(1,0,0).transformDirection(rig.shield.matrixWorld);
+        const up=V().crossVectors(normal,v);
+        const center=face.clone().addScaledVector(normal,.19);
+        let prev=center.clone().addScaledVector(up,2.6*field);
+        for(let j=1;j<=12;j++){
+          const angle=Math.PI*j/6;
+          const to=center.clone().addScaledVector(up,Math.cos(angle)*2.6*field)
+            .addScaledVector(v,Math.sin(angle)*1.73*field);
+          fx.flares.segment(prev,to,.096,0x41caff,.82+pulse);
+          fx.cores.segment(prev,to,.026,0xccffff,.92);
+          prev=to;
+        }
       }
       if(h?.rx===2&&h.nt){
         if(rec.jack!==h && h.tick){

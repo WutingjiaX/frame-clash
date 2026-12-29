@@ -1,3 +1,4 @@
+import { launcherOn } from './rig/rxLauncher.js';
 import { beginPerformance, finishPerformance } from './rig/performance.js';
 import { T, group, sides, damp, sat, smoothstep as ease } from './common.js';
 import { hardMaterial } from './geometry.js';
@@ -27,15 +28,6 @@ function tube(p, y, r, len, mat, x = 0, z = 0, box = false) {
   m.position.set(x, y, z);
   p.add(m);
   return m;
-}
-function hardware(wrist) {
-  const launcher = group(wrist);
-  tube(launcher, 1.03, 0.26, 4.79, steel);
-  tube(launcher, 0.13, 0.7, 1.79, steel, 0, 0, true);
-  for (const y of [-1.23, -0.88, 1.12, 2.85, 3.22]) tube(launcher, y, 0.322, 0.14, silver);
-  tube(launcher, 3.36, 0.322, 0.17, steel);
-  tube(launcher, 0.75, 0.14, 1.37, silver, 0, 0.39);
-  return launcher;
 }
 function bladeOf(wrist, s) {
   const node = group(wrist);
@@ -109,7 +101,13 @@ export class UnicornRig {
     p.backpack.add(this.docked);
     this.docked.position.set(-0.66, 0.74, -1.01);
     this.docked.rotation.set(Math.PI, 0, -0.18);
-    this.launcher = hardware(p.handR);
+    this.launcher = launcherOn(p.handR);
+    this.slide = this.launcher.children[0];
+    this.rack = group(p.backpack, .38, -.41, -.73);
+    this.rack.rotation.set(0,0,.09);
+    this.stowed = this.launcher.clone();
+    this.stowed.children[0].position.y = -.79;
+    this.rack.add(this.stowed);
     const front = group(p.magnum, ...magTip.toArray());
     this.guns = [{ s: -1, gun: p.magnum, front, muzzle: front }];
     for (const s of sides) {
@@ -140,7 +138,7 @@ export class UnicornRig {
       this.root.add(obj);
       return obj;
     });
-    this.sockets = { magnum: front, launcher: group(this.launcher, ...tubeTip.toArray()) };
+    this.sockets = { magnum: front, launcher: group(this.slide, ...tubeTip.toArray()) };
     for (const side of sides) {
       const suffix = side < 0 ? 'R' : 'L';
       this.sockets['head' + suffix] = group(p.head, ...browTip(side).toArray());
