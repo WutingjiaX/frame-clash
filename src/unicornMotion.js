@@ -477,22 +477,21 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     const q = station(a, 'headL').q;
     orient(p.head, p.pelvis.quaternion.clone().multiply(p.chest.quaternion).invert().multiply(q), 1);
   }
+  // Choose one leading foot. Locomotion yields to the weapon step, so
+  // running, flying and lunging cannot all lengthen the same stride.
+  const travel = air ? 0.26 : stride * 0.48;
+  const tuck = sat(motion.tuck);
+  const stepPose = 0.18 * m.drop + 0.26 * m.roll + 0.13 * armed - 0.1 * shield;
+  const lead = (bash ? -1 : 1) * (0.29 + 0.09 * close);
+  const stridePose = travel * (1 - tuck) + 0.26 * tuck;
+  const split = rush * lead + (1 - rush) * (stepPose + (1 - weight) * stridePose);
   for (const limb of rig.legs) {
     const { s, leg, knee, ankle } = limb;
-    leg.rotateX(air ? 0.16 + s * (0.39 + 0.39 * cut) - 0.18 * cut : s * stride * 0.61);
-    knee.rotateX(air ? 0.48 + 0.28 * cut : Math.max(0, -stride * s) * 0.78);
-    ankle.rotateX(air ? 0.34 : -stride * s * 0.22);
-    const split =
-      (bash ? -1 : 1) * (0.68 * rush + 0.29 * impact) +
-      0.27 * m.drop +
-      0.41 * m.roll +
-      0.18 * armed -
-      0.14 * shield;
-    leg.rotateX(s * split - 0.22 * weight + (0.49 * s - 0.22) * motion.tuck);
-    leg.rotateZ(-0.24 * motion.bank);
-    leg.rotateZ(s * (0.13 * weight + 0.12 * rush));
-    knee.rotateX(0.39 * weight + motion.tuck * (0.46 - 0.27 * s) + 0.36 * Math.max(0, -s * split));
-    ankle.rotateX(-0.23 * weight);
+    const forward = Math.max(0, -s * split);
+    leg.rotateX(s * split - 0.22 * weight - 0.22 * tuck - (air ? 0.1 : 0));
+    leg.rotateZ(-0.2 * motion.bank + s * (0.065 * weight + 0.035 * rush));
+    knee.rotateX((air ? 0.46 : 0) + 0.39 * weight + tuck * (0.39 - 0.16 * s) + 0.64 * forward);
+    ankle.rotateX((air ? 0.27 : -s * split * 0.26) - 0.23 * weight);
     if (!park) plantFoot(rig, a, limb, Math.max(weight, motion.plant), dt);
   }
   for (const [i, limb] of rig.arms.entries()) {

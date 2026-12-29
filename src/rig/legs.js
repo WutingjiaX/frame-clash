@@ -25,6 +25,9 @@ export function plantLegs(sample, spine) {
   } = sample.motion;
   const { attacking, swing, wind, drive, lunge } = sample.swing;
   const { hip, stance, curves, launch, twist } = spine;
+  // Deep ready poses already lower the hips. Let the knees take the
+  // extra compression instead of pushing both feet farther apart.
+  const baseStep = showcase ? stance : Math.min(stance, 0.3);
   const planted =
     !showcase && !rig.custom && !a.airborne && !a.down && !a.dash && a.p && a.v && a.kick
       ? attacking
@@ -47,14 +50,14 @@ export function plantLegs(sample, spine) {
     const dz = displayNu
       ? 0.027
       : s * 0.64 * braced +
-        (s * ((parked ? 0.08 : showcase ? 0.327 : 0.232) + stance * 0.97) + sweep * groundMove * fwd * 1.26) * (1 - swing * 0.4) +
+        (s * ((parked ? 0.08 : showcase ? 0.327 : 0.232) + baseStep * 0.97) + sweep * groundMove * fwd * 1.26) * (1 - swing * 0.4) +
         s * (plant * (0.9 + 0.69 * lunge) + skate * 0.9 + brake * 0.48 + readyWeight * 0.58) +
         drive * 0.42 -
         brake * 0.59 -
         0.32 * glide * surge;
     const dx = displayNu
       ? s * (rig.motion ? 0.926 : 1.232)
-      : s * ((showcase ? (rig.impulse ? 0.895 : 0.45) : 0.33) + stance * 1.86) -
+      : s * ((showcase ? (rig.impulse ? 0.895 : 0.45) : 0.33) + baseStep * 1.86) -
         bank * sweep * groundMove * 0.995 +
         s * (0.51 * skate + 0.17 * buckle + 0.31 * brake + 0.19 * readyWeight) +
         bank * 0.76;

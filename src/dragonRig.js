@@ -170,11 +170,14 @@ export class DragonRig{
           basis.invert().multiply(part.quaternion)
        }
     }
+    // Transfer weight onto the bent front knee as the running cycle fades.
+    const freeStep=1-sat(Math.abs(m.step));
+    const stridePose=walk*Math.sin(t*13.5)*freeStep+m.step;
     for(const {leg,knee,ankle,s} of this.legs){
-       const stride=s*(walk*Math.sin(t*13.5)+m.step);
+       const stride=s*stridePose;
        leg.position.x=(asc?1.247:1.52)*s;
-       leg.rotation.set(-.26+stride*.54-(air?.43*(s+1):0)-m.charge*.44,s*(asc?.23:.13),s*(asc?.426:.351));
-       knee.rotation.x=.48+Math.max(0,stride)*.56+(air?.57:0);
+       leg.rotation.set(-.26+stride*.42-(air?.26*(s+1)*freeStep:0)-m.charge*.44,s*(asc?.23:.13),s*(asc?.426:.351));
+       knee.rotation.x=.48+Math.max(0,-stride)*.38+(air?.57:0);
        ankle.rotation.set(asc?-.606:-.22+(air?.43:0),asc?0:.283*s,asc?.446*s:-.351*s)
     }
     const blade=this.arms[0].blade;

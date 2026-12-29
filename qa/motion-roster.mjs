@@ -2,6 +2,7 @@
 // actual loaded rigs, including the office, transforming and custom layouts.
 import { start } from './base.mjs';
 import { showcase } from '../src/showcase.js';
+import { CLERK, RX0, WATARU } from '../src/content/roster.js';
 import { units } from '../src/common.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,6 +56,11 @@ try {
           peakNode,
           hits = 0;
         const lower = rig.legs[0].ankle;
+        // Hip socket to ankle, not the distance between feet. A wide
+        // pelvis or a camera change should not count as a wider lunge.
+        const axes = rig.legs.map(() => a.p.clone());
+        const socket = a.p.clone();
+        let spread = null;
         for (let n = 0; n < m.frames; n++) {
           if (
             m.camera === 'shield' &&
@@ -77,6 +83,12 @@ try {
           rig.root.position.copy(a.p);
           rig.root.rotation.y = a.yaw;
           rig.pose(a, sim.t, n ? 1 / 120 : 0.4);
+          if (!a.down && rig.legs.length === 2 && rig.legs.every((l) => l.leg && l.ankle)) {
+            for (const [i, l] of rig.legs.entries())
+              l.ankle.getWorldPosition(axes[i]).sub(l.leg.getWorldPosition(socket));
+            const angle = (axes[0].angleTo(axes[1]) * 180) / Math.PI;
+            spread = Math.max(spread ?? 0, angle);
+          }
           if (rig.performancePose?.move) strokes.add(rig.performancePose.move);
           for (const [i, o] of nodes.entries()) {
             const speed = (last[i].angleTo(o.quaternion) * 180) / Math.PI;
@@ -101,6 +113,7 @@ try {
           name: m.name,
           strokes: [...strokes],
           hits,
+          spread,
           acts: [...acts],
           events: [...events],
           max: +max.toFixed(2),
@@ -142,6 +155,10 @@ try {
     const tag = r.unit + ' ' + r.key + ' ' + r.name;
     for (const key of keys) assert.ok(r.strokes.includes(expected[key] || key), tag + ' missed ' + key);
     assert.equal(r.jumps, 0, tag + ' joint jump over 40 degrees at 120 Hz: ' + r.peakNode + ' ' + r.max);
+    if (r.slot !== CLERK) {
+      const limit = r.slot === RX0 || r.slot === WATARU ? 65 : 80;
+      assert.ok(Number.isFinite(r.spread) && r.spread < limit, tag + ' leg spread ' + r.spread);
+    }
     if (r.name === '双臂光束旋棍') {
       assert.equal(r.hits, 7, tag);
       assert.ok(r.max < 25, tag + ' double blend ' + r.max);
