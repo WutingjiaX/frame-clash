@@ -43,17 +43,18 @@ export function plantLegs(sample, spine) {
     const ph = stride + (s < 0 ? PI : 0),
       sweep = Math.cos(ph),
       lift = Math.max(0, -Math.sin(ph));
+    const parked = showcase && rig.impulse;
     const dz = displayNu
       ? 0.027
       : s * 0.64 * braced +
-        (s * ((showcase ? 0.327 : 0.232) + stance * 0.97) + sweep * groundMove * fwd * 1.26) * (1 - swing * 0.4) +
+        (s * ((parked ? 0.08 : showcase ? 0.327 : 0.232) + stance * 0.97) + sweep * groundMove * fwd * 1.26) * (1 - swing * 0.4) +
         s * (plant * (0.9 + 0.69 * lunge) + skate * 0.9 + brake * 0.48 + readyWeight * 0.58) +
         drive * 0.42 -
         brake * 0.59 -
         0.32 * glide * surge;
     const dx = displayNu
       ? s * (rig.motion ? 0.926 : 1.232)
-      : s * ((showcase ? (rig.impulse ? 0.766 : 0.45) : 0.33) + stance * 1.86) -
+      : s * ((showcase ? (rig.impulse ? 0.895 : 0.45) : 0.33) + stance * 1.86) -
         bank * sweep * groundMove * 0.995 +
         s * (0.51 * skate + 0.17 * buckle + 0.31 * brake + 0.19 * readyWeight) +
         bank * 0.76;
@@ -95,7 +96,7 @@ export function plantLegs(sample, spine) {
     );
     ankle.rotation.set(
       lerp(-ax - bend - hip.rotation.x, -0.254, free) + lift * 0.21 * groundMove,
-      s * (displayNu ? 0.351 : rig.impulse && showcase ? 0.447 : 0.076),
+      s * (displayNu ? 0.351 : parked ? 0.553 : 0.076),
       -leg.rotation.z - hip.rotation.z,
       'YXZ'
     );

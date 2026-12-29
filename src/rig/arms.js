@@ -69,8 +69,9 @@ export function poseArms(sample, spine) {
       ex = -0.85;
     }
     if (rig.impulse && showcase) {
-      az = s * 0.302;
-      ex = -0.34;
+      ax += s < 0 ? -0.027 : 0.085;
+      az = s * (s < 0 ? 0.39 : 0.44);
+      ex = -0.378;
     }
     if (displayNu) {
       ax = 0.249;

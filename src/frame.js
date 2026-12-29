@@ -4,7 +4,7 @@ import { poseTorso } from './rig/torso.js';
 import { plantLegs } from './rig/legs.js';
 import { poseArms } from './rig/arms.js';
 import { driveEquipment } from './rig/attachments.js';
-import { fitImpulse } from './impulseRig.js';
+import { fitImpulse, parkImpulse } from './impulseRig.js';
 import * as freedom from './freedomRig.js';
 import * as pt from './thirtyRig.js';
 import { asset, prop, mountBranch, library } from './foundry.js';
@@ -130,7 +130,8 @@ export class Frame {
       this.bones.push(g);
       if (x) xLink(g, name);
       if (nu && !authored) prop(g, 'nu_reserve', name, 0, 0, 0, this.mat);
-      if (!custom && !nu && !original && k === 'shin')
+      // Impulse has its own articulated knee and pistons in the greave.
+      if (!custom && !nu && !original && !impulse && k === 'shin')
         prop(g, 'arsenal', s < 0 ? 'HydraulicsR' : 'HydraulicsL', 0, 0, 0, this.mat);
       if (!custom && id < 3 && k === 'chest')
         prop(g, 'arsenal', 'Intake' + id, 0, 0, 0, this.mat);
@@ -310,6 +311,7 @@ export class Frame {
     plantLegs(sample, spine);
     poseArms(sample, spine);
     driveEquipment(sample, spine);
+    if (showcase && this.impulse) parkImpulse(this);
   }
   destroy() {
     this.root.traverse((o) => {
