@@ -185,7 +185,7 @@ def body():
     pivot(p,0,-.609,.978,.096)
     p.finish('microHip','pelvis')
     p=Tool()
-    p.loft([(-.386,0,.046,1.082,.775,.132),(.383,0,.1,1.32,.9,.226),(1.46,0,.085,1.837,1.163,.24),(1.619,0,.04,1.218,.925,.177)],D)
+    p.loft([(-.386,0,0,1.082,.867,.132),(.383,0,0,1.32,1.1,.226),(1.46,0,0,1.837,1.333,.24),(1.619,0,0,1.218,1.005,.177)],D)
     p.loft([(-.333,0,.422,.31,.29,.047),(.47,0,.529,.588,.411,.084),(1.285,0,.729,.762,.686,.138),(1.515,0,.522,.397,.353,.08)],red)
     p.rim(0,.161,.691,.293,.56,.199,F)
     p.rim(0,.152,.798,.216,.44,.028,G)
@@ -229,35 +229,6 @@ def body():
             p.rim(.719,.646,.779,.229,.128,.136,lip,.017)
             p.rim(.729,.647,.859,.175,.094,.07,D,.009)
             p.loft([(.711,1.032,.105,.249,1.013,.066),(1.197,1.086,.116,.317,.952,.07),(1.357,1.052,.1,.152,.75,.046)],F)
-    # The pack slides onto a central spine. Its latch and two load rails
-    # remain on the torso even when the Sword Silhouette is detached.
-    mount = len(p.verts)
-    with p.at(0,0,0,(0,pi,0)):
-        p.stamp([(-.41,1.53),(.41,1.53),(.39,.77),(.237,.13),(-.237,.13),(-.39,.77)],.451,.27,F,.92)
-        p.rim(0,.877,.738,.392,1.124,.153,M,.054)
-        p.rim(0,.932,.824,.278,.81,.053,D,.043)
-        p.rim(0,1.359,.857,.444,.185,.097,W,.03)
-        p.rim(0,1.21,.879,.205,.075,.031,K,.013)
-        p.rim(0,1.21,.898,.126,.039,.012,G,.006)
-        p.rim(0,.529,.831,.362,.328,.101,F,.026)
-        p.louvre(0,.538,.902,.268,.24,4,G)
-        for s,l in sides:
-            with p.at(mirror=s):
-                p.strut((.244,.288,.765),(.488,1.314,.756),.065)
-                p.strut((.225,.294,.807),(.333,.834,.802),.037)
-                p.rim(.655,1.22,.742,.357,.454,.202,F,.037)
-                p.rim(.655,1.24,.853,.277,.337,.051,lip,.025)
-                p.rim(.655,1.24,.884,.213,.258,.032,D,.02)
-                pivot(p,.655,1.239,.912,.096)
-                p.rim(.616,.897,.744,.254,.149,.115,M,.018)
-                p.rim(.61,.895,.811,.102,.049,.022,K,.008)
-                socket(p,.155,1.355,.918,.023)
-                p.rim(.287,1.026,.77,.091,.198,.087,red,.018)
-                for j in range(4):
-                    p.rim(.168,.732+j*.105,.845,.059,.071,.042,F,.009)
-    # Rake the lower mount forward to follow the taper of the thorax.
-    for vertex in p.verts[mount:]:
-        vertex.y -= .114 + max(0, 1.33-vertex.z)*.176
     p.finish('chest','pelvis',(0,.653,0))
     p=Tool()
     for s,l in sides:
@@ -375,14 +346,14 @@ def limbs(s,l):
         with p.at(mirror=i):
             p.ram(.165,-1.41,-.389,.067,.78)
             p.pipe([(.261,-.717,-.337),(.272,-1.112,-.421),(.191,-1.527,-.433),(.173,-1.694,-.337)],.026,D,18,M)
-            with p.at(.329,-1.786,0,(0,pi/2,0)):pivot(p,0,0,0,.151)
+            with p.at(.329,-1.786,0,(0,pi/2,0)):pivot(p,0,0,0,.201)
             p.bolt(.381,-1.216,-.067,.029,'x')
             p.seam([(.388,-1.179,-.114),(.388,-1.036,-.158),(.388,-.912,-.18)],.005,A)
     p.finish('microKnee'+l,'thigh'+l)
     p=Tool(s)
     p.shell([(-1.249,0,-.151,.339,.372),(-1.023,0,-.149,.47,.565),(-.876,0,-.138,.514,.612),(-.728,0,-.129,.511,.607)],W,80,.85)
-    p.shell([(-.935,0,-.126,.512,.616),(-.806,0,-.125,.531,.633),(-.734,0,-.123,.544,.643),(-.604,0,-.116,.533,.621),(-.462,0,-.104,.497,.569),(-.268,0,-.093,.418,.464)],red,80,.82)
-    p.shell([(-.966,0,-.126,.514,.612),(-.936,0,-.126,.513,.618)],P,80,.83)
+    p.shell([(-.804,0,-.122,.514,.618),(-.734,0,-.123,.527,.629),(-.604,0,-.116,.514,.599),(-.462,0,-.104,.473,.547),(-.321,0,-.093,.395,.459)],red,80,.82)
+    p.shell([(-.843,0,-.126,.524,.624),(-.805,0,-.123,.522,.624)],P,80,.83)
     p.loft([(-1.571,0,.323,.252,.341,.059),(-1.289,0,.39,.373,.491,.071),(-.88,0,.402,.487,.647,.105),(-.478,0,.408,.528,.689,.112),(-.106,0,.395,.556,.692,.082),(.366,0,.341,.428,.573,.081),(.449,0,.339,.265,.395,.051)],P)
     with p.at(0,.155,.693,(-.235,0,0)):
         p.stamp([(-.104,.104),(.104,.104),(.079,-.057),(0,-.116),(-.079,-.057)],-.041,.037,H)
@@ -400,7 +371,7 @@ def limbs(s,l):
     p=Tool(s)
     for j in [-1,1]:
         with p.at(mirror=j):
-            with p.at(.452,-.111,0,(0,pi/2,0)):pivot(p,0,0,0,.099)
+            with p.at(.452,-.111,0,(0,pi/2,0)):pivot(p,0,0,0,.114)
             for k in range(5):p.box(.501,-1.003-.043*k,-.344+.019*k,.033,.017,.202,M,.005,.001,(-.397,0,0))
             # Follow the superellipse of the calf to keep the paint on its surface.
             path=[]
@@ -903,58 +874,6 @@ def fit_shells():
         mesh.vertices.foreach_set('co',coords)
         mesh.update()
 
-def fit_panels(parts):
-    """Rest-space fit to the turnaround. Move panel seams and inlays with their
-    parent shell. Do not rescale pivots, weapons or animation tracks."""
-    import json
-    from pathlib import Path
-    from itertools import product
-    import numpy as np
-
-    # X, height, forward in link space. Offsets are in 1/10000 model units.
-    cages = json.loads(Path(__file__).with_name('impulse-cages.json').read_text())
-    for name, obj in parts.items():
-        if obj.type != 'MESH':
-            continue
-        link = obj.parent.name if name.startswith('micro') else name
-        right = link.endswith('R')
-        part = link[:-1] if link.endswith(('L', 'R')) else link
-        part = {'toe':'foot', 'greave':'shin'}.get(part, part)
-        cage = cages.get(part + 'R', cages.get(part)) if right else cages.get(part)
-        if not cage:
-            continue
-
-        mesh = obj.data
-        raw = np.empty(len(mesh.vertices)*3, np.float32)
-        mesh.vertices.foreach_get('co', raw)
-        x, back, y = raw.reshape(-1,3).T
-        center = part in ('chest', 'head', 'pelvis')
-        sign = np.sign(x) if center else (-1 if right else 1)
-        local = np.column_stack((x*sign, y, -back))
-
-        # Trilinear cage interpolation. Each X slice contains Y rows of Z samples.
-        shape = np.array(cage['shape'])
-        field = np.array(cage['offsets']).reshape(*shape, 3) * .0001
-        uvw = np.clip((local - cage['origin']) / cage['spacing'], 0, shape-1)
-        low = np.minimum(uvw.astype(int), shape-2)
-        fraction = uvw - low
-        delta = np.zeros_like(local, dtype=float)
-        for corner in product((0,1), repeat=3):
-            weight = np.where(corner, fraction, 1-fraction).prod(axis=1)
-            delta += field[tuple((low + corner).T)] * weight[:,None]
-        if center:
-            delta[:,0] *= np.clip(abs(x)/.25, 0, 1)
-        if part == 'foot':
-            delta[:,1] *= np.clip((y+.6)*2, .16, 1)
-        if part == 'forearm':
-            # Pull the cuff back from the fingers without moving the grip.
-            delta[:,1] += .052 * np.clip((-y-.86)/.48, 0, 1)
-        x += sign * delta[:,0]
-        y += delta[:,1]
-        back -= delta[:,2]
-        mesh.vertices.foreach_set('co', raw)
-        mesh.update()
-
 def assemble(name):
     f.coatings()
     enamel=('e2e6ee',.31,.28)
@@ -968,6 +887,5 @@ def assemble(name):
     for s,l in sides:shoulder(s,l);limbs(s,l);pack(s,l)
     gear()
     fit_shells()
-    fit_panels(objects)
 
 def animate(name):f.animate(name)

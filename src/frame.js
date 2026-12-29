@@ -4,7 +4,7 @@ import { poseTorso } from './rig/torso.js';
 import { plantLegs } from './rig/legs.js';
 import { poseArms } from './rig/arms.js';
 import { driveEquipment } from './rig/attachments.js';
-import { fitImpulse, parkImpulse } from './impulseRig.js';
+import { fitImpulse } from './impulseRig.js';
 import * as freedom from './freedomRig.js';
 import * as pt from './thirtyRig.js';
 import { asset, prop, mountBranch, library } from './foundry.js';
@@ -311,7 +311,14 @@ export class Frame {
     plantLegs(sample, spine);
     poseArms(sample, spine);
     driveEquipment(sample, spine);
-    if (showcase && this.impulse) parkImpulse(this);
+    if (showcase && this.impulse) {
+      // Let the shoulders frame the face and keep the fins clear of the grips.
+      this.body.rotateX(0.034);
+      this.body.rotateY(-0.082);
+      const { boomerangL, boomerangR } = this.studio.links;
+      boomerangL.rotation.z = -0.16;
+      boomerangR.rotation.z = 0.16;
+    }
   }
   destroy() {
     this.root.traverse((o) => {

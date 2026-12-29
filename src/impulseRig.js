@@ -35,13 +35,6 @@ export function fitImpulse(r){
       links['pauldron'+side].scale.set(.762,.862,.924);
       ankle.scale.set(1.02,1,1.154)
    }
-   for(const {arm,elbow,wrist} of r.arms){
-      // Keep the elbow pivot and the palm-mounted weapons with the shortened links.
-      armour(arm,1,.927,1);
-      armour(elbow,1,.926,1);
-      elbow.position.y=-1.262;
-      wrist.position.y=-1.377;
-   }
    for(const b of r.blades){
       for(const child of b.node.children)if(child!==b.base)child.visible=false;
       for(const child of b.base.children)if(child!==b.tip)child.visible=false
@@ -60,27 +53,6 @@ export function fitImpulse(r){
       for(const part of detail)part.visible=near
    };
 }
-// Hangar stance. Apply in link space after the idle clip has reset the
-// skeleton. Keep the rack clear of the shoulders and let the rifle arm hang.
-export function parkImpulse(r){
-   const l=r.studio.links;
-   l.chest.rotateX(.034).rotateY(-.082).rotateZ(-.08447).rotateX(.05126).rotateY(-.02285);
-   l.head.rotateX(-.01238).rotateY(.15777);
-   l.boomerangL.rotation.z=-.16;
-   l.boomerangR.rotation.z=.16;
-   l.boomerangL.rotateX(-.00458).rotateZ(.04372);
-   l.boomerangR.rotateX(.0887).rotateZ(.12767);
-   l.swordL.rotateZ(-.168).rotateX(-.12225);
-   l.swordR.rotateZ(.09516).rotateX(.05614);
-   l.upperArmL.rotateX(.01868).rotateZ(.1904);
-   l.upperArmR.rotateX(.10476).rotateZ(-.07942);
-   l.forearmL.rotateX(-.252);
-   l.forearmR.rotateX(.00101);
-   l.thighL.rotateY(.06251).rotateZ(.04599).rotateX(.00672);
-   l.thighR.rotateY(.10708).rotateZ(-.04238).rotateX(.08376);
-   l.footL.rotateY(.00297);
-   l.footR.rotateY(.322);
-}
 const world=new T.Quaternion(),aim=new T.Quaternion(),axis=V(),tmp=V();
 function relative(root,node,weight){
    const parent=root.parent;
@@ -90,9 +62,6 @@ function relative(root,node,weight){
 }
 export function poseImpulse(r,a,dt){
    const links=r.studio.links,h=a.act;
-   // Clip the folded knife to the aft bevel of the right hip, clear of the cuff.
-   links.knifeCatch.position.set(-.881,.018,.052);
-   links.knifeCatch.rotation.y=-1.69;
    const cut=h?.kind==='slash'||h?.kind==='thrust';
    const knife=!!h?.knife;
    // Slide the apron behind the centre rib to clear the left sword.
