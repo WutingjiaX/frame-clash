@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SHIELD } from '../src/wear.js';
+import { HINU, RX0, SF, SI } from '../src/content/roster.js';
 import { Battle } from '../src/battle.js';
 import { Armada } from '../src/armada.js';
 import { Raid } from '../src/raid.js';
@@ -150,7 +151,7 @@ test('room owner sets both fleet escorts or remaining raid seats, never human pi
 function lockedFinisher(
   attacker,
   defender,
-  { auto = false, full = false, broken = false, swap = false, reply } = {}
+  { auto = false, full = false, broken = false, swap = false, nt = false, reply } = {}
 ) {
   const sim = new Battle(
     {
@@ -170,6 +171,7 @@ function lockedFinisher(
     b = sim.actors[1 - Number(swap)];
   a.gauge = 100;
   b.gauge = full ? 100 : 0;
+  if (nt) b.awake = 10;
   if (broken) b.wear[SHIELD] = 1000;
   const hits = [];
   let fired = false,
@@ -262,4 +264,95 @@ test('defensive read follows detached fire even with the owner disabled', () => 
   assert.equal(order().dash, true);
   drone.back = true;
   assert.ok(!order().dash);
+});
+
+test('RX-0 chooses the right U for the form and leaves an unsafe gatling proposal alone', () => {
+  const s = instant({ slot: SF, enemy: RX0 });
+  const [foe, ace] = s.actors;
+  s.brain = () => ({ sub: true });
+  const order = () => planCommands(s, tickSeconds, {}).orders.get(ace);
+  foe.p.z = -45;
+  assert.ok(order().fire && !order().sub);
+  ace.cd = 0.5;
+  ace.rail = 1;
+  foe.stun = 0.9;
+  assert.ok(order().sub);
+  foe.stun = 0;
+  ace.awake = 5;
+  assert.ok(!order().sub);
+  foe.wings = 4;
+  foe.pods = [{ clock: 1, p: foe.p }];
+  assert.ok(order().sub);
+  foe.pods[0].clock = 0.01;
+  assert.ok(order().block);
+  foe.jackKey = ace.key;
+  foe.jackUntil = s.t + 2;
+  ace.sub = 1;
+  assert.ok(!order().block);
+});
+
+test('perfect pilots guard the magnum and successive shield gatling shots, not NT-D hijack', () => {
+  for (const cfg of [{}, { mode: SQUAD, blue: 2, red: 1 }]) {
+    const s = instant({ slot: RX0, enemy: RX0, ...cfg });
+    const [foe, ace] = s.actors;
+    s.brain = () => ({});
+    const order = () => planCommands(s, tickSeconds, {}).orders.get(ace);
+    foe.act = { kind: 'rx', rx: 0, target: ace, tick: 0, t: 0.14, ignite: 0.15 };
+    assert.ok(order().block);
+    foe.act.tick = 1;
+    assert.ok(!order().block);
+    for (const tick of [0, 1, 15]) {
+      foe.act = { kind: 'rx', rx: 2, target: ace, tick, t: 0.16 + tick * 0.062 };
+      assert.ok(order().block);
+    }
+    foe.act.nt = true;
+    assert.ok(!order().block);
+  }
+});
+
+test('NT-D keeps the tonfa chain held after contact but does not auto-repeat a blocked slash', () => {
+  const s = instant({ slot: SI, enemy: RX0 });
+  const [foe, ace] = s.actors;
+  foe.p.z = 8;
+  foe.stun = 0.2;
+  ace.awake = 5;
+  ace.act = { kind: 'slash', tonfa: true, connected: true, heavy: false };
+  s.brain = () => ({});
+  const order = () => planCommands(s, tickSeconds, {}).orders.get(ace);
+  assert.ok(order().melee);
+  ace.act.blocked = true;
+  assert.ok(!order().melee);
+});
+
+test('RX-0 times its finisher after the cannon landing and covers every beam pulse from either seat', () => {
+  for (const swap of [false, true]) {
+    for (const nt of [false, true]) {
+      const { stopped, loss, b } = lockedFinisher(HINU, RX0, { auto: true, full: true, swap, nt });
+      assert.ok(stopped && loss === 0 && b.gauge < 10);
+      assert.equal(b.act?.rx, 4);
+      assert.equal(b.act.nt, nt);
+    }
+  }
+});
+
+test('perfect RX-0 can cover a rush and fight back from either seat in a live duel', () => {
+  for (const swap of [false, true]) {
+    const s = new Battle({
+      watch: 'free', map: 0, diff: 2, slot: swap ? SI : RX0, enemy: swap ? RX0 : SI,
+      ai_slot: swap ? 2 : 3, ai_enemy: swap ? 3 : 2
+    }, 591484);
+    s.cd = 0;
+    const ace = s.actors[+swap];
+    let guarded = false;
+    const attacks = new Set();
+    for (let i = 0; i < 1200 && !s.result; i++) {
+      s.step(tickSeconds);
+      s.drain();
+      if (ace.act) attacks.add(ace.act.rx ?? ace.act.kind);
+      guarded ||= ace.guard || ace.dash > 0;
+    }
+    assert.notEqual([...attacks][0], 2);
+    assert.ok(guarded && attacks.size >= 2);
+    assert.ok(ace.hp > 0 && s.actors[1 - Number(swap)].received > 0);
+  }
 });

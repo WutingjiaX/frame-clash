@@ -1,3 +1,5 @@
+import { magnumDelay } from '../rxTiming.js';
+import { rxPulse } from './rxTactics.js';
 import { impactAt } from '../dragon.js';
 import { startupWindow } from './ultimate.js';
 import { fireAt, releaseAt } from '../support.js';
@@ -52,6 +54,7 @@ export function planCommands(sim, dt, input, pilots) {
 // first animation frame, which may be over a second before the actual hit.
 function pulse(b) {
   const {kind, tick:i, t} = b.act;
+  if (b.act.rx != null) return rxPulse(b);
   switch (kind) {
     case 'cannon': return i ? Infinity : .735 - t;
     case 'dragon': return i ? Infinity : (b.awake && b.act.dragon === 3 ? .36 : .32) - t;
@@ -89,6 +92,14 @@ function threats(s, a, intents) {
     const instant = b.st.pt30 || b.st.dragon;
     const gun = (c.fire || c.fireTap || b.fireBuf) && b.mag && !b.reload &&
       b.cd <= (instant ? .05 : .009) && d <= b.st.range;
+    if (b.st.unicorn && !melee) {
+      // Read the delayed shot from its charge. Other RX actions expose
+      // a timed pulse or a projectile after the pilot actually commits.
+      const head = c.vulcan && b.headGun <= .009 && d < 70 && b.energy >= 2;
+      if ((head || gun) && canAim(b, a) && s.line(b, a))
+        alerts.push({ p: b.p, eta:head ? 0 : magnumDelay(b.awake, d), intent:true });
+      continue;
+    }
     const heavy = (c.ult && b.gauge >= 99.99) || (c.ex && !b.ex && !melee) || (c.rail && !b.rail);
     const windup = heavy && (b.st.pt30 || b.st.sf || b.nodes);
     if ((!gun && !melee && !heavy) || !canAim(b, a) || !s.line(b, a)) continue;
@@ -148,7 +159,8 @@ function counter(s, a, cmd, intents) {
       const beam = h.support && h.tick < 11;
       const eta = beam ? fireAt - h.t : h.dragon === 4 && !h.tick ? impactAt - h.t : Infinity;
       if (eta > .65) continue;
-      if (eta > .13) {
+      // RX-0 can safely commit as soon as the cannon landing stagger clears.
+      if (eta > (a.st.unicorn ? .56 : .13)) {
         if (single) reserve = true;
         continue;
       }
@@ -197,7 +209,7 @@ function counter(s, a, cmd, intents) {
         const lane = escape(s, a, alerts);
         // Do not commit a long action while a blade or shell is inbound.
         if (t.melee || t.blast || t.eta < .22)
-          return { ...lane, fire:!t.melee && !t.blast && t.eta > .11 && !a.cd && !a.nodes && !a.st.sf };
+          return { ...lane, fire:!t.melee && !t.blast && t.eta > .11 && !a.cd && !a.nodes && !a.st.sf && !a.st.unicorn };
         return { ...cmd, ...lane, dashHeld:false };
       }
     }

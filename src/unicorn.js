@@ -1,3 +1,5 @@
+import { rxDuration, rushSpeed, gatlingAt, podAt, cutAt, cutEnd, magnumAt, magnumDelay } from './rxTiming.js';
+import { startupWindow } from './simulation/ultimate.js';
 import { emission, safeEmission, rushReach } from './rxMounts.js';
 import { clamp } from './common.js';
 import { active, centerOf, forward, dist, bearing } from './simulation/rules.js';
@@ -6,19 +8,21 @@ import { fireRay } from './beamClash.js';
 
 export function beginRx(sim, a, b, i) {
   const nt = !!a.awake;
-  const len = (nt ? [0.22, 0, 0.68, 0.68, 3.65, 0.78] : [0.32, 0, 1.28, 0.76, 2.68, 0.72])[i];
+  const len = (nt
+    ? [0.22, 0, 0.68, 0.68, rxDuration(nt), 0.78]
+    : [0.32, 0, 1.28, 0.76, rxDuration(nt), 0.72])[i];
   a.act = { kind: i === 4 ? 'ult' : 'rx', rx: i, nt, t: 0, len, tick: 0, target: b };
   a.attackNum++;
   a.aim = a.chain = a.comboWait = a.meleeBuf = 0;
   if (i === 4) {
     a.brace = len;
-    a.inv = a.ultInv = len - 0.2;
+    a.inv = a.ultInv = startupWindow(a);
   } else if (i === 5) {
     a.rail = a.st.railCD;
     a.request = '';
     sim.emit('ex', { a, pos: centerOf(a), name: (nt ? a.st.ascended : a.st.moves)[5], rail: true });
   }
-  if (i === 0) a.act.ignite = dist(a, b) <= 16 ? 0.042 : nt ? 0.085 : 0.15;
+  if (i === 0) a.act.ignite = magnumDelay(nt, dist(a, b));
   if (i === 0) sim.emit('rxCharge', { a, pos: centerOf(a) });
   if (i === 3 || (i === 5 && nt)) sim.emit('rush', { a, pos: centerOf(a) });
 }
@@ -116,25 +120,25 @@ function strike(sim, a, h, power, last, side) {
 }
 function finisher(sim, a, h) {
   const { nt, t, target: b } = h;
-  const start = nt ? 1.18 : 0.68;
-  if (nt && h.tick < 6 && t > 0.47 + h.tick * 0.08) {
+  const start = cutAt(nt, 0);
+  if (nt && t > podAt(h.tick)) {
     const i = h.tick++;
     const socket = 'pod' + (i % 3) + (i < 3 ? 'R' : 'L');
     const from = emission(a, socket, b);
     sim.cast(a, from, centerOf(b), 39, 'gatling', 0.32, 0.14, false, socket);
   }
-  if (t > start - 0.29 && t < (nt ? 2.59 : 2.26)) {
+  if (t > start - 0.29 && t < cutEnd(nt)) {
     const contact = lunge(sim, a, h, 9.25, 169);
     const i = h.cuts || 0;
-    if (contact && i < 5 && t > start + i * 0.274) {
+    if (contact && t > cutAt(nt, i)) {
       h.cuts = i + 1;
       strike(sim, a, h, nt ? 123 : i === 4 ? 396 : 172, !nt && i === 4, i);
     }
-  } else if (nt && t >= 2.59 && t < 3.04 && active(b)) {
+  } else if (nt && t >= cutEnd(nt) && t < magnumAt && active(b)) {
     a.yaw = bearing(a, b);
     h.velocity = forward(a.yaw).multiplyScalar(-clamp((16 - dist(a, b)) * 15, 0, 48));
   } else h.velocity = null;
-  if (nt && t >= 3.04 && !h.final) {
+  if (nt && t >= magnumAt && !h.final) {
     h.final = true;
     magnum(sim, a, b, true);
   }
@@ -172,13 +176,13 @@ export function rxAction(sim, a, h) {
         h.tick++;
         hijack(sim, a, b);
       }
-    } else if (h.tick < 16 && t > 0.17 + h.tick * 0.062) {
+    } else if (t > gatlingAt(h.tick)) {
       const socket = h.tick++ % 2 ? 'shieldR' : 'shieldL';
       const from = safeEmission(sim, a, socket, b);
       sim.cast(a, from, sim.aimPoint(a, b, from, 2200), 24, 'gatling', 0.145, 0.078, false, socket);
     }
   } else if ((rx === 3 || (rx === 5 && nt)) && !h.connected && t > 0.09 && t < h.len - 0.13) {
-    const close = lunge(sim, a, h, rushReach(nt), nt ? 129 : 99);
+    const close = lunge(sim, a, h, rushReach(nt), rushSpeed(nt));
     if (close) {
       h.connected = true;
       h.contactTime = t;

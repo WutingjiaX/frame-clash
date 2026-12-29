@@ -1,3 +1,4 @@
+import { rxDuel } from './rxTactics.js';
 import { MARK42, RAPTOR, RANGER, XFRAME } from '../content/roster.js';
 import { EDGE } from '../layout.js';
 import { clamp } from '../common.js';
@@ -49,8 +50,9 @@ function readDuel(s, a, b, c, pulse) {
       if (d.dive && !d.struck && at.distanceToSquared(d.p) < 121) warn(d.p, 0);
     } else if (d.n < d.rounds) warn(d.p, d.fireAt + d.n * 0.496 - d.age);
   }
-  if (b.nodes) for (const n of b.nodes) if (n.state === 'hunt') warn(n.p, nodeDelay(n, s.t));
-  if (b.pods && b.wings > 0.45 && !b.fullBurst)
+  const hijacked = b.jackKey === a.key && s.t < b.jackUntil;
+  if (!hijacked && b.nodes) for (const n of b.nodes) if (n.state === 'hunt') warn(n.p, nodeDelay(n, s.t));
+  if (!hijacked && b.pods && b.wings > 0.45 && !b.fullBurst)
     for (const p of b.pods) warn(p.p, c.sub && b.wings < 9.42 ? 0 : Math.max(0, p.clock) / (b.awake ? 1.4 : 1));
   for (const z of s.zones) if (z.a === b && z.p && at.distanceTo(z.p) < z.r + 4) warn(z.p, z.left, true);
   const h = b.act,
@@ -64,9 +66,9 @@ function readDuel(s, a, b, c, pulse) {
     if (
       (b.nodes && fire && (((c.block || b.guardBuffer) && b.guardBeam <= dt) || b.charge > 0.68)) ||
       (b.st.sf && (c.vulcan || (fire && b.join > 0.7))) ||
-      (b.st.sword && c.vulcan && b.headGun <= dt) ||
+      ((b.st.sword || b.st.unicorn) && c.vulcan && b.headGun <= dt && d < 70 && b.energy >= 2) ||
       (b.desk && (c.ex || b.request === 'ex') && !b.ex) ||
-      (fire && b.mag && !b.reload && b.cd <= dt && (b.st.pt30 || b.st.dragon || d < 12))
+      (fire && b.mag && !b.reload && b.cd <= dt && (b.st.pt30 || b.st.dragon || (!b.st.unicorn && d < 12)))
     )
       warn(b.p, 0);
   }
@@ -88,7 +90,7 @@ export function duel(s, a, b, cmd, foe, pulse) {
     if ((!block || t.eta <= dt) && !a.dashCD && a.energy >= 19) return { dash: true, x: a.bot.direction };
     if (!block && !a.guardLock && !t.flank && facing(a, t) < 1.35 && a.energy > 1) return { block: true };
     if (!block && !a.dash && canAim(a, b) && !a.recovery) {
-      if (a.gauge >= 100 && (a.st.dragon || a.nodes || a.st.sword)) return { ult: true };
+      if (a.gauge >= 100 && (a.st.unicorn || a.st.dragon || a.nodes || a.st.sword)) return { ult: true };
       if (
         a.dashCD &&
         a.p.distanceTo(b.p) <= 34 &&
@@ -100,6 +102,10 @@ export function duel(s, a, b, cmd, foe, pulse) {
     }
   }
   if (a.act) {
+    if (
+      a.st.unicorn && a.act.connected && !a.act.blocked && !a.act.heavy &&
+      !t && !b.guard && !b.down && !b.inv && !b.retreat && a.p.distanceTo(b.p) < a.st.reach
+    ) return { melee: true };
     if (a.act.connected && !a.act.blocked && !t && (cmd.ult || cmd.assist || cmd.rail)) return cmd;
     if (a.act.connected && !a.act.blocked && !a.act.heavy && b.stun > 0.44 && !t && a.p.distanceTo(b.p) < 12)
       return { meleeTap: true };
@@ -123,6 +129,7 @@ export function duel(s, a, b, cmd, foe, pulse) {
   if (!clear || !canAim(a, b) || b.down || b.fall || b.inv > 0.03) return steer;
   const fire = !a.cd && !a.reload && a.mag > 0;
   if (cmd.awaken || (a.resolve >= 100 && !a.awake && !a.fatigue)) steer.awaken = true;
+  if (a.st.unicorn) return rxDuel(a, b, steer, foe, t, d);
   if (!t && !b.guard && !foe?.block && (b.stun > 0.26 || b.recovery > 0.3 || b.reload > 0.7)) {
     if (cmd.ult && a.gauge >= 100 && b.hp < 860 && (!b.st.sword || b.stun)) return { ...steer, ult: true };
     if ((a.st.dragon || a.st.sword) && b.stun > 0.3 && (cmd.ex || cmd.sub || cmd.assist || cmd.vulcan || cmd.rail))
