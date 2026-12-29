@@ -1,6 +1,6 @@
 import { T, V, lerp, clamp, sat, UP, rng } from '../common.js';
 import { asset } from '../foundry.js';
-import { flushInstances, updatePrefix } from '../render/instances.js';
+import { flushInstances } from '../render/instances.js';
 const q = new T.Quaternion(),
   identity = new T.Quaternion(),
   matrix = new T.Matrix4(),
@@ -78,93 +78,6 @@ export class Pool {
     this.mesh.count = this.count;
     flushInstances(this.mesh);
     this.count = 0;
-  }
-}
-export class Ribbon {
-  constructor(root, base, tip, color, len, alpha = 0.74, life = 0.117, curve = false) {
-    this.life = life;
-    this.curve = curve;
-    this.base = base;
-    this.tip = tip;
-    this.nodes = [];
-    this.len = len;
-    const g = new T.BufferGeometry(),
-      p = new Float32Array(len * 6),
-      c = new Float32Array(len * 8),
-      idx = [];
-    for (let i = 0; i < len - 1; i++) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    this.P = p;
-    this.C = c;
-    g.setAttribute('position', new T.BufferAttribute(p, 3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('color', new T.BufferAttribute(c, 4).setUsage(T.DynamicDrawUsage));
-    g.setIndex(idx);
-    const m = plain(0xffffff, alpha, true);
-    m.vertexColors = true;
-    this.mesh = new T.Mesh(g, m);
-    this.mesh.renderOrder = 5;
-    this.mesh.frustumCulled = false;
-    root.add(this.mesh);
-    this.color = new T.Color(color);
-  }
-  update(on, dt) {
-    const nodes = this.nodes,
-      m = this.mesh,
-      g = m.geometry;
-    if (on) {
-      const from = this.base.getWorldPosition(V()),
-        to = this.tip.getWorldPosition(V());
-      if (nodes.length && to.distanceToSquared(nodes[0].to) > 144) nodes.length = 0;
-      if (this.curve && nodes.length) {
-        // A fast cut may span several metres in a single rendered frame.
-        // Rotate the blade direction around the interpolated grip to preserve
-        // its length, including when the browser is running below 60 FPS.
-        const prev = nodes[0];
-        if (prev.t > 0.066) nodes.length = 0;
-        else {
-          const d0 = prev.to.clone().sub(prev.from),
-            d1 = to.clone().sub(from);
-          const length = d0.length(),
-            angle = d0.angleTo(d1);
-          if (angle > 0.203 && angle < 3.06) {
-            const axis = d0.clone().cross(d1).normalize(),
-              segments = Math.ceil(angle / 0.195);
-            for (let j = 1; j < segments; j++) {
-              const u = j / segments,
-                p = prev.from.clone().lerp(from, u);
-              const tip = d0
-                .clone()
-                .applyAxisAngle(axis, angle * u)
-                .setLength(length)
-                .add(p);
-              nodes.unshift({ from: p, to: tip, t: (1 - u) * prev.t });
-            }
-          }
-        }
-      }
-      if (!nodes.length || to.distanceToSquared(nodes[0].to) > 0.00025) nodes.unshift({ from, to, t: 0 });
-    }
-    for (const p of nodes) p.t += dt;
-    if (nodes.length > this.len) nodes.length = this.len;
-    while (nodes.length && nodes.at(-1).t > this.life) nodes.pop();
-    m.visible = nodes.length >= 2;
-    if (!m.visible) return;
-    let i = 0;
-    for (const p of nodes) {
-      const alpha = Math.max(0, 1 - p.t / this.life);
-      p.from.toArray(this.P, 6 * i);
-      p.to.toArray(this.P, 6 * i + 3);
-      this.color.toArray(this.C, 8 * i);
-      this.C[8 * i + 3] = alpha * 0.23;
-      this.color.toArray(this.C, 8 * i + 4);
-      this.C[8 * i + 7] = alpha * 0.65;
-      i++;
-    }
-    g.setDrawRange(0, 6 * (nodes.length - 1));
-    updatePrefix(g.attributes.position, nodes.length * 2);
-    updatePrefix(g.attributes.color, nodes.length * 2);
   }
 }
 export function shield(root, color) {

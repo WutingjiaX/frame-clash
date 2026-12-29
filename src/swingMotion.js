@@ -10,11 +10,11 @@ const hipInv=new T.Quaternion(),thigh=new T.Quaternion(),shin=new T.Quaternion()
 export function plantFoot(rig,a,limb,stance,dt){
    const {s,leg,knee,ankle}=limb;
    if(!stance&&!limb.planted)return;
-   if(a.down||a.airborne||!a.v||!a.kick){limb.planted=0;limb.pinned=false;return}
+   if(a.down||a.airborne||!a.v||!a.kick){limb.planted=limb.stepTime=0;limb.pinned=false;return}
    const speed=Math.hypot(a.v.x+a.kick.x,a.v.z+a.kick.z);
    const weight=stance*(1-smoothstep(speed,9,39));
    limb.planted=damp(limb.planted||0,weight,weight>.5?41:23,dt);
-   if(limb.planted<.002){limb.planted=0;limb.pinned=false;return}
+   if(limb.planted<.002){limb.planted=limb.stepTime=0;limb.pinned=false;return}
    const anchor=limb.anchor??=V();
    const ox=a.p.x-(a.deck>=0&&a.target?.port?a.target.p.x:0);
    const oz=a.p.z-(a.deck>=0&&a.target?.port?a.target.p.z:0);
@@ -22,9 +22,28 @@ export function plantFoot(rig,a,limb,stance,dt){
    const stride=s*(rig.id===SIEGE?.78:.98);
    const c=Math.cos(a.yaw),t=Math.sin(a.yaw);
    const x=ox+lateral*c+stride*t,z=oz-lateral*t+stride*c;
-   if(!limb.pinned||Math.hypot(x-anchor.x,z-anchor.z)>.97)anchor.set(x,0,z);
+   // Take a short step when the planted sole falls behind, rather than
+   // teleporting both ankles when the chassis crosses the old threshold.
+   const drift=Math.hypot(x-anchor.x,z-anchor.z);
+   let rise=0;
+   if(!limb.pinned||drift>3.8||dt>.2){
+      anchor.set(x,0,z);
+      limb.stepTime=0
+   }else{
+      if(!limb.stepTime&&drift>(s<0?.82:1.12)&&!rig.legs.some(other=>other!==limb&&other.stepTime)){
+         (limb.departure??=V()).copy(anchor);
+         limb.stepTime=.105
+      }
+      if(limb.stepTime){
+         limb.stepTime=Math.max(0,limb.stepTime-dt);
+         const u=1-limb.stepTime/.105;
+         anchor.set(x,0,z).lerp(limb.departure,1-smoothstep(u,0,1));
+         rise=.29*Math.sin(Math.PI*u)
+      }
+   }
    limb.pinned=weight>.6;
-   target.set((anchor.x-ox)*c-(anchor.z-oz)*t,rig.nu?.614:.544,(anchor.x-ox)*t+(anchor.z-oz)*c);
+   if(!limb.pinned)limb.stepTime=0;
+   target.set((anchor.x-ox)*c-(anchor.z-oz)*t,(rig.nu?.614:.544)+rise,(anchor.x-ox)*t+(anchor.z-oz)*c);
    const hip=rig.hip;
    socket.copy(leg.position).applyQuaternion(hip.quaternion).add(hip.position);
    target.sub(socket);

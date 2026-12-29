@@ -2,7 +2,7 @@
 // including remote shields, stay in the frame of the simulation root.
 import { T, V, clamp, sat, smoothstep as ease } from './common.js';
 import { aimLimb, plantFoot, swingClip } from './swingMotion.js';
-import { station } from './rxMounts.js';
+import { station, rushReach } from './rxMounts.js';
 
 const down = V(0, -1, 0),
   Q = () => new T.Quaternion();
@@ -43,7 +43,18 @@ function place(rig, obj, pos, q, w) {
   orient(obj, inv.multiply(q), w);
 }
 
-function ranged(rig, a, h, dt) {
+// Spend the approach in a loaded pose. Use the same hull radius and
+// reach as the hit test, so an extended fist doesn't coast across the map.
+function closure(a, h) {
+  if (h.connected) return 1;
+  const b = h.target;
+  const gap = b?.p && a.p ? a.p.distanceTo(b.p) - (b.meleeRadius || 0) : 0;
+  const remaining = Math.max(0, gap - rushReach(h.nt));
+  const ready = ease(h.t, 0.012, 0.09);
+  return ready * (1 - ease(remaining, 0, h.nt ? 16 : 8.5));
+}
+
+function ranged(rig, a, h, dt, close) {
   const x = h?.t || 0,
     rx = h?.rx,
     nt = h?.nt,
@@ -98,7 +109,12 @@ function ranged(rig, a, h, dt) {
     );
     if (green) reach(rig, rig.arms[1], grip.add(V(0.56, 0.01, 0.27)), rot(-1.52, -0.67), aim);
   }
+  // Present the shield as a counterweight while shouldering the tube.
+  // Let its mass settle later than the barrel on recoil.
   if (launcher) {
+    const settle = windowed(elapsed, 0.036, 0.12, 0.14, 0.37);
+    orient(p.upperArmL, rot(-0.56 + 0.32 * settle, 0.29, 0.41), aim);
+    orient(p.forearmL, rot(-1.14 - 0.31 * settle), aim);
     // Draw over the outside of the shoulder and settle into the palm.
     const lift = windowed(x, 0, 0.25, 0.5, 0.72);
     const arc = Math.sin(Math.PI * lift);
@@ -116,11 +132,11 @@ function ranged(rig, a, h, dt) {
   if (volley || guard) {
     const m = station(a, 'shieldL');
     const w = Math.max(volley, guard);
-    const thrust = bash * ease(x, 0.045, 0.155);
+    const thrust = bash * close;
     const ram = bash && h.connected ? windowed(x - h.contactTime, 0, 0.038, 0.058, 0.16) : 0;
     const hub = volley
       ? m.hub
-      : V(0.66 - 0.49 * thrust, 6.4 - 1.47 * thrust, 1.92 + 1.49 * thrust - 0.27 * ram);
+      : V(0.66 - 0.49 * thrust, 6.4 - 1.47 * thrust, 1.92 + 1.69 * thrust - 0.42 * ram);
     reach(rig, rig.arms[1], hub.clone().add(volley ? V(-0.63, -0.4, 0.42) : V(0.12, -0.45, -0.54)), null, w);
     place(
       rig,
@@ -132,8 +148,8 @@ function ranged(rig, a, h, dt) {
   }
   if (bash) {
     // The right forearm counters the shield drive. No gun or blade on the punch.
-    orient(p.upperArmR, rot(1.23, -0.22, -0.55), bash);
-    orient(p.forearmR, rot(-1.07), bash);
+    orient(p.upperArmR, rot(0.24 + 1.04 * close, -0.22, -0.55), bash);
+    orient(p.forearmR, rot(-1.61 + 0.63 * close), bash);
   }
   if (jack) {
     for (const { arm, elbow, wrist, s } of rig.arms) {
@@ -163,7 +179,7 @@ function ranged(rig, a, h, dt) {
 
 // Contact is 10/24 in the baked blade tracks. The returning cut still
 // uses the right hand in Unicorn mode. Only NT-D can alternate arms.
-function attack(h) {
+function attack(h, close) {
   const t = h?.t || 0;
   const ult = h?.rx === 4,
     dual = h?.rx === 5 && h.nt,
@@ -180,7 +196,7 @@ function attack(h) {
     : rush
       ? windowed(t, 0, 0.085, h.len - 0.145, h.len)
       : slash
-        ? windowed(u, 0, tonfa ? 0.205 : 0.17, 0.69, 1)
+        ? windowed(u, !tonfa && step > 0 ? -0.18 : 0, tonfa ? 0.205 : 0.17, 0.69, 1)
         : 0;
   const strike = ult ? windowed(u, -0.083, 0.297, 0.55, 0.917) : envelope;
   const side = step % 2 ? 1 : -1;
@@ -190,10 +206,36 @@ function attack(h) {
   // changed direction and the shoulders carry on past contact.
   const arc = ease(u, 0.18, 0.655) * 2 - 1;
   const cut = strike * (2 * ease(u, 0.116, 0.612) - 1);
-  const roll = rush ? (dual ? 0.12 : 0.57) * envelope : -side * cut * direction * (heavy ? 0.42 : 1);
+  const roll = rush
+    ? (dual ? -0.32 + 0.51 * close : -0.48 + 1.16 * close) * envelope
+    : -side * cut * direction * (heavy ? 0.42 : 1);
   const wind = strike * (1 - ease(u, 0.19, 0.418));
   const follow = strike * ease(u, 0.417, 0.695);
-  return { u, step, side, arc, roll, heavy, dual, tonfa, thrust, rush, envelope, strike, ult, wind, follow };
+  // The fourth punch loads the other elbow for a continuous two-arm finish.
+  const end = chain - 4;
+  const lift = ult ? windowed(end, -0.95, -0.42, -0.32, 0) : 0;
+  const drop = ult ? windowed(end, -0.28, 0, 0.27, 0.94) : 0;
+  return {
+    u,
+    step,
+    side,
+    arc,
+    roll,
+    heavy,
+    dual,
+    tonfa,
+    thrust,
+    rush,
+    envelope,
+    strike,
+    ult,
+    wind,
+    follow,
+    close,
+    end,
+    lift,
+    drop
+  };
 }
 
 // Pitch of the loaded arm / follow-through, lateral sweep, chamber depth.
@@ -231,6 +273,8 @@ function melee(rig, limb, b, m, h) {
   const { arm, elbow, wrist, blade, s } = limb;
   const { side, arc, u, dual, tonfa, thrust, rush, envelope: w, strike, ult, step } = m;
   const final = ult && step === 4;
+  const preload = ult && s < 0 && m.lift > 0;
+  const relay = ult && !final && s !== side ? windowed(u, -0.08, 0.28, 0.55, 0.915) : 0;
   const lead = rush || !tonfa || s === side || final;
   const active = w > 0 && (s < 0 || dual || (tonfa && !thrust));
   blade.visible = !!active;
@@ -246,15 +290,46 @@ function melee(rig, limb, b, m, h) {
   blade.rotation.set(tonfa ? 3.02 : 3.24, 0, s * 0.08);
   // Only the striking elbow projects its blade. Do not drag a second,
   // idle pink rod along the hip while the other elbow winds up.
-  const extend = tonfa && !rush ? ease(strike, 0.05, 0.72) : ease(w, 0, 0.64);
-  blade.visible = lead && extend > 0.01;
+  const extend =
+    tonfa && !rush
+      ? Math.max(
+          ease(lead ? strike : 0, 0.05, 0.72),
+          ult ? Math.max(s < 0 ? m.lift : windowed(m.end, -0.52, -0.27, -0.2, 0), m.drop) : 0
+        )
+      : ease(w, 0, 0.64);
+  blade.visible = extend > 0.01;
   blade.scale.y = extend;
   orient(arm, rot(-0.48, s * 0.26, s * 0.51), w);
   orient(elbow, rot(-1.53, 0, s * 0.19), w);
+  if (relay) {
+    orient(arm, rot(0.26, s * 0.39, s * 0.47), relay);
+    orient(elbow, rot(-1.96), relay);
+  }
+  if (preload || final) {
+    // One elbow can already be above the head during blow four. Let the
+    // other clear its previous swing before lifting. NT-D opens out to
+    // clear the rifle, the base variant carries both blades down low.
+    const prep = s < 0 ? m.lift : windowed(m.end, -0.51, -0.24, -0.22, 0);
+    const through = ease(m.end, 0, 0.52);
+    orient(arm, h.nt ? rot(-0.97, s * 1.33, s * 0.75) : rot(-2.59, s * 0.29, s * 0.41), prep);
+    orient(elbow, rot(h.nt ? -1.25 : -0.61), prep);
+    orient(
+      arm,
+      rot(
+        -1.56 + (h.nt ? 0.55 : 1.26) * through,
+        s * (-0.45 + (h.nt ? 1.72 : 0.7) * through),
+        s * (0.09 + 0.43 * through)
+      ),
+      m.drop
+    );
+    orient(elbow, rot(-0.09 - 0.55 * through), m.drop);
+    aimLimb(rig.root, arm, b.tip, windowed(m.end, -0.26, -0.02, 0.055, 0.4));
+    return;
+  }
   if (!lead) return;
   if (rush) {
     const after = h.connected ? ease(h.t - h.contactTime, 0, 0.137) : 0;
-    const drive = ease(h.t, 0.019, 0.123);
+    const drive = m.close;
     // L crosses two hand-held blades then cuts out. I drives one arm
     // straight through, using the forearm-mounted hinge, never a wrist.
     const yaw = dual ? s * (1.04 - 1.63 * drive + 1.87 * after) : -0.38 + 0.61 * drive;
@@ -284,9 +359,10 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     h = a.act,
     x = h?.t || 0,
     rx = h?.rx;
-  const m = attack(h),
-    cut = m.envelope;
   const lunge = rx === 3 || (rx === 5 && h.nt);
+  const close = lunge ? closure(a, h) : 0;
+  const m = attack(h, close),
+    cut = m.envelope;
   const rush = lunge ? windowed(x, 0, 0.095, h.len - 0.16, h.len) : 0;
   const armed =
     rx === 5 && !h.nt
@@ -311,10 +387,24 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
   const tube = rx === 5 && !h.nt ? armed : 0;
   const heavy = m.heavy ? 1 : 0;
   const fireLine = rx === 2 && !h.nt ? shield : 0;
+  const windup = rush * (1 - close);
+  const impact = rush * close;
+  const recoilCatch = lunge && h.connected ? rush * ease(x - h.contactTime, 0, 0.092) : 0;
   const twist =
-    0.94 * m.roll + 0.38 * armed - 0.52 * shield - 0.26 * kick - 0.17 * stride - 0.27 * bash + 0.17 * tube;
+    0.94 * m.roll +
+    0.38 * armed -
+    0.52 * shield -
+    0.26 * kick -
+    0.17 * stride -
+    0.27 * bash +
+    0.17 * tube +
+    0.52 * bash * (1 - close);
   const bend =
-    0.32 * rush +
+    0.21 * rush +
+    0.24 * impact -
+    0.24 * recoilCatch -
+    (h?.nt ? 0.11 : 0.34) * m.lift +
+    (h?.nt ? 0.07 : 0.25) * m.drop +
     0.19 * bash +
     0.38 * snap -
     0.32 * kick -
@@ -322,7 +412,15 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     (0.18 + 0.21 * heavy) * m.wind +
     (0.25 + 0.14 * heavy) * m.follow +
     0.16 * fireLine;
-  const drive = 0.49 * snap + 0.38 * m.follow - 0.36 * m.wind + 0.39 * rush - 0.26 * kick;
+  const drive =
+    0.49 * snap +
+    0.38 * m.follow -
+    0.36 * m.wind -
+    0.33 * windup +
+    0.63 * impact -
+    0.43 * recoilCatch -
+    0.26 * kick +
+    0.21 * m.drop;
 
   p.pelvis.position.y +=
     0.032 * breathe -
@@ -330,7 +428,11 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     0.32 * weight -
     0.32 * snap -
     0.19 * kick -
-    0.45 * bash -
+    0.28 * bash -
+    0.28 * windup -
+    0.24 * recoilCatch +
+    0.28 * m.lift -
+    0.43 * m.drop -
     0.24 * m.wind -
     0.27 * m.follow -
     0.18 * tube;
@@ -351,7 +453,12 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     leg.rotateX(air ? 0.16 + s * (0.39 + 0.39 * cut) - 0.18 * cut : s * stride * 0.61);
     knee.rotateX(air ? 0.48 + 0.28 * cut : Math.max(0, -stride * s) * 0.78);
     ankle.rotateX(air ? 0.34 : -stride * s * 0.22);
-    const split = 0.34 * rush + 0.24 * m.roll + 0.18 * armed - 0.14 * shield;
+    const split =
+      (bash ? -1 : 1) * (0.46 * rush + 0.24 * impact) +
+      0.27 * m.drop +
+      0.24 * m.roll +
+      0.18 * armed -
+      0.14 * shield;
     leg.rotateX(s * split - 0.22 * weight);
     leg.rotateZ(s * (0.13 * weight + 0.12 * rush));
     knee.rotateX(0.39 * weight + 0.36 * Math.max(0, -s * split));
@@ -368,5 +475,5 @@ export function animateUnicorn(rig, a, t, dt, run, park) {
     melee(rig, limb, rig.blades[i], m, h);
   }
   if (a.reload > 0 && !cut && !armed) p.handR.rotateX(0.57 * Math.sin(Math.PI * sat(a.reload / a.st.reload)));
-  ranged(rig, a, h, dt);
+  ranged(rig, a, h, dt, close);
 }

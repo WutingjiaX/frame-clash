@@ -16,7 +16,8 @@ import { metal, asset } from './foundry.js';
 import { forward } from './simulation/rules.js';
 import { drawMarkers } from './moduleFx.js';
 import { Afterimages } from './afterimage.js';
-import { Pool, Ribbon, shield, dustMap } from './fx/pools.js';
+import { Ribbon } from './fx/ribbon.js';
+import { Pool, shield, dustMap } from './fx/pools.js';
 import { white, colorOf, plain } from './fx/palette.js';
 import { combatEvent } from './fx/events.js';
 import { animatePilots } from './fx/pilots.js';
@@ -144,7 +145,7 @@ export class FX {
     let trails = rig.blades.map((b) =>
       rig.motion || rig.studio || a.st.unicorn
         ? new Ribbon(this.root, b.base, b.tip, b.edgeColor, 80, 0.84, 0.278, true)
-        : new Ribbon(this.root, b.base, b.tip, a.st.pt30 ? 0xff46bf : col, 44, 0.76, 0.245)
+        : new Ribbon(this.root, b.base, b.tip, a.st.pt30 ? 0xff46bf : col, 44, 0.76, 0.245, true)
     );
     let jets = rig.nozzles.map(({ thrust }) => {
       const p = group(thrust, -0.112, 0, -0.439),

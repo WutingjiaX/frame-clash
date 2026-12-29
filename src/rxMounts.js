@@ -3,6 +3,7 @@
 import { T, V, UP, smoothstep } from './common.js';
 import { focusPoint } from './wear.js';
 
+export const rushReach = (nt) => nt ? 8.8 : 5.85;
 export const magTip = V(0, 3.463, -0.37),
   tubeTip = V(0, 4, -0.94);
 export const gatTip = (side) => V(side * 0.37, -1.84, -0.41);

@@ -127,7 +127,7 @@ export class DragonRig{
     this.trail=m.trail;
     this.hip.position.y=this.baseH+(asc?1.071:0)+.049*sway+walk*.087*Math.sin(t*27)+m.rise;
     this.body.rotation.set(.16*run-.26*hit+m.pitch,
-       cut?.69*sign*Math.sin(k*5.1):m.yaw,-(a.strafe||0)*.24+.07*hit+m.roll);
+       cut?.69*sign*Math.sin(k*5.1)*ease(time,0,.068):m.yaw,-(a.strafe||0)*.24+.07*hit+m.roll);
     this.head.position.z=asc?1.117:.781;
     this.head.rotation.set(-.042+.037*sway-.32*m.pitch,.024*sway-clamp(this.body.rotation.y,-1,1)*.38,hit*.13);
     if(i===6&&asc)this.head.rotation.y=0;

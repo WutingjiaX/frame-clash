@@ -85,3 +85,53 @@ test('Braking glows follow the two ankle mounts without pelvis beams', async () 
   assert.ok(jets.every((p) => p.y < 1.5 && p.z === 5));
   assert.ok(jets[0].x * jets[2].x < 0);
 });
+
+test('Ground turns move one planted sole at a time and release the anchors in flight', async () => {
+  const { plantFoot } = await import('../src/swingMotion.js');
+  const rig = {
+    hip: new T.Group(),
+    legs: [-1, 1].map((s) => ({ s, leg: new T.Group(), knee: new T.Group(), ankle: new T.Group() }))
+  };
+  rig.hip.position.y = 4;
+  const actor = { v: new T.Vector3(), kick: new T.Vector3(), p: new T.Vector3(), yaw: 0 };
+  const frame = () => {
+    for (const l of rig.legs) {
+      l.leg.position.x = l.s;
+      l.knee.position.y = l.ankle.position.y = -2;
+      plantFoot(rig, actor, l, 1, 1 / 60);
+    }
+  };
+  frame();
+  actor.p.z = 1.4;
+  const first = rig.legs[0].anchor.clone();
+  frame();
+  assert.ok(first.distanceTo(rig.legs[0].anchor) < 0.18);
+  for (let i = 0; i < 18; i++) {
+    assert.ok(rig.legs.filter((l) => l.stepTime > 0).length <= 1);
+    frame();
+  }
+  for (const l of rig.legs) assert.ok(Math.abs(l.anchor.z - actor.p.z - l.s * 0.98) < 1e-4);
+  actor.airborne = true;
+  frame();
+  assert.ok(rig.legs.every((l) => !l.pinned && !l.stepTime && !l.planted));
+});
+
+test('Blade sweeps keep a narrow rim and break at a reversal without changing jet ribbons', async () => {
+  const { Ribbon } = await import('../src/fx/ribbon.js');
+  const root = new T.Group(),
+    grip = new T.Group(),
+    tip = new T.Group();
+  tip.position.set(0, 4, 0);
+  for (const blade of [true, false]) {
+    const r = new Ribbon(root, grip, tip, 0xff2572, 40, 0.9, 0.25, blade);
+    for (const x of [0, 0.25, 0.5, 0.75, 0.5]) {
+      tip.position.x = x;
+      r.update(true, 1 / 60);
+    }
+    assert.equal(r.nodes.length, blade ? 2 : 5);
+    assert.equal(r.mesh.geometry.drawRange.count, blade ? 30 : 24);
+    if (blade) assert.ok(r.C[4 * 4 + 3] > r.C[4 + 3] && r.C[3] === 0);
+    r.update(false, 0.3);
+    assert.equal(r.mesh.visible, false);
+  }
+});

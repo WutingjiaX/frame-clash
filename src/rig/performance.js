@@ -36,6 +36,10 @@ export function beginPerformance(r, a, dt, park) {
   if (!a.act) for (const v of p.poles) v.setScalar(0);
   if (p.ignition) for (const edge of r.blades) ignite(edge, 1);
   if (park || dt > 0.2 || p.actor !== a || a.dead || a.down) {
+    for (const leg of r.legs || []) {
+      leg.planted = leg.stepTime = 0;
+      leg.pinned = false;
+    }
     clearTransfer(p);
     r.performancePose = null;
   }
@@ -89,6 +93,14 @@ function blend(l, p, dt, weight) {
   if (p.freeHand && dist > dt * 49) q.rotateTowards(l.last, Math.max(0, q.angleTo(l.last) - dt * 49));
   if (p.twist && (l.role === 'arm' || l.role === 'elbow' || l.role === 'wrist'))
     unwind(q, l.last, dt, l.role === 'wrist');
+  // During a fast draw the elbow solver can switch branches. Ease the
+  // shoulder and elbow through the turn, but release the hand to the
+  // authored pose for contact. Spinning blades need the full path.
+  if (p.catchTurn && (l.role === 'arm' || l.role === 'elbow' || l.role === 'wrist')) {
+    const limit = dt * 61;
+    const travel = q.angleTo(l.last);
+    if (travel > limit) q.slerp(l.last, (1 - limit / travel) * p.catchTurn);
+  }
   delta.copy(l.last).invert().multiply(q);
   const scale = Math.hypot(delta.x, delta.y, delta.z);
   if (scale > 1e-6 && dt > 0) {
@@ -200,6 +212,9 @@ export function finishPerformance(r, a, dt, park = false) {
       : 1 - ease(Math.abs(p.phase - p.beat - 0.05), 0.15, 0.27)
     : 0;
   p.twist = !!(r.impulse && slash && (action.form || action.knife || action.assault || action.spin));
+  p.catchTurn = slash && !action.spin && (r.impulse || r.id === WATARU)
+    ? ease(Math.abs(p.phase - p.beat), 0.012, 0.042)
+    : 0;
   const counter = (p.counter ??= Q()),
     spine = (p.spine ??= Q());
   for (const l of p.links) {

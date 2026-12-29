@@ -1,4 +1,4 @@
-import { emission, safeEmission } from './rxMounts.js';
+import { emission, safeEmission, rushReach } from './rxMounts.js';
 import { clamp } from './common.js';
 import { active, centerOf, forward, dist, bearing } from './simulation/rules.js';
 import { torqueAt } from './dynamics.js';
@@ -178,7 +178,7 @@ export function rxAction(sim, a, h) {
       sim.cast(a, from, sim.aimPoint(a, b, from, 2200), 24, 'gatling', 0.145, 0.078, false, socket);
     }
   } else if ((rx === 3 || (rx === 5 && nt)) && !h.connected && t > 0.09 && t < h.len - 0.13) {
-    const close = lunge(sim, a, h, nt ? 8.8 : 5.85, nt ? 129 : 99);
+    const close = lunge(sim, a, h, rushReach(nt), nt ? 129 : 99);
     if (close) {
       h.connected = true;
       h.contactTime = t;

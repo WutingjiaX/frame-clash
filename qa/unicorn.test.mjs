@@ -228,8 +228,49 @@ test('RX-0 shoulder launcher, shield ram, paired hilts and elbow thrust use sepa
   assert.deepEqual(pose(3, false, 0.25), []);
   assert.equal(rig.parts.magnum.visible, false);
   assert.equal(rig.stowed.visible, true);
+  const guardZ = rig.shield.getWorldPosition(V()).z;
+  b.p.z = a.p.z + 5.7;
+  pose(3, false, 0.25);
   assert.ok(rig.shield.getWorldPosition(V()).z > 3);
+  assert.ok(rig.shield.getWorldPosition(V()).z - guardZ > 1.4);
+  b.p.z = a.p.z + 34;
+  pose(3, true, 0.22);
+  const chamber = rig.parts.handR.getWorldPosition(V()).z;
+  b.p.z = a.p.z + 8;
+  pose(3, true, 0.22);
+  assert.ok(rig.parts.handR.getWorldPosition(V()).z - chamber > 3);
+  b.p.z = a.p.z + 34;
+  b.meleeRadius = 26;
+  pose(3, true, 0.22);
+  assert.ok(rig.parts.handR.getWorldPosition(V()).z - chamber > 3);
+  b.meleeRadius = 0;
   assert.deepEqual(pose(5, true, 0.22), ['handR', 'handL']);
   assert.deepEqual(pose(3, true, 0.22), ['forearmR']);
   rig.destroy();
+});
+
+test('RX-0 fifth strike loads both elbows, then drops or spreads before the magnum', async () => {
+  installRig(
+    'unicorn',
+    await readRigid(await readFile(new URL('../assets/foundry/unicorn.glb.gz', import.meta.url)))
+  );
+  const { a, b } = sortie();
+  for (const nt of [false, true]) {
+    const rig = new UnicornRig(new T.Scene(), RX0, 0);
+    function sample(phase) {
+      const t = (nt ? 1.18 : 0.68) + (4 + phase) * 0.274;
+      a.act = { kind: 'ult', rx: 4, t, nt, len: nt ? 3.65 : 2.68, target: b };
+      rig.pose(a, t, 0.25);
+      assert.ok(rig.blades.every((blade) => blade.node.visible));
+      return rig.blades.map((blade) => blade.tip.getWorldPosition(V()));
+    }
+    const loaded = sample(-0.33);
+    const contact = sample(0);
+    const release = sample(0.37);
+    assert.ok(loaded.every((p) => p.y > 10));
+    assert.ok(contact.every((p) => p.z > 6 && p.y < 4));
+    if (nt) assert.ok(release[1].x - release[0].x > 12);
+    else assert.ok(release.every((p) => p.y < 4));
+    rig.destroy();
+  }
 });
