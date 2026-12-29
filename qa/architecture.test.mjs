@@ -108,7 +108,7 @@ test('the existing slot identities and their URL aliases are stable', () => {
   const pick = (query, stored = 1) => selectedSlot(slots, new URLSearchParams(query), stored);
   assert.equal(pick(''), SIEGE);
   assert.equal(pick('unit=missing', -1), RANGER);
-  assert.equal(pick('unit=missing', 999), WATARU);
+  assert.equal(pick('unit=missing', 999), units.length - 1);
   assert.equal(pick('view=xframe&unit=hinu'), XFRAME);
   assert.equal(pick('view=motion&unit=I'), SI);
   assert.equal(pick('view=motion&unit=strike+freedom'), SF);

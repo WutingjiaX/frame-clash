@@ -49,6 +49,11 @@ export function damage(
     }
     return false;
   }
+  if (a?.p && b.act?.rx === 3 && !b.act.nt && facing(b,a)<1.22 && !guaranteed &&
+      ['bolt','charged','photon','gravity','unibeam','node','shieldBeam','dragoon','calidus','longRifle'].includes(kind)) {
+    sim.emit('shield',{a:b,pos});
+    return false;
+  }
   if (charging(b)) return false;
   if (b.nodes && b.awake && kind !== 'slash' && kind !== 'thrust' && !skinContact) {
     psiBlock(sim, b, a, pos, incoming, kind);

@@ -30,7 +30,7 @@ export function integrate(frame, act) {
     a.sprint -=
       (dt *
         propulsion(a) *
-        (st.sf || st.sword ? (a.awake ? 0.6 : a.wings ? 0.8 : 1) : a.awake && a.id === RAPTOR ? 0.5 : 1)) /
+        (st.unicorn && a.awake ? .7 : st.sf || st.sword ? (a.awake ? 0.6 : a.wings ? 0.8 : 1) : a.awake && a.id === RAPTOR ? 0.5 : 1)) /
       sprintDuration;
     if (a.sprint < 1e-8) a.sprint = 0;
     dir.copy(f).multiplyScalar(a.sprintZ).addScaledVector(r, a.sprintX).normalize();
@@ -59,7 +59,7 @@ export function integrate(frame, act) {
     !c.down &&
     (a.dash > 0 ? a.lockRush || following : a.sprinting && following);
   const mobility =
-    st.dragon && a.awake
+    st.unicorn && a.awake ? 1.35 : st.dragon && a.awake
       ? 1.14
       : st.sf && a.awake
         ? 1.25
@@ -186,6 +186,7 @@ export function integrate(frame, act) {
     sim.emit('empty', { a });
   }
   a.energy = clamp(a.energy, 0, st.boost);
+  if (a.act?.velocity?.isVector3 && a.act.rx != null && !locked) a.v.copy(a.act.velocity);
   const p = a.p,
     prev = p.clone(),
     fallV = a.v.y + a.kick.y;

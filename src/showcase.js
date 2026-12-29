@@ -12,7 +12,7 @@ const extra=[
  ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
 ];
 export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
-const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。'],['gatling','.+J','assist',0,'双手聚冰，三波共 57 枚冰弹交错散射。仅在出手后短暂微调弹道，觉醒后停用。']]:st.sf?extra.slice(0,1):[]).map(
+const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。'],['gatling','.+J','assist',0,'双手聚冰，三波共 57 枚冰弹交错散射。仅在出手后短暂微调弹道，觉醒后停用。']]:st.sf||st.unicorn?extra.slice(0,1):[]).map(
    ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
 ));
 export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
@@ -21,9 +21,9 @@ export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
 // The hangar and the live player share the same order, labels and shortcuts.
 // In particular, L is the sixth simulation slot but the third displayed weapon.
 export function loadoutMoves(unit){
- const order=unit.sf||unit.sword||unit.dragon?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
+ const order=unit.sf||unit.unicorn||unit.sword||unit.dragon?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
  const moves=order.map(i=>({
-    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.sword||unit.dragon?'L':unit.pt30?';+O':'被动')
+    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.unicorn||unit.sword||unit.dragon?'L':unit.pt30?';+O':'被动')
  }));
  if(unit===units[3])moves.splice(3,0,barrier);
  return moves.concat(auxiliaryMoves(unit))
@@ -36,6 +36,17 @@ export function showcase(slot){
  const takes=[];
  for(const m of loadoutMoves(u)){
    const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});
+   if(u.unicorn && !m.kind){
+      const i=m.i, action=['fire','melee','sub','ex','ult','rail'][i];
+      for(const awake of [false,true]){
+        const start=awake?164:44;
+        takes.push({...m,variant:awake?'觉醒':'',name:(awake?u.ascended:u.moves)[i],
+          camera:(awake?['rifle','blade','swarm','blade','cleave','blade']:['rifle','blade','beam','blade','cleave','rain'])[i],
+          jack:awake&&i===2,frames:start+(i===4?535:awake&&i===1?500:360),range:[46,14,34,26,47,37][i],
+          hint:(awake?'Ctrl → ':'')+m.key,input:n=>({awaken:awake&&n===15,[action]:n===start||i===1&&n>=start&&n<start+(awake?354:148)})});
+      }
+      continue
+   }
    if(u.dragon){
       if(m.kind==='gatling'){
          add('hail',300,43,n=>({assist:n===56,fire:n===56}));
@@ -110,5 +121,5 @@ export function showcase(slot){
        hint:'点按 Ctrl → O　自动追击 → 合刀斜斩 → 反刃上挑 → 回旋纵劈',
        input:n=>({awaken:n===25,ult:n===110})})
  }
- return u.dragon?takes.sort((a,b)=>Number(!!a.variant)-Number(!!b.variant)):takes
+ return u.dragon||u.unicorn?takes.sort((a,b)=>Number(!!a.variant)-Number(!!b.variant)):takes
 }

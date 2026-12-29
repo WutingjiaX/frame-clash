@@ -8,7 +8,7 @@ export const rand=(a,b)=>a+Math.random()*(b-a);
 export const sides=[-1,1], UP=V(0,1,0), FWD=V(0,0,1), XAXIS=V(1,0,0);
 export const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);if(parent)parent.add(g);return g};
 export const toHex=n=>'#'+n.toString(16).padStart(6,'0');
-export {MARK42,PT30,XFRAME,SF,SI,WATARU,impulseReach,units} from './content/roster.js';
+export {MARK42,PT30,XFRAME,SF,SI,RX0,WATARU,impulseReach,units} from './content/roster.js';
 export const cutRange=32;
 // Both finishers earn the same combat rewards. Spending one never resets the other.
 export function gainBurst(a,amount,kind){

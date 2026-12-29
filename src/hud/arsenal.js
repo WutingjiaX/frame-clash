@@ -56,7 +56,7 @@ export function drawModules(hud, a, sim) {
   if (hud.mxUntil > hud.time) hud.text(hud.mxHint, 51, base - row * 35 - 16, 16, orange, 'left', font, 670, 3, 326);
 }
 export function weaponRows(hud, a) {
-  const u = a.st.dragon && a.awake ? { ...a.st, moves: a.st.ascended } : a.st,
+  const u = (a.st.dragon || a.st.unicorn) && a.awake ? { ...a.st, moves: a.st.ascended, melee:a.st.tonfa || a.st.melee } : a.st,
     app = hud.app,
     cmd = app.lastCmd || {},
     pad = app.input.usingPad;
@@ -135,7 +135,7 @@ export function weaponRows(hud, a) {
         '自动',
         '精神共振',
         a.sidestep ? '闪避' : a.prism ? '三炮防御' : '警戒',
-        a.awake / 12,
+        a.awake / (a.st.unicorn ? 25 : 12),
         true,
         'aux'
       ]);
@@ -179,7 +179,7 @@ export function weaponRows(hud, a) {
     else if (!a.ex && distance > impulseReach.thrust) rows[3][2] = impulseReach.thrust + ' m';
     if (cmd.assist) rows[0][4] = false;
   }
-  if (u.sf || u.sword || u.dragon) {
+  if (u.sf || u.unicorn || u.sword || u.dragon) {
     rows.splice(2, 0, [
       key('rail', 'L'),
       u.moves[5],
@@ -253,13 +253,13 @@ export function weaponRows(hud, a) {
       continue;
     }
     const low = head
-      ? u.sf || u.sword
+      ? u.sf || u.unicorn || u.sword
         ? a.hot || a.energy < 2
         : a.energy <= 2
       : arm
         ? a.energy < 3
         : beam && a.energy < 15;
-    const short = head && (u.sf || u.sword) && distance >= 70;
+    const short = head && (u.sf || u.unicorn || u.sword) && distance >= 70;
     const rapid = head || arm;
     const value = disabled
       ? '损坏'
@@ -291,7 +291,7 @@ export function awakening(hud, a, cabin) {
       : silver;
   const x = cabin ? hud.w * 0.61 : hud.w - 334,
     y = cabin ? hud.h * 0.076 : hud.h - 37;
-  const f = active ? a.awake / 12 : a.fatigue ? a.fatigue / 3 : a.resolve / 100;
+  const f = active ? a.awake / (a.st.unicorn ? 25 : 12) : a.fatigue ? a.fatigue / 3 : a.resolve / 100;
   hud.bar(x, y, 217, 32, '#041425ed', 8);
   hud.bar(x + 9, y + 5, 45, 19, active || full ? accent : '#284258', 4);
   hud.text(
@@ -398,7 +398,7 @@ export function weapons(hud, a) {
       0,
       41
     );
-    if ((u.sf || u.sword) && name.includes(' ')) {
+    if ((u.sf || u.unicorn || u.sword) && name.includes(' ')) {
       const [model, title] = name.split(' ');
       hud.text(model, x + 69, y + 10, 10, col, 'left', type, 700, 0, 113);
       hud.text(title, x + 69, y + 24, 14, charged ? dark : pale, 'left', font, 650, 0, 118);

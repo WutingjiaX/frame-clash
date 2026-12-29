@@ -47,6 +47,12 @@ export const auxiliary = {
   missile: '盾载四联导弹'
 };
 export function weaponName(a, kind) {
+  if (a.st?.unicorn) {
+    if(kind==='vulcan')return '60mm 头部火神炮';
+    const slot=({charged:0,slash:1,node:2,dragoon:2,gatling:a.act?.rx===4?4:2,thrust:a.act?.rx===5?5:3,ult:4,shell:5})[kind];
+    if(slot!=null)return (kind==='shell'||kind==='gatling'&&slot===2?a.st.moves:
+      kind==='node'||kind==='dragoon'||(a.act?.nt??a.awake)?a.st.ascended:a.st.moves)[slot];
+  }
   if (a.st?.dragon) {
     const name = dragonWeapon(a, kind);
     if (name) return name;

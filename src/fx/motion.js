@@ -16,7 +16,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       ? phase >= spinWindow.start && phase <= spinWindow.end
       : phase > (h?.knife ? -0.148 : -0.235) && phase < (h?.knife ? 0.27 : 0.335);
     const special = a.st.dragon && h?.dragon != null;
-    const on = special ? !!rig.trail && b.node.visible :
+    const on = a.st.unicorn && h?.rx!=null ? b.node.visible : special ? !!rig.trail && b.node.visible :
       !!h &&
       (a.id !== SIEGE || h.style === 'dive' || h.style === 'lift' || h.style === 'flank') &&
       b.node.visible &&
@@ -27,7 +27,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
           : h.assault ||
             h.over ||
             h.spin ||
-            b.s === ((a.st.pt30 && h.step === 0) || ((a.id === RAPTOR || a.st.sword) && h.step % 2) ? 1 : -1)));
+            b.s === ((a.st.pt30 && h.step === 0) || ((a.id === RAPTOR || a.st.sword || h.tonfa) && h.step % 2) ? 1 : -1)));
     // Freeze the cut ribbon with the grip, without joining two swings.
     if (rig.impulse && on) {
       trails[i].color.setHex(
@@ -39,7 +39,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       trails[i].life = h.dragon === 2 ? .092 : .17;
       trails[i].color.setHex(rig.form === 'tiger' ? 0x80eaff : 0xffc330);
     }
-    const swing = special ? h.dragon + '/' + rig.trail : a.attackNum;
+    const swing = h?.rx===4 ? 'rx'+h.cuts : special ? h.dragon + '/' + rig.trail : a.attackNum;
     if (on && trails[i].swing !== swing) {
       trails[i].nodes.length = 0;
       trails[i].swing = swing;

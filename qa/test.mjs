@@ -1,3 +1,4 @@
+import './unicorn.test.mjs';
 import {Battle,centerOf,boxHit,facing,canAim,modes,watchFormats} from '../src/battle.js';
 import {landAt} from '../src/support.js';
 import {EDGE,CEILING} from '../src/layout.js';
@@ -74,7 +75,7 @@ for(const [id,st] of units.entries()){
     let b=create(3,id),a=b.player;
     const shot=advance(b,st.rate*(st.mag-1)+.16,{fire:true});assert.ok(shot.some(e=>e.type==='damage'));
     assert.equal(a.mag,0);assert.ok(a.reload>0);advance(b,st.reload);assert.equal(a.mag,st.mag);
-    advance(b,.013,{fire:true});advance(b,.09,{reload:true});assert.ok(a.reload>0)
+    advance(b,st.unicorn?.34:.013,{fire:true});advance(b,.09,{reload:true});assert.ok(a.reload>0)
  });
  test(st.code+' secondary, special, ultimate and cooldown',()=>{
     for(const key of ['sub','ex','ult']){
@@ -920,7 +921,7 @@ test('directional tech on cooldown needs energy, neutral reserve works even whil
 test('light fire preserves control, heavy shells launch, stability varies by unit',()=>{
  for(const [slot,st] of units.entries()){
    const s=create(0,slot,{online:true}),a=s.player;
-   assert.equal(st.stability,st.dragon?259:st.sword?330:st.sf?214:st.code==='X'?250:[250,340,190,280,225,200,235][slot]);
+   assert.equal(st.stability,st.unicorn?272:st.dragon?259:st.sword?330:st.sf?214:st.code==='X'?250:[250,340,190,280,225,200,235][slot]);
    for(const kind of ['vulcan','node','gatling','bolt']){
      s.damage(a.target,a,25,kind,centerOf(a));assert.ok(!a.stun&&!a.hitStop&&a.reaction)
    }

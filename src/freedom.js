@@ -1,3 +1,4 @@
+import {controller} from './unicorn.js';
 import {startProtection} from './simulation/ultimate.js';
 import {ignition,fireRay} from './beamClash.js';
 import {sfBeam} from './freedomLight.js';
@@ -55,10 +56,12 @@ export function pods(sim,a,dt){
       a.wings=Math.max(0,a.wings-dt)
    }
    if(!a.pods.length)return;
+   const jack=!full&&controller(sim,a);
+   if(jack)a.wings=Math.max(a.wings,.55);
    const list=targets(sim,a,b,a.multi||full&&a.act.split);
    for(const p of a.pods){
       p.age+=dt;p.flash=Math.max(0,p.flash-dt);
-      const q=list[p.i%list.length];
+      const q=jack?a:list[p.i%list.length];
       if(q)p.b=q;
       const theta=p.i*TAU/8+sim.t*.91;
       const recall=!full&&a.wings<=.45;
@@ -72,7 +75,7 @@ export function pods(sim,a,dt){
       p.p.lerp(dest,Math.min(1,dt*(recall?540:full?230:162)/Math.max(.001,d),dt*12));
       if(full||recall||!q)continue;
       p.clock-=dt*(a.awake?1.4:1);
-      if(p.clock<=0&&d<14){podShot(sim,a,p,q,false);p.clock=1.46}
+      if(p.clock<=0&&d<14){podShot(sim,jack||a,p,q,false);p.clock=1.46}
    }
    if(!a.wings&&!full)a.pods=[]
 }

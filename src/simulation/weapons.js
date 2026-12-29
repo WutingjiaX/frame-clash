@@ -1,3 +1,4 @@
+import { beginRx } from '../unicorn.js';
 import { RAPTOR, SIEGE, RANGER } from '../content/roster.js';
 import { MARK42, TAU, clamp, impulseReach, XFRAME, wrap } from '../common.js';
 import { shine, dragonMoves, invoke } from '../dragon.js';
@@ -16,6 +17,7 @@ import { fireRay } from '../beamClash.js';
 
 // Begin an attack. Each weapon owns its ammo, timing and emission events.
 export function shoot(sim, a, b, d, st) {
+  if (st.unicorn) return beginRx(sim,a,b,0);
   if (a.nodes) a.charge = 0.001;
   if (st.sf && a.mag >= 4) a.join = 0.001;
   const charged = a.riposte > 0,
@@ -98,7 +100,8 @@ export function slash(sim, a, b, d, c, queued = 0, follow = '') {
   if (a.st.dragon) a.fired = 0;
   const pursuit = follow === 'pursuit',
     rebound = follow === 'rebound';
-  const step = a.chain % a.st.melee.length;
+  const series = a.st.unicorn && a.awake ? a.st.tonfa : a.st.melee;
+  const step = a.chain % series.length;
   let style = 'normal';
   if (step === 0 && canPilot(a)) {
     const above = a.airborne && b && a.p.y - b.p.y > 3;
@@ -153,7 +156,8 @@ export function slash(sim, a, b, d, c, queued = 0, follow = '') {
     heading: a.yaw,
     step,
     queued,
-    heavy: step === a.st.melee.length - 1,
+    heavy: step === series.length - 1,
+    ...(a.st.unicorn ? {series,tonfa:!!a.awake} : {}),
     t: -delay,
     ...timing,
     catch: chase,
@@ -181,7 +185,8 @@ export function slash(sim, a, b, d, c, queued = 0, follow = '') {
 export function useSub(sim, a, b) {
   a.sub = a.st.subCD;
   if (!a.st.sf && !a.st.sword) a.aim = 0.54;
-  sim.emit('sub', { a, pos: centerOf(a), name: (a.st.dragon ? dragonMoves(a) : a.st.moves)[2] });
+  sim.emit('sub', { a, pos: centerOf(a), name: (a.st.dragon ? dragonMoves(a) : a.st.unicorn && a.awake ? a.st.ascended : a.st.moves)[2] });
+  if (a.st.unicorn) return beginRx(sim,a,b,2);
   if (a.st.dragon) return invoke(sim, a, b, 2);
   if (a.st.sf) return freedom.launch(sim, a, b);
   if (a.st.sword) return wheel(sim, a, b);
@@ -273,7 +278,8 @@ export function useEx(sim, a, b, d) {
   a.ex = a.st.exCD;
   a.energy -= a.st.cost;
   a.regenWait = 0.65;
-  sim.emit('ex', { a, pos: centerOf(a), name: (a.st.dragon ? dragonMoves(a) : a.st.moves)[3], launcher: !!a.nodes });
+  sim.emit('ex', { a, pos: centerOf(a), name: (a.st.dragon ? dragonMoves(a) : a.st.unicorn && a.awake ? a.st.ascended : a.st.moves)[3], launcher: !!a.nodes });
+  if (a.st.unicorn) return beginRx(sim,a,b,3);
   if (a.st.dragon) return invoke(sim, a, b, 3);
   if (a.desk) {
     const samples = a.desk.sampleKey === b.key ? a.desk.samples : 0;

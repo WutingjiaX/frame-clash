@@ -1,5 +1,5 @@
 import {MARK42,PT30,SIEGE,RAPTOR,HINU,CLERK,XFRAME,RANGER} from './content/roster.js';
-import {SI,SF,WATARU} from './common.js';
+import {SI,SF,RX0,WATARU} from './common.js';
 import {beams,contact,deploy,hulls,modulesFX,sustained} from './weaponVoices.js';
 import {Soundstage} from './soundstage.js';
 import {decodeSamples} from './resources/samples.js';
@@ -109,7 +109,16 @@ export class WeaponSound{
        if(typeof voice==='string'&&(voice.startsWith('aux')||beams[voice]||['chainBurst','ringPulse','blink','pursuit','artillery'].includes(voice)))hit(hull,gain*.37,1.32,.032,.126)
     };
     switch(kind){
+     case 'rxCharge':
+       hit('charge',.56,1.52,0,.16);hit('lockup',.32,1.22,0,.09);break;
      case 'shoot':
+       if(e.magnum||id===RX0&&!e.heavy){
+          body('ram',.98,.76);body('quake',.86,.78,.024,1.25);
+          hit('discharge',.94,.84,0,.74);hit('gauss',.74,.69,.013,.84);
+          hit('arc',.53,1.17,.048,.39);hit('bolt',.38,.75,.185,.57);
+          hit('shutter',.47,.91,.28,.21);break
+       }
+       if(a.st?.unicorn&&e.heavy){body('blast',.89,.93);hit('breach',.78,.86);break}
        if(id===WATARU)pair(a.awake?['blade','flux']:a.act?.dragon===2?['burn','pips']:['ion','arc'],1,1.17,.49);
        else if(id===SI){pair(['pulse','discharge'],.97,1.27,.41);hit('stock',.43,.86,.019,.23)}
        else if(id===SF){pair(['ion','pips'],.92,1.37,.38);hit('trace',.42,1.23,.03,.21,(a.gunSide||0)*.45)}

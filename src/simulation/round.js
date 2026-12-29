@@ -42,7 +42,8 @@ export function respawn(sim, a) {
   for (const k of timers) a[k] = 0;
   if (id === HINU) resetArray(a);
   if (a.st.sf) freedom.resetFreedom(a);
-  if (a.st.sword || a.st.dragon) a.rail = a.headGun = a.gatling = 0;
+  a.jammed = a.jackUntil = 0;
+  if (a.st.sword || a.st.unicorn || a.st.dragon) a.rail = a.headGun = a.gatling = 0;
   if (sim.training) {
     const at = sim.watching ? sim.actors[0] : sim.player;
     if (sim.cfg.drill != null) {

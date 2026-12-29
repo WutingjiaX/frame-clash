@@ -93,6 +93,26 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
     if (rec.focus) rec.focus = Math.max(0, rec.focus - dt);
     propulsionArt(fx, rec, a, t, poseDT, !!deck && a === pilot);
     signature(fx, rec, a, t, poseDT, !!deck && a === pilot);
+    if (a.st.unicorn && !a.custom && rig.guns?.[0]?.front) {
+      const h=a.act;
+      if (a.awake && !a.hitStop && (!deck || pilot!==a) && t >= (rec.nextEcho||0) &&
+          (a.dash || a.sprinting || h?.velocity || h?.kind==='slash')) {
+        fx.echoes.stamp(rig,a,centerOf(a),.235);
+        rec.nextEcho=t+.072;
+      }
+      const charging=h?.rx===0&&!h.tick, finale=h?.rx===4&&h.nt&&h.t>2.69&&!h.final;
+      if(charging||finale){
+        const tip=rig.guns[0].front.getWorldPosition(V());
+        fx.lightPaths.charge(tip,forward(a.yaw),0xff2981,sat(finale?(h.t-2.69)/.35:h.t/h.ignite),finale?3.2:1.86,true,a.key);
+      }
+      if(h?.rx===2&&h.nt){
+        if(rec.jack!==h && h.tick){
+          rec.jack=h;
+          for(const y of [1,4,7])fx.ring(centerOf(a,y),32,0xff1745,.52,V(0,1,0));
+        }
+        fx.shine(centerOf(a,7),0xff0c48,220);
+      }
+    }
     if (a.st.dragon) dragonArt(fx, rec, a, t, poseDT, !!deck && a === pilot);
     if (a.rack) drawModules(fx, rec, sim, a, t, rec.wasAlive ? poseDT : 0.38);
     if (deck && a === pilot) deck.arms.pose(rig, deck);
@@ -191,7 +211,7 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
       !a.st.dragon &&
       !a.act.support &&
       !a.act.tick &&
-      ((a.act.kind === 'ult' && a.id !== SIEGE) || a.act.kind === 'cannon')
+      ((a.act.kind === 'ult' && !a.st.unicorn && a.id !== SIEGE) || a.act.kind === 'cannon')
     ) {
       const h = a.act,
         rail = h.kind === 'cannon';

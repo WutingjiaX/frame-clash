@@ -1,6 +1,7 @@
 import {PT30,CLERK,MARK42} from './content/roster.js';
-import {SI,SF,WATARU} from './common.js';
+import {SI,SF,RX0,WATARU} from './common.js';
 const paths={
+ [RX0]:'<path d="M1 3 43 28 48 2 52 2 57 28 99 3 67 37 57 36 50 48 43 36 33 37Z"/>',
  [WATARU]:'<path d="M1 6 16 13 31 24 40 22 30 4 46 17 50 0 54 17 70 4 60 22 69 24 84 13 99 6 78 40 66 33 50 47 34 33 22 40ZM42 27l8 9 8-9-8 3Z"/>',
  [SI]:'<path d="M5 0 18 3 50 24 82 3 95 0 86 12 59 30 70 37 65 43 50 34 35 43 30 37 41 30 14 12ZM22 23l4-4 14 14-4 4Zm56 0-4-4-14 14 4 4Z"/>',
  [SF]:'<path d="M50 18 47 7l-5 2 3 10-13-7L4 0l19 17L0 12l30 14L9 41l32-13-8 16 17-14 17 14-8-16 32 13-21-15 30-14-23 5L96 0 68 12l-13 7 3-10-5-2Z"/>',
@@ -48,11 +49,11 @@ const paths={
  ultimate:'<path d="M0 17h24l12-7h24L45 21l15 11H36l-12-7H0l11-4Zm51 4 17-9 32 9-32 9Z"/>'
 };
 export const icon=(name,cls='')=>{
- const weapon=[String(WATARU),String(SI),String(SF),'0','1','2','3','4','5','6','7','memo','board','seal','palm','reactor','blade','drone','burst','ultimate'].includes(String(name)),logo=name==='logo';
+ const weapon=[String(RX0),String(WATARU),String(SI),String(SF),'0','1','2','3','4','5','6','7','memo','board','seal','palm','reactor','blade','drone','burst','ultimate'].includes(String(name)),logo=name==='logo';
  const box=weapon?'0 0 100 44':logo?'0 0 63 44':'0 0 24 24';
  return `<svg class="ico ${cls}" viewBox="${box}" aria-hidden="true" fill="${weapon?'currentColor':'none'}" stroke="${weapon||logo?'none':'currentColor'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name]||''}</svg>`
 };
 export const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const keys=['J','K','U','I','O'],actions=['射击','格斗','副武器','特殊','必杀'];
-export const moveIcons=(i,id)=>id===WATARU?['palm','blade','burst','blade','ultimate','shield'][i]:id===SI?['0','blade','drone','blade','ultimate','blade'][i]:id===SF?['0','blade','drone','reactor','ultimate','1'][i]:id===PT30?['0','blade','reactor','1','ultimate','blade'][i]:id===CLERK?['memo','board','drone','target','seal','level'][i]:id===MARK42?['palm','burst','reactor','burst','4'][i]:[String(id),'blade','drone','burst','ultimate'][i];
+export const moveIcons=(i,id)=>id===RX0?['0','blade','burst','shield','ultimate','1'][i]:id===WATARU?['palm','blade','burst','blade','ultimate','shield'][i]:id===SI?['0','blade','drone','blade','ultimate','blade'][i]:id===SF?['0','blade','drone','reactor','ultimate','1'][i]:id===PT30?['0','blade','reactor','1','ultimate','blade'][i]:id===CLERK?['memo','board','drone','target','seal','level'][i]:id===MARK42?['palm','burst','reactor','burst','4'][i]:[String(id),'blade','drone','burst','ultimate'][i];
 export const fmtTime=t=>!Number.isFinite(t)?'∞':Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');

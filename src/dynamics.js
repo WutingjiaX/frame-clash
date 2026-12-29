@@ -1,4 +1,4 @@
-import {SI,WATARU,V,clamp,wrap,sat} from './common.js';
+import {SI,RX0,WATARU,V,clamp,wrap,sat} from './common.js';
 import {broken,DRIVE,LEGS} from './wear.js';
 
 // Game-scale tonnes, metres, seconds. [mass, COM height, COM fore/aft,
@@ -16,6 +16,7 @@ const hulls=[
    [54,4.46,-.59,1.84,596,765,641]
 ];
 hulls[WATARU]=[58,3.94,-.33,1.86,535,671,598];
+hulls[RX0]=[61,4.72,-.29,1.89,548,635,597];
 hulls[SI]=[71,4.32,-.53,1.95,539,674,591];
 const payload={A:1.9,B:2.8,C:3.6,D:1.4,E:1.2,F:2.6,G:2.3,H:1.5,I:1.7,J:1,K:.8,L:1.6,M:.7,N:.6,O:2.4,
    P:.9,Q:1.3,R:.8,S:2.8,T:.7,U:1.9,V:1.6,W:1.1,X:1.3,Y:1.5,Z:1.8};

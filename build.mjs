@@ -110,7 +110,8 @@ const css = skin.outputFiles[0].text;
 const template = html.replace('<!--LICENSE-->', () => '<!--\n' + lics.join('\n\n').replaceAll('--', '—') + '\n-->');
 if (!debug) fs.mkdirSync(out, { recursive: true });
 if (!fixture && !process.argv.includes('--web-only')) {
-  const result = await esbuild.build(common);
+  // Inline builds use a classic script. Node-only raid fallback must also parse in debug.
+  const result = await esbuild.build({ ...common, define: { ...common.define, 'import.meta.url': 'document.baseURI' } });
   html = template
     .replace('/*STYLE*/', () => fonts + '\n' + css)
     .replace('/*CODE*/', () =>

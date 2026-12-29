@@ -1,3 +1,4 @@
+import { beginRx } from '../unicorn.js';
 import { RAPTOR, SIEGE, RANGER } from '../content/roster.js';
 import { impulseReach, cutRange, MARK42 } from '../common.js';
 import { facing, rushBlock, striking, centerOf, right, bearing } from './rules.js';
@@ -36,7 +37,7 @@ export function dispatchWeapons(frame) {
     hasTarget &&
     ((switchKnife && knifeAim) ||
       (aligned &&
-        (((st.sf || st.sword || st.dragon) && c.rail && !a.rail) ||
+        (((st.sf || st.sword || st.unicorn || st.dragon) && c.rail && !a.rail) ||
           (c.sub && !a.sub && !a.nodes) ||
           (c.ex && !a.ex && !a.hot && a.energy >= st.cost && (a.id !== RAPTOR || d <= 48)))));
   const cut = st.pt30 && c.rail;
@@ -153,7 +154,7 @@ export function dispatchWeapons(frame) {
     a.regenWait = 0.21;
   }
   if (
-    st.sword &&
+    (st.sword || st.unicorn) &&
     free &&
     aligned &&
     hasTarget &&
@@ -190,7 +191,8 @@ export function dispatchWeapons(frame) {
     } else if (!st.pt30 && superReady) {
       a.request = '';
       a.gauge = 0;
-      if (st.dragon) invoke(sim, a, b, 4);
+      if (st.unicorn) beginRx(sim,a,b,4);
+      else if (st.dragon) invoke(sim, a, b, 4);
       else if (st.sword) {
         rushStep(a, b, 0);
         startProtection(a);
@@ -220,7 +222,9 @@ export function dispatchWeapons(frame) {
         a.brace = a.act.len;
         a.aim = a.act.len;
       }
-      sim.emit('ult', { a, pos: centerOf(a), name: st.moves[4] });
+      sim.emit('ult', { a, pos: centerOf(a), name: (st.unicorn && a.awake ? st.ascended : st.moves)[4] });
+    } else if (st.unicorn && c.rail && aligned && !a.rail) {
+      beginRx(sim,a,b,5);
     } else if (st.dragon && c.rail && !a.rail) {
       invoke(sim, a, b, 5);
     } else if (ice && !a.gatling && aligned) {

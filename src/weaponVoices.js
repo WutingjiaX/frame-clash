@@ -1,4 +1,4 @@
-import {SI,SF,WATARU} from './common.js';
+import {SI,SF,WATARU,RX0} from './common.js';
 // One acoustic identity per emitter. Pairs describe the leading transient
 // and the material that rings out afterwards. Pitch jitter is applied later.
 export const hulls=['stock','lockup','shutter','turbine','pulse','ratchet','core','shards'];
@@ -78,3 +78,11 @@ hulls[SI]='plate';boltTones[SI]='trace';
 contacts.bolt[SI]=['photon','stock'];contacts.slash[SI]=['blade','breach'];contacts.thrust[SI]=['jet','shear'];
 deploy.sub[SI]=['fin','splice'];deploy.ex[SI]=['jet','blade'];deploy.ult[SI]=['breach','horizon'];
 deploy.reload[SI]=['ratchet','servo'];deploy.swing[SI]=['whip','edge'];
+
+hulls[RX0]='gauss';boltTones[RX0]='plasma';
+contacts.bolt[RX0]=['gauss','discharge'];contacts.slash[RX0]=['shear','shards'];
+contacts.thrust[RX0]=['breach','arc'];contacts.shell[RX0]=['blast','shutter'];
+contacts.ult[RX0]=['horizon','gauss'];
+deploy.sub[RX0]=['ratchet','pulse'];deploy.ex[RX0]=['shieldPop','ram'];
+deploy.ult[RX0]=['core','discharge'];deploy.reload[RX0]=['shutter','lockup'];
+deploy.swing[RX0]=['edge','servo'];

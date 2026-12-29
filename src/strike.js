@@ -1,6 +1,6 @@
 import {MARK42,CLERK,PT30} from './content/roster.js';
 import {poleKey,spinWindow} from './impulseForm.js';
-import {SI,SF,WATARU,T,V,UP,clamp,wrap,smoothstep} from './common.js';
+import {SI,SF,WATARU,RX0,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
 import {standing} from './physics/queries.js';
 import {R,physicsReady} from './rapier.js';
@@ -15,15 +15,17 @@ physicsReady(api=>{
    hull=new api.Capsule(standing.halfHeight,standing.radius);
    station=new api.Ball(stationRadius);
    tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new api.Ball(r));
+   tools[RX0]=new api.Ball(.56);
    tools[WATARU]=new api.Ball(.5);
    tools[SI]=new api.Ball(.42)
 });
-export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU];
+export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU,RX0];
 const history=new WeakMap();
 function clip(a,h){
    const key=h.form?poleKey(h):h.knife?h.clip:h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style&&h.style!=='normal'?h.style:h.step;
    // A preview rig may inherit the stock three-hit sword before it has its own bake.
    const library=paths[bakedSlots.indexOf(a.id)]??paths[0];
+   if(h.tonfa)return library['tonfa'+h.step];
    if(a.st?.dragon&&a.awake)return library['royal'+(key==='flank'&&h.side<0?'flankLeft':key)]||library[key];
    if(key==='flank'&&h.side<0)return library.flankLeft||library.flank;
    return library[key]||library[h.step]||library[0]

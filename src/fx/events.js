@@ -75,7 +75,7 @@ export function combatEvent(fx, e, posed) {
       break;
     case 'shoot':
     case 'beamStart': {
-      const tint = a.st?.sf
+      const tint = e.magnum ? 0xff3388 : a.st?.sf
         ? (sfBeam(type === 'shoot' ? 'bolt' : e.kind) ?? sfLight.plasma)
         : e.charged
           ? blue
@@ -83,6 +83,11 @@ export function combatEvent(fx, e, posed) {
             ? hot
             : c;
       if (type === 'shoot') fx.lightPaths.flash(e, tint);
+      if(e.magnum){
+        const dir=V(Math.sin(a.yaw),0,Math.cos(a.yaw));
+        fx.ring(pos,6.8,tint,.19,dir);
+        fx.ring(pos,4.7,0xffecfc,.13,dir);
+      }
       fx.shine(pos, tint, e.charged || type === 'beamStart' ? 330 : a.id === SIEGE ? 245 : 121, 27);
       fx.chunk(pos, V(), tint, e.charged ? 4.7 : 2.45, 0.14, 'flash');
       break;

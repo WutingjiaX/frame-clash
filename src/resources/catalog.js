@@ -1,7 +1,7 @@
 import { raidKits } from '../raidKits.js';
 import { probeFor } from './probes.js';
 import { ARMADA, RAID } from '../content/modes.js';
-import { chassis, units, XFRAME } from '../content/roster.js';
+import { chassis, units, HINU, XFRAME } from '../content/roster.js';
 export { chassis };
 
 // One mapping for hangar selection, streaming, battle and the rig builder.
@@ -27,6 +27,7 @@ export function battlefield({ ids, map, campaign = false, mode = 0, drill = fals
   if (drill) {
     pilots.add(0);
     pilots.add(1);
+    if(ids.some(id=>units[id]?.unicorn))pilots.add(HINU);
   }
   const kits = new Set([
     'salvage',

@@ -183,6 +183,12 @@ export class Sound{
        if(!e.heavy&&c.currentTime-(this.last[channel]??-1)<.058)return;
        this.last[channel]=c.currentTime
     }
+    if(k==='shoot'&&e.magnum){
+       // Keep the sub drop audible beneath the sample bank on small speakers.
+       tone('sine',146,43,.43,.52);
+       tone('triangle',312,69,.28,.19,.012);
+       tone('noise',2470,186,.29,.16,.061);
+    }
     if(this.weapons?.event(this,e,sim,k,vol,pan))return;
     switch(k){
       case 'launchAlarm':

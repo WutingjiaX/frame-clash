@@ -42,7 +42,7 @@ export class Chase{
    if(e.type==='dash'||e.type==='rush'){this.zKick=1.14;hit(-e.a.strafe*6,-4,-18)}
    if(e.type==='shoot'){
       // Unlisted chassis must not inject NaN into the persistent camera spring.
-      const k=e.a.st?.sf ? .76 : ([1,1.64,.57,.92,.69,.48,.81,.66][e.a.id]??1);
+      const k=e.magnum ? (e.final ? 2.8 : 2.05) : e.a.st?.sf ? .76 : ([1,1.64,.57,.92,.69,.48,.81,.66][e.a.id]??1);
       hit((e.a.gunSide??0)*1.7*k,4*k,-9*k)
    }
    if(e.type==='evade'){this.zKick=1.32;hit(-e.a.ddir.dot(right(this.yaw))*8,3,-18)}

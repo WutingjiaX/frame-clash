@@ -1,3 +1,4 @@
+import {controller} from './unicorn.js';
 import {EDGE} from './layout.js';
 import {cycleTime} from './career.js';
 import {T,V,PI,UP,sat} from './common.js';
@@ -57,6 +58,7 @@ function deploy(sim,a,all){
  sim.emit('sub',{a,pos:center(a),name:all?(broken(a,MOUNT)?'四炮围猎':'六炮围猎'):'双翼夹击'})
 }
 export function commandArray(sim,a,c,dt){
+   if(controller(sim,a))return;
  if(!a.awake&&a.prism)release(a);
  if(c.sub){
    a.request='';
@@ -245,7 +247,7 @@ export function updateArray(sim,a,dt){
        n.axis.copy(n.p).sub(old).normalize();
        if(u>=1){n.state='dock';n.path.length=0;continue}
     }else{
-       const b=n.b;
+       const jack=controller(sim,a),b=jack?a:n.b;
        if(!b||b.dead||a.bank<=0||a.p.distanceTo(b.p)>204){move(n,'back',.26+n.p.distanceTo(a.p)/199);continue}
        if(n.time<0){n.p.copy(base);n.start.copy(base);continue}
        const t=n.time-n.len;
@@ -261,7 +263,7 @@ export function updateArray(sim,a,dt){
           const until=nodeDelay(n,sim.t);
           if(until<=(final?.19:.128)&&!n.aim)n.aim=center(b).addScaledVector(b.v,final?.095:.071);
           if(until<=0&&u===1){
-             sim.cast(a,n.p.clone(),n.aim,final?52:locked?38:28,'node',final?.31:locked?.224:.155,final?.223:.16);
+             sim.cast(jack||a,n.p.clone(),jack?center(a):n.aim,final?52:locked?38:28,'node',final?.31:locked?.224:.155,final?.223:.16);
              n.flash=final?.23:.158;n.volley++;n.aim=null;a.bank=Math.max(0,a.bank-1.25);
              if(i===1)sim.emit('salute',{a,pos:n.p.clone(),final})
           }

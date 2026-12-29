@@ -66,7 +66,7 @@ export function updateActor(sim, a, c, dt) {
   }
   if (a.string && a.string.until <= sim.t) clearLinks(a);
   const link = follow(a, b, sim.t);
-  if (st.sword || st.dragon) {
+  if (st.sword || st.unicorn || st.dragon) {
     for (const k of ['rail', 'headGun', 'gatling']) a[k] = Math.max(0, (a[k] || 0) - dt);
     if (c.assist) a.fireBuf = 0;
   }
@@ -125,7 +125,7 @@ export function updateActor(sim, a, c, dt) {
     a.spin = 0;
     a.pitch = damp(a.pitch, 0, 5, dt);
   }
-  const aligned = hasTarget && canAim(a, b);
+  const aligned = !(a.jammed > sim.t) && hasTarget && canAim(a, b);
   const f = forward(a.yaw),
     r = right(a.yaw);
   const x = c.x || 0,
@@ -192,7 +192,7 @@ function queueIntent({ sim, a, c, dt, st, b, d, hasTarget, dir, x, z }) {
   else if (tap && canPilot(a) && (a.act?.kind === 'slash' || a.act?.assault)) {
     const h = a.act;
     if (!h.over && !h.blocked && h.target === b) {
-      const limit = h.assault || h.knife ? 1 : h.heavy ? Number(h.t / h.len >= 0.55) : st.melee.length - h.step - 1;
+      const limit = h.assault || h.knife ? 1 : h.heavy ? Number(h.t / h.len >= 0.55) : (h.series || st.melee).length - h.step - 1;
       h.queued = Math.min((h.queued || 0) + 1, limit);
     }
   } else if (tap && (!a.act || a.act.kind === 'orbit' || (striking(a) && a.act.t / a.act.len > 0.24))) {
@@ -238,7 +238,7 @@ function applyDodge(frame) {
             ? 'ult'
             : chord
               ? (st.sword ? 'knife' : 'iceFan')
-              : c.rail && (st.sf || st.sword || st.dragon)
+              : c.rail && (st.sf || st.sword || st.unicorn || st.dragon)
                 ? 'rail'
                 : shieldCommand
                   ? ''

@@ -28,7 +28,7 @@ export class Afterimages{
        }
     }
     const {root,mat}=rec;
-    rec.red=!!actor.st?.sword;
+    rec.red=!!(actor.st?.sword||actor.st?.unicorn);
     mat.uniforms.tint.value.set(...(rec.red?[1,.009,.023]:[.12,.84,1]));
     root.visible=true;rec.left=rec.life=life;rec.key=actor.key;
     root.position.copy(offset).sub(rig.root.position);root.position.y-=4.1;

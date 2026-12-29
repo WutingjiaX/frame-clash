@@ -46,7 +46,7 @@ export class Xbox{
  move(unit,i,kind){
     if(kind)return this.label(kind);
     if(i<5)return this.label(['fire','melee','sub','ex','ult'][i]);
-    return unit.sf||unit.sword||unit.dragon?this.label('rail'):unit.pt30?this.label('vulcan'):'被动'
+    return unit.sf||unit.unicorn||unit.sword||unit.dragon?this.label('rail'):unit.pt30?this.label('vulcan'):'被动'
  }
  set(k,n){
     const keys=this.config.keys,other=rows.find(([id])=>n>=0&&keys[id]===n);

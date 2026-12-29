@@ -1,3 +1,4 @@
+import { rxAction } from '../unicorn.js';
 import { SIEGE } from '../content/roster.js';
 import { sat, clamp, wrap, impulseReach, V } from '../common.js';
 import { active, hori, right, forward, dist, facing, centerOf, bearing, canAim, actorHit } from './rules.js';
@@ -100,6 +101,7 @@ export function updateAction(sim, a, b, h, dt, c = {}) {
   if (a.beamBind && !(a.st.sf && h.kind === 'ult')) return;
   h.t += dt;
   const u = h.t / h.len;
+  if (h.rx != null) return rxAction(sim,a,h);
   if (h.dragon != null) return dragonAction(sim, a, h);
   if (a.st.sf && ['xiphias', 'calidus', 'ult'].includes(h.kind)) return freedom.action(sim, a, h, c);
   if (h.kind === 'bazooka') return;
@@ -138,7 +140,7 @@ export function updateAction(sim, a, b, h, dt, c = {}) {
         if (!cover?.breakable) continue;
         h.wall = true;
         const pos = base.clone().lerp(tip, t);
-        const power = thrust ? 360 : h.heavy ? 560 : Math.max(210, a.st.melee[h.step] * 1.45);
+        const power = thrust ? 360 : h.heavy ? 560 : Math.max(210, (h.series || a.st.melee)[h.step] * 1.45);
         sim.emit('slice', {
           a,
           pos,
@@ -190,7 +192,7 @@ export function updateAction(sim, a, b, h, dt, c = {}) {
               ? 235
               : h.over
                 ? (a.st.sword ? [230, 277, 723] : [234, 269, 754])[h.step]
-                : a.st.melee[h.step] * boost;
+                : (h.series || a.st.melee)[h.step] * boost;
         // The hit may start grace itself. Only pre-existing grace prevents the lift.
         const canLaunch = !q.strainGrace;
         const hit = sim.damage(a, q, power, thrust ? 'thrust' : 'slash', contact, last, null, false, true);

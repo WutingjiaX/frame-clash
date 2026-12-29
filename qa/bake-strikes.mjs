@@ -21,6 +21,7 @@ const moves=bakedSlots.map(slot=>{
          ...poleThrust.map((m,i)=>({...impulseCuts.thrust[i],...m})),{...rows[0],spin:true,...poleSpin},
          ...[...poleOver,cleave].map((m,i)=>({...rows[i],...m,over:true,heavy:i===2})))
    }
+   if(u.unicorn)rows.push(...u.tonfa.map((_,step)=>({kind:'slash',step,tonfa:true,style:'normal',...slashTiming(slot,step,false),heavy:step===u.tonfa.length-1})));
    if(u.dragon)rows.push(...rows.map(h=>({...h,royal:true})));
    if(slot===6)for(const [step,len] of [.283,.27,.477].entries())rows.push({...rows[step],len,over:true,contact:undefined});
    return {slot,rows:rows.map(h=>({...h,contact:contactPhase(h),clip:h.form?poleKey(h):h.clip,rear:rearEdge(h)}))}
@@ -40,14 +41,15 @@ try{
          const vec=node=>rig.root.worldToLocal(node.getWorldPosition(a.p.clone())).toArray().map(n=>Math.round(n*1000));
          const out={};
          for(const h of rows){
+            if(a.st.unicorn)a.awake=h.tonfa?25:0;
             a.act=null;for(let j=0;j<42;j++)rig.pose(a,0,1/60);
             if(a.st.dragon)a.awake=h.royal?12:0;
             a.attackNum++;a.act={side:1,...h,heading:0,catch:true,target:a.target};
-            const s=h.form?h.rear?1:-1:h.knife?-1:((a.st.sf||a.st.sword||slot===2||slot===4)&&h.step%2||slot===6&&!h.step)?1:-1;
+            const s=h.form?h.rear?1:-1:h.knife?-1:((a.st.sf||a.st.sword||h.tonfa||slot===2||slot===4)&&h.step%2||slot===6&&!h.step)?1:-1;
             const edge=rig.blades.find(b=>b.s===s);
             const palm=slot===4&&rig.guns.find(b=>b.s===s);
             const key=h.clip??(h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style==='normal'?h.step:h.side===-1?'flankLeft':h.style);
-            const values=out[h.royal?'royal'+key:key]=[];
+            const values=out[h.tonfa?'tonfa'+key:h.royal?'royal'+key:key]=[];
             const rear=h.spin&&(out.wheelBack=[]);
             const rate=h.spin?spinWindow.samplesPerCycle:100;
             const first=h.spin?Math.round(spinWindow.start*rate):-10;

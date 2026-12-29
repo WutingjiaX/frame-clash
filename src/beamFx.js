@@ -35,6 +35,7 @@ const gravity=new Set(['gravity','singularity','nucleus','overShot']);
 const muzzleKinds=new Set(['charged','photon','rail','ult','unibeam']);
 const colors={photon:0xfa189f,nucleus:0x9b17ff,gravity:0xb40010,singularity:0xde1259,overShot:0xbf0013};
 function spectrum(a,tint,kind){
+   if(a.st?.unicorn)return colour(kind==="vulcan"?0xffcd67:kind==="gatling"?0x5ffffa:0xff227c);
    if(a.st?.dragon&&kind==='bolt'&&!a.awake)return colour(a.act?.dragon===2?0xff5209:0xff1023);
    if(a.st?.dragon&&kind==='thunder')return colour(0x70bfff);
    if(a.st?.sword&&kind==='bolt')return colour(0x55ff73);

@@ -1,3 +1,4 @@
+import {commandArray} from './axiom.js';
 import {TRAINING} from './content/modes.js';
 import {SIEGE,HINU} from './content/roster.js';
 import {V,lerp,smoothstep,units} from './common.js';
@@ -21,7 +22,7 @@ export class WeaponDemo{
    document.getElementById('backdrop').hidden=true;
    app.land=new Terrain(app.renderer,2);app.setShadows(app.land);
    const el=app.ui.main;
-   el.className=unit.dragon?'nu-demo dragon-demo':unit.sword?'nu-demo impulse-demo':'nu-demo';
+   el.className=unit.dragon||unit.unicorn?'nu-demo dragon-demo':unit.sword?'nu-demo impulse-demo':'nu-demo';
    el.innerHTML=`<header>
      <div><small>${unit.code}　 /　 ${esc(unit.en)}</small><h2>${esc(app.ui.name(slot))} <span>实机演示</span></h2></div>
      ${button('exit',icon('left')+'返回机库 <kbd>Esc</kbd>')}
@@ -52,7 +53,7 @@ export class WeaponDemo{
    this.hint=this.tools.querySelector('strong');this.hint.textContent=take.hint;
    this.control('reset');
    app.fx?.destroy();app.optics.velocity=app.optics.shock=0;
-   const sim=app.sim=new Battle({mode:TRAINING,slot:this.slot,enemy:this.slot===SIEGE||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
+   const sim=app.sim=new Battle({mode:TRAINING,slot:this.slot,enemy:take.jack?HINU:this.slot===SIEGE||['blade','knife','pursuit','scissor','pole','cleave','sunset'].includes(take.camera)?0:1,map:2},93);
    sim.cd=0;
    if(sim.player.st.dragon&&take.key==='L'&&!take.variant)sim.player.hp-=750;
    if(this.slot===HINU&&i===0)sim.player.p.x=sim.player.target.p.x=15;
@@ -245,6 +246,7 @@ export class WeaponDemo{
        while(this.acc>=step&&this.tick<take.frames){
           const n=this.tick++;
           if(take.camera==='shield'&&(!a.st.dragon||take.variant&&n>197)&&n>=80&&n<270&&n%48===32)sim.shoot(a.target,a,take.range,a.target.st);
+          if(take.jack&&n===124)commandArray(sim,this.opponent,{sub:true},step);
           sim.step(step,take.input(n));this.acc-=step;
           for(const e of sim.drain()){
              app.portraits.event(app,e);

@@ -159,6 +159,14 @@ function attack(s,a,b,d,clear,role,o,c,level){
       return
    }
    if(a.act&&!(mark&&['gravity','cannon','unibeam','calidus','xiphias'].includes(a.act.kind)))return;
+   if(a.st.unicorn&&aim){
+      if(full&&d<86&&!b.down){special('ult');return}
+      if(skill&&!a.sub&&a.awake&&(b.pods?.length||b.nodes?.some(n=>n.state==='hunt'))){special('sub');return}
+      if(skill&&!a.rail&&(a.awake?d>13&&d<57:d>23&&d<128)){special('rail');return}
+      if(skill&&ex&&d>12){special('ex');return}
+      if(skill&&!a.sub&&!a.awake&&d>26&&d<102){special('sub');return}
+      if(a.cd&&d<63)c.vulcan=true;
+   }
    if(a.st.dragon)return dragonAttack(s,a,b,d,c,{aim,ready,melee,punish,mark,full,level});
    if(a.st.sword&&aim){
       if(full&&d<=a.st.range&&!b.down&&!b.retreat){special('ult');return}

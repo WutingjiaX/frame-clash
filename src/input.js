@@ -219,7 +219,7 @@ export class Controls{
    const battle=app.screen==='battle'&&!app.ui.modal;
    const menu={up:0,down:1,melee:2,dash:4,sub:5,block:6,fire:7,pause:9,left:14,right:15};
    const now=battle?{x:axis(0),z:-axis(1),pause:raw[9],...box.battle(raw,app.sim?.player?.rack)}:{};
-   if(battle&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword&&!app.sim?.player?.st?.dragon){
+   if(battle&&!app.sim?.player?.st?.unicorn&&!app.sim?.player?.st?.sf&&!app.sim?.player?.st?.sword&&!app.sim?.player?.st?.dragon){
       now.barrier=app.sim?.player?.id===HINU&&now.rail;now.rail=false
    }
    // RT + A is the sixth weapon on the 30th. Use a tap, never a held
@@ -292,7 +292,8 @@ export class Controls{
       result.rail=hit('cut')||result.block&&result.ult;
       if(result.rail)result.block=result.ult=false;
       else if(hit('rail'))result.ex=true
-   }else if(this.app.sim?.player?.st?.sf){result.rail=hit('rail');result.assist=on('ult')}
+   }else if(this.app.sim?.player?.st?.unicorn){result.rail=hit('rail')}
+   else if(this.app.sim?.player?.st?.sf){result.rail=hit('rail');result.assist=on('ult')}
    else if(!this.app.sim?.player?.st?.sword&&!this.app.sim?.player?.st?.dragon&&hit('rail'))result.ex=true;
    this.pulse={};return result
  }

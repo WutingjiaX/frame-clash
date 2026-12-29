@@ -1,3 +1,4 @@
+import {UnicornRig} from "./unicornRig.js";
 import { HINU, SIEGE, RAPTOR, PT30, poseFor } from './content/roster.js';
 import { samplePose } from './rig/drive.js';
 import { poseTorso } from './rig/torso.js';
@@ -85,6 +86,7 @@ function plume(parent, color, side) {
 
 export class Frame {
   constructor(parent, id, team = 0, custom = null, options = {}) {
+    if (units[id].unicorn && !custom) return new UnicornRig(parent,id,team);
     if (units[id].dragon)
       return custom ? new Frame(parent, 0, team, custom, options) : new DragonRig(parent, id, team);
     if (units[id].office)

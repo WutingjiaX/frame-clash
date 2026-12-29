@@ -1,5 +1,5 @@
 import {CLERK,RANGER,MARK42,PT30} from './content/roster.js';
-import {SI,SF,WATARU} from './common.js';
+import {SI,SF,RX0,WATARU} from './common.js';
 export const awakenings=[
  ['火控超频',0x56eaff,'主射间隔与装填时间缩短三分之一，副武器加速冷却'],
  ['移动要塞',0xffae53,'受伤降低 30%，爆破榴弹、迫击炮与轨道炮增伤 20%'],
@@ -12,6 +12,7 @@ export const awakenings=[
 awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
 export const redArmorReduction=.45;
 awakenings[SI]=['SEED · 赤影',0xff102a,`双刀对接，切换连结刀法。受到的伤害降低 ${redArmorReduction*100}%，霸体免硬直、击退和倒地。近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%`];
+awakenings[RX0]=['NT-D · 毁灭模式',0xff163c,'持续 25 秒，移动速度提升 35%，近战增伤 25%，冲刺消耗降低 30%。双臂旋棍七连击，U 劫持浮游兵器，O 可能性之兽'];
 awakenings[WATARU]=['超魔神龙神号',0xffcd54,'积攒较慢，变身后本局常驻，复活保留。剑王之剑替换全部武器，按 J 突刺、K 连斩、L 防御、U 连切、I 突进上挑、M 回旋横扫'];
 export function resetAwakening(a,training){
    if(a.st?.dragon&&a.awake)return;
@@ -27,6 +28,7 @@ export function earn(a,n){
 export function amplify(a,kind){
    if(!a.awake)return 1;
    switch(a.id){
+      case RX0:return kind==='slash'||kind==='thrust'?1.25:1;
       case WATARU:return kind==='slash'?1.25:1;
       case SI:return kind==='slash'||kind==='thrust'?1.3:1;
       case 1:return ['shell','mortar','rail'].includes(kind)?1.2:1;
@@ -53,7 +55,8 @@ export function stepAwakening(sim,a,tap,dt){
       if(a.st?.dragon&&a.act||a.resolve<100||a.down||a.stun||a.fall||a.fatigue){
          sim.emit('awakeDenied',{a});return false
       }
-      a.resolve=0;a.awake=12;
+      a.resolve=0;a.awake=a.st.unicorn?25:12;
+      if(a.st.unicorn){a.rail=a.sub=a.ex=a.chain=a.comboWait=0}
       if(a.st?.dragon){
          a.sub=a.ex=a.rail=a.headGun=a.fired=a.cd=a.reload=0;
          a.mag=a.st.mag

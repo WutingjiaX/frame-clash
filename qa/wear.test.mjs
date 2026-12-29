@@ -24,6 +24,7 @@ for(let id=0;id<units.length;id++)test('real primary fire from '+units[id].name+
       b.yaw=part>=DRIVE?0:PI;
       a.focus=part;
       game.shoot(a,b,36,a.st);
+      if(a.st.unicorn)for(let i=0;i<20;i++)game.updateAction(a,b,a.act,dt,{});
       a.focus=-1; // Switching the reticle cannot retarget rounds already travelling.
       for(let i=0;i<89;i++)game.updateShots(dt);
       assert.ok(b.hp<b.max,part+' missed');

@@ -1,7 +1,7 @@
 import {RAPTOR,SIEGE} from './content/roster.js';
 import {tickRate} from './simulation/clock.js';
 import {poleCuts,cleave,poleOver} from './impulseForm.js';
-import {SI,WATARU} from './common.js';
+import {SI,RX0,WATARU} from './common.js';
 import {canPilot} from './awakening.js';
 // At 120 Hz each row gives the swing length, first active tick and hit pause.
 // Keep a quick opener. Space out the returns and give the last cut a full arc.
@@ -16,6 +16,7 @@ const timings=[
    [[51,16,6],[55,20,7],[70,29,12]],
    [[41,14,6],[42,15,6],[50,16,7],[69,28,12]]          // X20A
 ];
+timings[RX0]=[[47,14,6],[49,16,7],[67,26,12],[33,12,6],[32,11,6],[36,13,7],[57,21,12]];
 timings[WATARU]=[[49,16,6],[53,18,7],[70,28,12]];
 timings[SI]=[[40,13,6],[40,14,6],[42,15,7],[45,16,8],[63,23,13]];
 export function slashTiming(id,step,counter){
