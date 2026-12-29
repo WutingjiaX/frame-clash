@@ -10,7 +10,10 @@ const profiles=[
  [.84,1.56,.51,.56,.32], // shield and rifle
  [.59,1.17,.54,.39,.17], // alternating palm jets
  [.69,1.45,.42,.54,.21], // swivel chair
- [.81,1.48,.48,.51,.30]  // photon rifle
+ [.81,1.48,.48,.51,.30], // photon rifle
+ [.56,1.18,.32,.38,.22], // viewfinder
+ [.68,1.23,.31,.45,.23], // coupled rifles
+ [.74,1.39,.47,.51,.26]  // sword pack rifle
 ];
 function arc(t,start,peak,hold,end){
  return smoothstep(t,start,peak)*(1-smoothstep(t,hold,end))
@@ -30,7 +33,7 @@ export function shotMotion(rig,a,dt,blocked){
     if(m.age<length){
        const c=m.carry??={};
        c.pull=m.side===side?m.pull:0;
-       c.rock=m.rock;c.sink=m.sink;c.turn=m.turn;c.brace=m.brace
+       c.rise=m.side===side?m.rise:0;c.rock=m.rock;c.sink=m.sink;c.turn=m.turn;c.brace=m.brace
     }else m.carry=null;
     m.age=Math.min(dt,.022)*.5;
     m.side=side;
@@ -45,7 +48,7 @@ export function shotMotion(rig,a,dt,blocked){
  const c=m.carry,prev=1-smoothstep(m.age,0,.082);
  const blend=(v,last)=>c?v+(last-v)*prev:v;
  m.pull=blend(travel*m.power*(arm-.21*returnStroke),c?.pull);
- m.rise=lift*m.power*(arc(t,.039,.142,.205,.485)-.21*returnStroke);
+ m.rise=blend(lift*m.power*(arc(t,.039,.142,.205,.485)-.21*returnStroke),c?.rise);
  m.turn=blend(m.side*twist*m.power*(load-.32*returnStroke),c?.turn);
  m.sink=blend(drop*m.power*arc(t,.055,.255,.39,.90),c?.sink);
  m.rock=blend(travel*m.power*(.206*load-.092*returnStroke),c?.rock);

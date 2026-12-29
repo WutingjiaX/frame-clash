@@ -425,7 +425,9 @@ export class Mounted{
       const charge=m?.phase==='wind'?sat(1-m.left/modules[p.id].wind):0;
       const open=inspecting?.34+.66*show:live?Math.min(1,.18+charge*1.55):fire?1:m?.phase?.length?.68:.02;
       p.out=damp(p.out,open,fire?32:12,dt);
-      if(live&&m.phase!=='wind'||!modules[p.id].auto&&burn&&m.flare>.17)p.out=1;
+      // The deployment track and the targeting pivot need separate clocks.
+      // Preload during windup, then drive the doors open under recoil.
+      if(live&&m.phase!=='wind'||burn)p.out=damp(p.out,1,35,dt);
       p.pose(p.out,burn?1-m.flare/.24:1);
       // A correction from the host may rotate the hull by a quarter turn
       // in a single frame. Preserve world bearing at a wall during recovery.
@@ -438,7 +440,7 @@ export class Mounted{
       const pos=p.link.position;
       const driveTarget=aim?(burn||p.heat>0||m.phase!=='wind'?1:sat(charge*1.8)):inspecting?show*.74:0;
       p.drive=damp(p.drive,driveTarget,aim?42:9,dt);
-      if(aim&&(burn||p.heat>0))p.drive=1;
+      if(aim&&(burn||p.heat>0))p.drive=damp(p.drive,1,26,dt);
       const rise=p.drive;
       if(s){
         const kick=a?.sprinting||a?.dash||a?.act?.kind==='orbit';
@@ -515,6 +517,23 @@ export class Mounted{
            if(body.some(b=>b.intersectsBox(p.box))||obstacle(a,sim,ext.copy(p.box).applyMatrix4(root.matrixWorld))){
               resolve(p,body,dt,rise,a,sim,root)
            }else break
+        }
+        // The animated muzzle can be off-axis from the gimbal. Check it
+        // after the last aim correction, including the tail of the windup.
+        if(needLane){
+           localTarget.copy(p.focus).applyMatrix4(rootSpace);
+           const exit=p.muzzle.getWorldPosition(tmp).applyMatrix4(rootSpace);
+           if(obstructed(body,exit,localTarget)){
+              const muzzle=exit.clone(),candidate=V();
+              for(const offset of contactPoints){
+                 option.addVectors(pos,offset);
+                 if(!openAt(p,body,option,a,sim,root))continue;
+                 if(obstructed(body,candidate.addVectors(muzzle,offset),localTarget))continue;
+                 pos.copy(option);
+                 p.box.copy(p.relative).translate(pos);
+                 break
+              }
+           }
         }
         p.last.copy(pos)
       }

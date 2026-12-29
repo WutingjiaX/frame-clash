@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {shotMotion} from '../src/shotMotion.js';
 
-for(const id of [0,1,2,3,4,5,6])for(const hz of [30,60,120]){
+for(const id of [0,1,2,3,4,5,6,7,8,9])for(const hz of [30,60,120]){
  const rig={id},a={recoilTime:0,shots:0,gunSide:-1};
  const tick=(cancel=false)=>shotMotion(rig,a,1/hz,cancel);
  assert.equal(tick().pull,0);
@@ -25,4 +25,4 @@ for(const id of [0,1,2,3,4,5,6])for(const hz of [30,60,120]){
  a.down=true;
  assert.equal(tick().sink,0)
 }
-console.log('Shot motion OK, seven rigs at 30/60/120 Hz');
+console.log('Shot motion OK, ten profiles at 30/60/120 Hz');

@@ -1,3 +1,4 @@
+import { beginPerformance, finishPerformance } from './rig/performance.js';
 import {shotMotion} from './shotMotion.js';
 import {contactPhase} from './melee.js';
 import {SwingBlend,swingClip,swingProgress,aimLimb} from './swingMotion.js';
@@ -61,6 +62,7 @@ export class Employee{
     }
  }
  pose(a,t,dt,showcase=false){
+    beginPerformance(this, a, dt, showcase);
    this.carry.begin(a,a.act?.kind==='slash'?a.act:null,dt);
    for(const [o,r] of this.reset){o.position.copy(r.position);o.quaternion.copy(r.quaternion)}
    const act=a.act,hit=a.reaction||0,slash=act?.kind==='slash',u=act?sat(act.t/act.len):0;
@@ -131,6 +133,7 @@ export class Employee{
       const phase=swingProgress(act)-contactPhase(act),edge=this.blades[0];
       aimLimb(this.root,this.arms[0],act.step===1?edge.tip:edge.base,1-smoothstep(Math.abs(phase),.028,.174))
    }
+    finishPerformance(this, a, dt, showcase);
    poseRecovery(this,a);settleRecovery(this,a);
    this.mat.emissive.setRGB(hit*.72,hit*.14,hit*.04)
  }

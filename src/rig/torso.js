@@ -176,6 +176,14 @@ export function poseTorso(sample) {
   if (!attacking || rig.laneCut !== a.attackNum) rig.clearLane = false;
   rig.laneCut = a.attackNum;
   if (attacking && overhead) rig.clearLane = true;
+  // At knife range the next aim point can land inside the advancing
+  // shoulder. Shift weight onto the rear foot before the dorsal shot.
+  const space = overhead && attacking
+    ? 1 - smoothstep(Math.hypot(a.p.x - dorsal.aim.x, a.p.z - dorsal.aim.z), 4.8, 7.8)
+    : 0;
+  const tuck = ease('railClearance', space, space ? 32 : 13);
+  hip.rotation.x -= tuck * 0.29;
+  hip.position.z -= tuck * 0.78;
   const cutFollow = rig.clearLane
     ? follow * smoothstep(phase, 0.205, 0.34)
     : smoothstep(phase, 0.201, 0.32) * (1 - 0.62 * smoothstep(u, 0.76, 1));

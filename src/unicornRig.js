@@ -1,3 +1,4 @@
+import { beginPerformance, finishPerformance } from './rig/performance.js';
 import { T, group, sides, damp, sat, smoothstep as ease } from './common.js';
 import { hardMaterial } from './geometry.js';
 import { installCradle, poseRecovery, settleRecovery } from './recoveryMotion.js';
@@ -170,6 +171,7 @@ export class UnicornRig {
     return null;
   }
   pose(a, t, dt, park = false) {
+    beginPerformance(this, a, dt, park);
     const p = this.parts,
       h = a.act,
       i = h?.rx,
@@ -190,6 +192,7 @@ export class UnicornRig {
     this.mat.userData.flash.value = (a.flash || 0) * 0.7;
     animateUnicorn(this, a, t, dt, run, park);
     for (const node of this.links) this.transition.mix(node);
+    finishPerformance(this, a, dt, park);
     poseRecovery(this, a);
     settleRecovery(this, a);
   }

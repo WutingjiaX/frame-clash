@@ -1,3 +1,4 @@
+import { beginPerformance, finishPerformance } from './rig/performance.js';
 import {UnicornRig} from "./unicornRig.js";
 import { HINU, SIEGE, RAPTOR, PT30, poseFor } from './content/roster.js';
 import { samplePose } from './rig/drive.js';
@@ -31,6 +32,7 @@ function glowTube(parent, light, outer, radius, length, alpha = 1) {
     blending: outer ? T.AdditiveBlending : T.NormalBlending
   });
   const mesh = new T.Mesh(asset('salvage', 'Edge'), mat);
+  mesh.userData.beamLength = length;
   mesh.scale.set(radius, length, radius);
   mesh.position.y = length / 2;
   mesh.renderOrder = outer ? 6 : 5;
@@ -306,6 +308,7 @@ export class Frame {
     this.crouch = 0;
   }
   pose(a, t, dt, showcase = false) {
+    beginPerformance(this, a, dt, showcase);
     if (showcase && this.sf) return freedom.park(this, t);
     if (showcase && this.pt) return pt.park(this, t);
     const sample = samplePose(this, a, t, dt, showcase);
@@ -313,6 +316,7 @@ export class Frame {
     plantLegs(sample, spine);
     poseArms(sample, spine);
     driveEquipment(sample, spine);
+    finishPerformance(this, a, dt, showcase);
     if (showcase && this.impulse) {
       // Let the shoulders frame the face and keep the fins clear of the grips.
       this.body.rotateX(0.034);

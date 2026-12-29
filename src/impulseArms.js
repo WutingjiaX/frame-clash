@@ -17,6 +17,22 @@ export function hold(r,i,target,rotation,weight){
    axis.normalize();
    pole.set(.96*s,-.46,-.65);
    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+   // A reach through the pole can flip the elbow by half a turn. Transport
+   // the previous bend plane about the shoulder-to-grip line. Only the
+   // swivel changes, preserving reach and blade orientation at contact.
+   const prev=r.performancePose?.poles[i];
+   if(prev&&weight>.95){
+      if(prev.lengthSq()>.5){
+         prev.addScaledVector(axis,-prev.dot(axis));
+         if(prev.lengthSq()>.0001){
+            prev.normalize();
+            const turn=Math.atan2(v.crossVectors(prev,pole).dot(axis),prev.dot(pole));
+            const max=r.performancePose.dt*17;
+            pole.copy(prev).applyAxisAngle(axis,T.MathUtils.clamp(turn,-max,max))
+         }
+      }
+      prev.copy(pole)
+   }else prev?.setScalar(0);
    joint.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-along*along)));
    upper.setFromUnitVectors(down,v.copy(joint).normalize());
    fore.setFromUnitVectors(down,axis.multiplyScalar(d).sub(joint).normalize());

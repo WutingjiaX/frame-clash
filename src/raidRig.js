@@ -85,7 +85,15 @@ export function raidRig(body,sim){
        }
     });
     solveLeg.forEach((solve,i)=>solve(t>0?sim.feet[i]:null,heading,body.scale.y,-origin.y));
-    rig.mask.rotation.x=(t<stagger?.23:.055)+.07*u;
+    // Follow the outgoing salvo with the sensor head. Fixed hull guns
+    // keep their authoritative muzzle and damage volumes.
+    let brace=0,recoil=0;
+    for(const cue of sim.pattern){
+       const age=t-cue.fire;
+       if(age<0)brace=Math.max(brace,clamp((t-cue.start)/.42,0,1)*clamp(-age/.08,0,1));
+       else recoil=Math.max(recoil,Math.sin(Math.PI*clamp(age/.3,0,1))*(cue.kind==='lance'?1:.48))
+    }
+    rig.mask.rotation.x=(t<stagger?.23:.055)+.07*u+.085*brace-.115*recoil;
     rig.mask.rotation.y=.086*Math.sin(t*1.3)*(1-u);
     if(siege){
        const [angle,lift,travel]=discPose(u);

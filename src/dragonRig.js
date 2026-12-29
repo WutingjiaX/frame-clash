@@ -1,3 +1,4 @@
+import { beginPerformance, finishPerformance } from './rig/performance.js';
 import {T,PI,V,UP,group,sides,clamp,sat,smoothstep as ease} from './common.js';
 import {hardMaterial} from './geometry.js';
 import {installCradle,poseRecovery,settleRecovery} from './recoveryMotion.js';
@@ -96,6 +97,7 @@ export class DragonRig{
     this.pose({},0,0,true)
  }
  pose(a,t,dt,park=false){
+    beginPerformance(this, a, dt, park);
     const f=formOf(a),asc=f==='super',h=a.act,cut=h?.kind==='slash',i=h?.dragon;
     // The opening catch already has an authored draw. Blend chained cuts only.
     this.carry.begin(a,cut?h:null,dt,false);
@@ -263,6 +265,7 @@ export class DragonRig{
     blade.scale.setScalar(scale);
     this.swing=cut?1:0;
     if(this.carry.fade)for(const node of this.carry.parts.keys())this.carry.mix(node);
+    finishPerformance(this, a, dt, park);
     poseRecovery(this,a);settleRecovery(this,a)
  }
  destroy(){this.mat.dispose();this.root.removeFromParent()}

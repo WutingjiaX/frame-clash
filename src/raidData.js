@@ -31,9 +31,19 @@ export function deployment(time,start){
 export function discPose(u){
  return [Math.PI*.5*u,213*Math.sin(u*Math.PI*.5),124*u*u]
 }
-export function armPitch(part,t,start,burst,stagger){
+export function armPitch(part,t,start,burst,stagger,siege=false){
  if(t<stagger)return .19*Math.sin((stagger-t)*3);
  const age=t-start;
- const raise=ease(age/.43)*(1-ease((age-1)/.61));
- return -.035*Math.sin(2*t+part)*(1-raise)-.93*raise-.35*burst
+ // Finger beams and rocket barrages have different rail dwell times.
+ // Lead with one shoulder, preload, fire in pulses and release the brace.
+ const cycle=siege?.065:.04;
+ const fire=siege?1.24:.69;
+ const local=age-(part===2?.043:0);
+ const load=ease(local/.11)*(1-ease((local-.11)/.15));
+ const raise=ease((local-.052)/(siege?.69:.365))*(1-ease((age-fire-.31)/(siege?.53:.61)));
+ const volley=age-fire+cycle*3;
+ const impulse=ease(volley/.11)*(1-ease((volley-cycle*6)/.24));
+ const kick=impulse*(.055+.024*Math.sin(volley*Math.PI*2/cycle));
+ const settle=ease((age-fire-.35)/.32)*(1-ease((age-fire-.67)/.27));
+ return -.035*Math.sin(2*t+part)*(1-raise)+.092*load-.93*raise-kick+.076*settle-.35*burst
 }

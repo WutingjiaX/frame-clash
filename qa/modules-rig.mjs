@@ -140,6 +140,7 @@ try{
            rig.root.position.copy(a.p);rig.root.rotation.y=a.yaw;
            if(!a.hitStop)rig.pose(a,sim.t,n===0?1:1/60);
            const action=a.act?.kind|| (a.guard?'guard':a.stun?'stun':a.dash?'dash':a.rocketTime?'rocket':a.aim?'aim':'free');types.add(action);if(a.overdrive)types.add('overdrive');
+           if(a.act?.kind==='slash'&&a.act.over)types.add('finisher');
            pods.update(sim.t,1/60,a,sim);
            inspect(pods,code,n,action)
          }
@@ -151,7 +152,7 @@ try{
  }
  writeFileSync(all?'shots/modules-rig-all.json':'shots/modules-rig.json',JSON.stringify(records,null,2)+'\n');
  for(const r of records){
-    assert.equal(r.pairs,inventory.length*3);assert.ok(r.types.includes(['ult','ult','overdrive','ult','assemble','sign','collapse','ult','slash'][r.id]));assert.equal(r.notFinite,0);
+    assert.equal(r.pairs,inventory.length*3);assert.ok(r.types.includes(['ult','ult','overdrive','ult','assemble','sign','collapse','ult','ult','finisher','ult','ult'][r.id]));assert.equal(r.notFinite,0);
     assert.equal(r.hidden,0);assert.equal(r.masked,0);assert.ok(r.shoots>0);assert.ok(r.types.includes('slash'));
     assert.equal(r.collisions,0);assert.equal(r.disjoint,0);assert.equal(r.unmounted,0);assert.equal(r.brokenLink,0)
  }

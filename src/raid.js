@@ -74,7 +74,7 @@ export class Raid extends Battle {
  pitch(i){
     const swing=(this.feet[0].p.y-this.feet[1].p.y)*(i===1?1:-1);
     const idle=clamp(this.t-this.armAt-1.2,0,1)*(1-this.deployed);
-    return armPitch(i,this.t,this.armAt,this.deployed,this.stagger)+swing*.106*idle
+    return armPitch(i,this.t,this.armAt,this.deployed,this.stagger,!!this.cfg.boss)+swing*.106*idle
  }
  place(dt){
     this.hull.dirty=true;
@@ -198,8 +198,8 @@ export class Raid extends Battle {
        const q={part,kind,from,to,start:this.t,fire:this.t+delay,width,power};
        if(kind==='beam'||kind==='lance'){
           q.aim=to;q.to=V();this.aimRay(q);
-          if(mount)q.mount=mount
        }
+       if(mount)q.mount=mount;
        this.pattern.push(q)
     };
     const arms=()=>{
@@ -211,7 +211,7 @@ export class Raid extends Battle {
           const from=this.socket(muzzle,i);
           for(let j=-2-phase;j<=2+phase;j++){
              const r=j*2.4,offset=V(Math.cos(this.heading)*r*2,Math.sin(j*2)*2,-Math.sin(this.heading)*r*2);
-             if(siege)cue(i,'rocket',from,aim.clone().add(offset),1.24+.065*j,6,138);
+             if(siege)cue(i,'rocket',from,aim.clone().add(offset),1.24+.065*j,6,138,muzzle);
              else cue(i,'beam',from,aim.clone().add(offset),.69+.04*j,.53,106,muzzle)
           }
        }
@@ -283,7 +283,7 @@ export class Raid extends Battle {
        if(q.done)continue;
        if(q.mount){
           q.from=this.socket(q.mount,q.part);
-          this.aimRay(q)
+          if(q.aim)this.aimRay(q)
        }
        if(q.fire>this.t)continue;
        q.done=true;
