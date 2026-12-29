@@ -165,11 +165,11 @@ export function poseArms(sample, spine) {
       ex -= 0.37 * shot.brace;
       ay -= 0.36 * shot.turn;
     }
-    ax += 0.51 * launch + 0.29 * back;
+    ax += 0.71 * launch + 0.38 * back;
     az += s * (0.35 * launch + 0.37 * stop + 0.34 * hitDrive);
     if (rig.id !== RAPTOR && attacking && s !== side && !raw.over) {
-      ax += 0.56 * wind - 0.46 * follow;
-      az += s * (0.42 * wind + 0.38 * drive);
+      ax += 0.76 * wind - 0.68 * follow;
+      az += s * (0.59 * wind + 0.55 * drive);
       ex -= 0.32 * wind;
     }
     if (broken(a, s > 0 ? SHIELD : WEAPON) && !support && !attacking && !rig.custom) {

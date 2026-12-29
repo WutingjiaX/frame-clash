@@ -195,13 +195,13 @@ export function poseTorso(sample) {
     hip.position.y -= 0.36 * settle;
     rig.head.rotation.x += 0.29 * wind;
   }
-  hip.position.y -= 0.47 * coil + shot.sink + 0.34 * launch + 0.39 * stop + 0.34 * trail + 0.31 * hitDrive;
-  hip.position.z -= 0.63 * coil + 0.39 * shot.pull + 0.21 * shot.brace + 0.31 * stop - 0.47 * trail;
-  hip.position.x += 0.11 * shot.turn - 0.16 * bank * launch + 0.16 * side * trail;
+  hip.position.y -= 0.59 * coil + shot.sink + 0.48 * launch + 0.56 * stop + 0.45 * trail + 0.43 * hitDrive;
+  hip.position.z -= 0.79 * coil + 0.46 * shot.pull + 0.21 * shot.brace + 0.47 * stop - 0.64 * trail;
+  hip.position.x += 0.22 * shot.turn - 0.34 * bank * launch + 0.32 * side * trail;
   hip.rotation.y += 0.26 * shot.turn - 0.27 * bank * launch;
-  body.rotation.x += 0.32 * surge * launch - 0.25 * stop - 0.32 * back - 0.12 * hitDrive - shot.rock + 0.23 * trail;
-  body.rotation.y += 0.74 * shot.turn + 0.32 * torque + 0.52 * handed * trail;
-  body.rotation.z += 0.37 * shot.turn + 0.27 * lateral + 0.21 * handed * trail;
+  body.rotation.x += 0.39 * surge * launch - 0.33 * stop - 0.42 * back - 0.12 * hitDrive - shot.rock + 0.23 * trail;
+  body.rotation.y += 0.74 * shot.turn + 0.44 * torque + 0.64 * handed * trail;
+  body.rotation.z += 0.37 * shot.turn + 0.34 * lateral + 0.27 * handed * trail;
   rig.head.rotation.x += 0.72 * shot.rock - 0.21 * surge * launch + 0.14 * stop - 0.15 * trail;
   rig.head.rotation.y -= 0.88 * shot.turn + 0.43 * handed * trail;
   rig.head.rotation.z -= 0.29 * shot.turn;

@@ -42,16 +42,18 @@ export function shotMotion(rig,a,dt,blocked){
  const t=m.age/length;
  // Keep the impact fast. Give the recoil apex, counterstroke and return
  // independent time, so a heavy round doesn't slow the input response.
- const arm=arc(t,0,.084,.175,.49);
- const load=arc(t,.022,.143,.246,.59);
- const returnStroke=arc(t,.36,.565,.63,.94);
+ // Stagger the kick along the chain. The weapon is already returning
+ // as the knees bottom out. A second shot starts from this exact pose.
+ const arm=arc(t,0,.079,.19,.52);
+ const load=arc(t,.028,.159,.266,.605);
+ const returnStroke=arc(t,.365,.59,.68,.98);
  const c=m.carry,prev=1-smoothstep(m.age,0,.082);
  const blend=(v,last)=>c?v+(last-v)*prev:v;
- m.pull=blend(travel*m.power*(arm-.21*returnStroke),c?.pull);
- m.rise=blend(lift*m.power*(arc(t,.039,.142,.205,.485)-.21*returnStroke),c?.rise);
- m.turn=blend(m.side*twist*m.power*(load-.32*returnStroke),c?.turn);
- m.sink=blend(drop*m.power*arc(t,.055,.255,.39,.90),c?.sink);
- m.rock=blend(travel*m.power*(.206*load-.092*returnStroke),c?.rock);
+ m.pull=blend(travel*m.power*(1.24*arm-.23*returnStroke),c?.pull);
+ m.rise=blend(lift*m.power*(1.31*arc(t,.037,.142,.235,.53)-.25*returnStroke),c?.rise);
+ m.turn=blend(m.side*twist*m.power*(1.24*load-.41*returnStroke),c?.turn);
+ m.sink=blend(drop*m.power*1.29*arc(t,.058,.272,.415,.92),c?.sink);
+ m.rock=blend(travel*m.power*(.255*load-.119*returnStroke),c?.rock);
  m.brace=blend(arc(t,0,.16,.55,1),c?.brace);
  m.hold=1-smoothstep(t,.72,1);
  return m

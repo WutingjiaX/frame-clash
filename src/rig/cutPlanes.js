@@ -55,13 +55,17 @@ export function loadCut(rig, swing) {
   if (!p) return;
   const load = amount * smoothstep(u, 0, 0.15) * (1 - smoothstep(phase, -0.14, 0.04));
   const pass = amount * smoothstep(phase, -0.14, 0.19) * (1 - smoothstep(u, 0.66, 1));
+  // The hips lead on the backswing and brake first. The shoulders
+  // cross the centre later and continue to carry the edge past the hit.
+  const pivot = amount * smoothstep(u, 0, 0.16) * (1 - smoothstep(u, 0.71, 1));
+  const hips = (2 * smoothstep(phase, -0.22, 0.105) - 1) * pivot * p.turn;
   const turn = (pass - load) * p.turn;
-  rig.hip.position.y -= p.drop * (load + 0.43 * pass);
-  rig.hip.position.z += p.reach * (drive - 0.61 * load + 0.42 * pass);
-  rig.hip.rotation.y += 0.41 * turn;
-  rig.body.rotation.y += 0.59 * turn;
-  rig.body.rotation.z += p.bank * (load - pass);
+  rig.hip.position.y -= p.drop * (1.37 * load + 0.78 * pass);
+  rig.hip.position.z += p.reach * (drive - 1.17 * load + 0.79 * pass);
+  rig.hip.rotation.y += 0.69 * hips;
+  rig.body.rotation.y += 0.78 * turn;
+  rig.body.rotation.z += p.bank * (1.26 * load - 1.31 * pass);
   rig.body.rotation.x += 0.13 * drive + 0.09 * p.rise * (load - pass);
-  rig.head.rotation.y -= 0.81 * turn;
+  rig.head.rotation.y -= 0.81 * turn + 0.48 * hips;
   rig.head.rotation.x -= 0.08 * p.rise * (load - pass);
 }

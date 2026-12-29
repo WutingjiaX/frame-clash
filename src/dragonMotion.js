@@ -67,8 +67,10 @@ export function dragonMotion(a,grip,off,axis){
       if(asc)axis.y-=.2*windowAt(t,1.7,impactAt,impactAt,1.9);
       const lift=windowAt(t,.59,1.15,1.59,impactAt),sink=windowAt(t,1.67,1.91,2.13,2.48);
       const drawBack=asc?0:windowAt(t,0,.16,.16,.48);
-      pitch=-.27*lift+.29*sink;yaw=-.61*drawBack;roll=-.15*drawBack;
-      rise=lift*2.66-sink*.34;step=lift*.72+sink*.83;
+      // Dip before takeoff, arch at the apex, compress on landing.
+      const push=windowAt(t,.32,.57,.66,.96);
+      pitch=.18*push-.38*lift+.37*sink;yaw=-.83*drawBack;roll=-.23*drawBack;
+      rise=lift*3.16-sink*.49-.42*push;step=lift*.67+sink*1.12-.38*push;
       fan=.42*lift;bind=windowAt(t,.275,.46,2.15,2.42);
       charge=windowAt(t,.42,1.2,2.08,2.48);
       if(t>1.56&&t<2.04)trail=1
@@ -110,7 +112,7 @@ export function dragonMotion(a,grip,off,axis){
       const thrust=i===6,wind=windowAt(t,0,.21,.23,.32),release=windowAt(t,.24,.32,thrust?.64:.5,h.len);
       sample(thrust?lightning:frost,t,grip,axis);
       const follow=thrust?0:windowAt(t,.32,.47,.5,h.len);
-      yaw=-.69*wind+.81*follow;
+      yaw=-.84*wind+.97*follow;
       pitch=-.15*wind+.16*release;roll=.16*wind-.15*follow;
       step=.92*release-.4*wind;rise=-.22*wind+.13*release;
       off.lerp(V(1.73,.43,2.22),wind).lerp(V(4.04,-.54,-.7),release);
@@ -128,7 +130,7 @@ export function dragonMotion(a,grip,off,axis){
       sample(launch,t,grip,axis);
       const crouch=windowAt(t,0,.18,.26,.36),lift=windowAt(t,.36,.48,.53,.65);
       yaw=-.66*crouch+.46*lift;pitch=.27*crouch-.27*lift;
-      rise=-.42*crouch+.83*lift;step=.92*(crouch+lift);fan=.29*lift;
+      rise=-.65*crouch+1.19*lift;step=1.16*(crouch+lift);fan=.29*lift;
       bind=windowAt(t,.11,.25,.53,.65);
       if(t>.24&&t<.55)trail=1
    }else if(i===6){

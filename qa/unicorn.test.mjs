@@ -10,6 +10,7 @@ import { Battle } from '../src/battle.js';
 import { RX0, SF, T, V } from '../src/common.js';
 import { HINU } from '../src/content/roster.js';
 import { commandArray } from '../src/axiom.js';
+import { trailsFor } from '../src/fx/motion.js';
 import { showcase } from '../src/showcase.js';
 
 function sortie(enemy = 1) {
@@ -126,6 +127,12 @@ test('RX-0 live GLB keeps each muzzle on its own shot and the active blade on th
       rig.root.position.copy(a.p);
       rig.root.rotation.y = a.yaw;
       rig.pose(a, s.t, 1 / 120);
+      if (m.key === 'K' && !a.airborne) {
+        for (const blade of rig.blades) {
+          if (blade.node.visible)
+            assert.ok(rig.root.worldToLocal(blade.tip.getWorldPosition(V())).y >= 0.25, m.name + ' below deck');
+        }
+      }
       for (const link of rig.links)
         assert.ok(Math.abs(link.quaternion.lengthSq() - 1) < 1e-5, m.name + ' ' + link.name);
       for (const e of s.drain()) {
@@ -273,4 +280,57 @@ test('RX-0 fifth strike loads both elbows, then drops or spreads before the magn
     else assert.ok(release.every((p) => p.y < 4));
     rig.destroy();
   }
+});
+
+test('RX-0 catches short parries and banks with the dash at different render rates', async () => {
+  installRig(
+    'unicorn',
+    await readRigid(await readFile(new URL('../assets/foundry/unicorn.glb.gz', import.meta.url)))
+  );
+  for (const hz of [30, 60, 120]) {
+    const { a } = sortie();
+    a.yaw = 0;
+    const rig = new UnicornRig(new T.Scene(), RX0, 0);
+    let frame = 0;
+    const pose = (seconds) => {
+      for (let n = 0; n < seconds * hz; n++) rig.pose(a, ++frame / hz, 1 / hz);
+    };
+    pose(0.5);
+    const rest = rig.hip.position.clone();
+    a.counter = 0.86;
+    pose(0.1);
+    assert.ok(rig.drive.guard > 0.9);
+    assert.ok(rig.shield.getWorldPosition(V()).z > 1.55);
+    assert.ok(rest.y - rig.hip.position.y > 0.33);
+    a.counter = 0;
+    pose(0.5);
+    assert.ok(rig.hip.position.distanceTo(rest) < 0.06);
+    for (const sign of [-1, 1]) {
+      a.dash = 0.18;
+      a.ddir = V(sign, 0, 0);
+      pose(0.1);
+      assert.ok((rig.hip.position.x - rest.x) * sign > 0.4);
+      assert.ok(rig.body.rotation.z * sign < -0.25);
+      a.dash = 0;
+      pose(0.5);
+      assert.ok(rig.hip.position.distanceTo(rest) < 0.06);
+    }
+    rig.destroy();
+  }
+});
+
+test('RX-0 ultimate keeps a continuous ribbon across contact and splits at the next draw', () => {
+  const { a } = sortie();
+  a.act = { rx: 4, t: 0.4, len: 3, cuts: 0 };
+  const rig = { blades: [{ node: { visible: true }, tip: new T.Group() }], cutIndex: 0 };
+  const trail = { nodes: [], update() {} };
+  const draw = () => trailsFor({ glow() {} }, { rig, trails: [trail] }, a, 0, 0, 1 / 60);
+  draw();
+  trail.nodes.push({});
+  a.act.cuts++;
+  draw();
+  assert.equal(trail.nodes.length, 1);
+  rig.cutIndex++;
+  draw();
+  assert.equal(trail.nodes.length, 0);
 });

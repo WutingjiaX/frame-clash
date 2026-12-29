@@ -36,13 +36,15 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       trails[i].life = h.form ? (h.form === 'cleave' ? 0.21 : 0.138) : h.knife ? 0.115 : h.assault ? 0.175 : 0.278;
     }
     if (a.st.unicorn && on) {
-      trails[i].life = h.rx === 3 ? .064 : h.tonfa || h.rx === 4 ? .102 : .155;
+      trails[i].life = h.rx === 3 ? .092 : h.tonfa || h.rx === 4 ? .154 : .224;
     }
     if (a.st.dragon && on) {
       trails[i].life = h.dragon === 2 ? .092 : .17;
       trails[i].color.setHex(rig.form === 'tiger' ? 0x80eaff : 0xffc330);
     }
-    const swing = h?.rx===4 ? 'rx'+h.cuts : special ? h.dragon + '/' + rig.trail : a.attackNum;
+    // Counting hits here used to erase the arc on the very frame the
+    // blade landed. A new arc starts with the next draw, even on a miss.
+    const swing = h?.rx === 4 ? -(a.attackNum * 8 + rig.cutIndex + 1) : special ? h.dragon + '/' + rig.trail : a.attackNum;
     if (on && trails[i].swing !== swing) {
       trails[i].nodes.length = 0;
       trails[i].swing = swing;
@@ -50,7 +52,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
     trails[i].update(on, a.hitStop && on ? dt * 0.23 : dt);
     if (on) {
       const tip = b.tip.getWorldPosition(V());
-      const hue = h.form ? 0xff2442 : h.knife ? 0xffc868 : h.assault ? 0xff1741 : rig.motion ? b.edgeColor : c;
+      const hue = h.form ? 0xff2442 : h.knife ? 0xffc868 : h.assault ? 0xff1741 : rig.motion || a.st.unicorn ? b.edgeColor : c;
       fx.glow(tip, h.knife ? 0.88 : 1.92, hue, h.knife ? 0.46 : 0.68);
       if (h.assault && !h.step && phase < 0 && a.v.lengthSq() > 400) {
         const from = b.base.getWorldPosition(V()),

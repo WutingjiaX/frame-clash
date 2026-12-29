@@ -1,3 +1,4 @@
+import { clearDeck } from './rig/rxDrive.js';
 import { launcherOn } from './rig/rxLauncher.js';
 import { beginPerformance, finishPerformance } from './rig/performance.js';
 import { T, group, sides, damp, sat, smoothstep as ease } from './common.js';
@@ -191,6 +192,7 @@ export class UnicornRig {
     animateUnicorn(this, a, t, dt, run, park);
     for (const node of this.links) this.transition.mix(node);
     finishPerformance(this, a, dt, park);
+    clearDeck(this, a);
     poseRecovery(this, a);
     settleRecovery(this, a);
   }
