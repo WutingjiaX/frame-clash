@@ -1,5 +1,6 @@
-import { V, clamp } from './common.js';
-import { active, centerOf, right, forward, dist, bearing } from './simulation/rules.js';
+import { emission, safeEmission } from './rxMounts.js';
+import { clamp } from './common.js';
+import { active, centerOf, forward, dist, bearing } from './simulation/rules.js';
 import { torqueAt } from './dynamics.js';
 import { fireRay } from './beamClash.js';
 
@@ -56,9 +57,7 @@ function magnum(sim, a, b, final) {
     if (!a.mag) a.reload = a.st.reload;
   }
   const f = forward(a.yaw),
-    origin = centerOf(a, 5.7);
-  let from = origin.clone().addScaledVector(right(a.yaw), 1.45).addScaledVector(f, 6.2);
-  if (dist(a, b) < 10 || sim.coverHit(origin, from).cover) from = origin;
+    from = safeEmission(sim, a, 'magnum', b);
   const dir = sim.aimAt(a, b, from, 9000, 0);
   const to = from.clone().addScaledVector(dir, a.st.range);
   let hit = sim.collide(from, to, a.team, final ? 0.99 : 0.46);
@@ -72,7 +71,7 @@ function magnum(sim, a, b, final) {
   }
   a.kick.addScaledVector(f, final ? -32 : -19);
   torqueAt(a, from, f, final ? -1120 : -740);
-  sim.emit('shoot', { a, pos: from, magnum: true, final, charged: true });
+  sim.emit('shoot', { a, pos: from, socket: 'magnum', dir, magnum: true, final, charged: true });
   fireRay(
     sim,
     {
@@ -80,6 +79,7 @@ function magnum(sim, a, b, final) {
       from,
       to: hit.point,
       kind: 'charged',
+      socket: 'magnum',
       magnum: true,
       width: final ? 1.5 : 0.83,
       duration: final ? 0.39 : 0.205,
@@ -93,15 +93,13 @@ function magnum(sim, a, b, final) {
   );
 }
 
-export function shieldOffset(t, i) {
-  const theta = (i * Math.PI * 2) / 3 + t * 1.6;
-  const r = clamp((t - 0.16) * 3, 0, 1) * clamp((3.57 - t) * 2.6, 0, 1);
-  return V(11 * r * Math.sin(theta), 6 + 5.4 * r * Math.cos(theta), 3 * r);
-}
 function lunge(sim, a, h, reach, speed) {
   const b = h.target,
     d = dist(a, b);
-  if (!active(b)) return false;
+  if (!active(b)) {
+    h.velocity = null;
+    return false;
+  }
   a.yaw = bearing(a, b);
   const gap = d - (b.meleeRadius || 0);
   h.velocity = b.p
@@ -119,15 +117,14 @@ function strike(sim, a, h, power, last, side) {
 function finisher(sim, a, h) {
   const { nt, t, target: b } = h;
   const start = nt ? 1.18 : 0.68;
-  if (nt && h.tick < 6 && t > 0.47 + h.tick * 0.11) {
+  if (nt && h.tick < 6 && t > 0.47 + h.tick * 0.08) {
     const i = h.tick++;
-    const from = shieldOffset(t, i % 3)
-      .applyAxisAngle(V(0, 1, 0), a.yaw)
-      .add(a.p);
-    sim.cast(a, from, centerOf(b), 39, 'gatling', 0.32, 0.14);
+    const socket = 'pod' + (i % 3) + (i < 3 ? 'R' : 'L');
+    const from = emission(a, socket, b);
+    sim.cast(a, from, centerOf(b), 39, 'gatling', 0.32, 0.14, false, socket);
   }
   if (t > start - 0.29 && t < (nt ? 2.59 : 2.26)) {
-    const contact = lunge(sim, a, h, 11, 169);
+    const contact = lunge(sim, a, h, 9.25, 169);
     const i = h.cuts || 0;
     if (contact && i < 5 && t > start + i * 0.274) {
       h.cuts = i + 1;
@@ -152,7 +149,7 @@ export function rxAction(sim, a, h) {
     h.len = t + 0.054;
   } else if (rx === 5 && !nt && t > 0.31 && !h.tick) {
     h.tick++;
-    const from = centerOf(a, 6.4).addScaledVector(right(a.yaw), 1.52);
+    const from = safeEmission(sim, a, 'launcher', b);
     const v = sim.aimAt(a, b, from, 146).multiplyScalar(146);
     sim.shots.push({
       key: ++sim.lastID,
@@ -168,7 +165,7 @@ export function rxAction(sim, a, h) {
       gravity: 0
     });
     a.kick.addScaledVector(forward(a.yaw), -12);
-    sim.emit('shoot', { a, pos: from, heavy: true });
+    sim.emit('shoot', { a, pos: from.clone(), socket: 'launcher', dir: v.clone().normalize(), heavy: true });
   } else if (rx === 2) {
     if (nt) {
       if (t > 0.21 && !h.tick) {
@@ -176,16 +173,21 @@ export function rxAction(sim, a, h) {
         hijack(sim, a, b);
       }
     } else if (h.tick < 16 && t > 0.17 + h.tick * 0.062) {
-      const from = centerOf(a, 5.68).addScaledVector(right(a.yaw), -1.64 + (h.tick++ % 2 ? 0.26 : -0.26));
-      sim.cast(a, from, sim.aimPoint(a, b, from, 2200), 24, 'gatling', 0.145, 0.078);
+      const socket = h.tick++ % 2 ? 'shieldR' : 'shieldL';
+      const from = safeEmission(sim, a, socket, b);
+      sim.cast(a, from, sim.aimPoint(a, b, from, 2200), 24, 'gatling', 0.145, 0.078, false, socket);
     }
-  } else if ((rx === 3 || (rx === 5 && nt)) && t > 0.09 && t < h.len - 0.13) {
-    const close = lunge(sim, a, h, nt ? 10 : 8, nt ? 129 : 99);
-    if (close && !h.connected) {
+  } else if ((rx === 3 || (rx === 5 && nt)) && !h.connected && t > 0.09 && t < h.len - 0.13) {
+    const close = lunge(sim, a, h, nt ? 8.8 : 5.85, nt ? 129 : 99);
+    if (close) {
       h.connected = true;
+      h.contactTime = t;
+      // Do not carry the last dash velocity through hitstop and recovery.
+      h.velocity.setScalar(0);
       strike(sim, a, h, rx === 5 ? 361 : nt ? 318 : 224, false, 0);
       h.len = t + 0.19;
     }
   }
+  if ((rx === 3 || (rx === 5 && nt)) && t >= h.len - 0.13 && !h.connected) h.velocity = null;
   if (t >= h.len) a.act = null;
 }

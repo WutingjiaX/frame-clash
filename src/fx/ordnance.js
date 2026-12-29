@@ -148,7 +148,7 @@ export function shots(fx, sim, t, dt, poseDT) {
       rocket.fly(fx, s, dir, poseDT);
       continue;
     }
-    if (s.gravity || (s.type === 'shell' && s.a.id === SIEGE)) {
+    if (s.gravity || (s.type === 'shell' && (s.a.id === SIEGE || s.a.st.unicorn))) {
       fx.grenades.add(s.p, 0.92, 1.11, 0.92, 0xffffff, q.setFromUnitVectors(UP, dir));
       fx.lightPaths.tracer(s, dir, 0xff7526, 0.32, 15, 0.38);
       fx.glow(s.p, 3.45, 0xff922c);

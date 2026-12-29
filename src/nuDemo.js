@@ -225,6 +225,23 @@ export class WeaponDemo{
           }
        }
     }
+    if(a.st.unicorn){
+       // Frame the actual firing side. Start with a view of the wrist and
+       // widen after ignition so the projectile can leave the shot.
+       const at=t-(take.variant?164:44)*step;
+       const pull=smoothstep(at,.2,1.18);
+       if(take.key==='J'||take.key==='M/G'||(take.key==='L'&&!take.variant)||take.key==='U'&&!take.variant){
+          const head=take.key==='M/G';
+          az=(take.key==='U'?1:-1)*((head?.58:1.09)+.86*pull);
+          h=head?7.65:6.03;tilt=.072+.1*pull;
+          d=(head?12.5:19)+16*pull;mix=.24*pull;
+       }else if(take.key==='O'){
+          const wide=take.variant?smoothstep(at,.08,.5)*(1-smoothstep(at,.86,1.39)):0;
+          const finish=take.variant?smoothstep(at,2.59,3.25):0;
+          az=-.83-1.32*smoothstep(at,.36,2.42)+.88*finish;
+          d=26+15*wide+6*finish;h=5.36;mix=.27*pull;tilt=.09+.18*wide;
+       }else if(take.key==='I'&&!take.variant)az=1.15+.72*pull;
+    }
     // Limit the pan at the end of a launcher hit. A long knockback
     // must not pull the firing pilot out of the shot.
     const reach=lens==='pursuit'?Infinity:lens==='rain'?21:lens==='swarm'||lens==='burst'||lens==='flank'?15:11;

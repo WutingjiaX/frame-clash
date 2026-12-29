@@ -260,6 +260,10 @@ export class FX {
   cutPoint(e) {
     const { a, stage, pos } = e,
       rig = this.rigs.get(a.key)?.rig;
+    if (e.socket) {
+      const tip = rig?.socketWorld?.(e.socket, V());
+      return tip && tip.distanceToSquared(pos) < 16 ? tip : pos;
+    }
     if (!rig || a.dead || a.act?.step !== stage) return pos;
     const s = e.form
       ? rearEdge(e)
@@ -267,7 +271,7 @@ export class FX {
         : -1
       : e.knife
         ? -1
-        : ((a.st.sf || a.st.sword || a.id === RAPTOR || a.id === MARK42) && stage % 2) || (a.id === PT30 && !stage)
+        : ((a.st.sf || a.st.sword || a.act?.tonfa || a.id === RAPTOR || a.id === MARK42) && stage % 2) || (a.id === PT30 && !stage)
           ? 1
           : -1;
     const edge = rig.blades.find((b) => b.s === s),
@@ -279,6 +283,11 @@ export class FX {
     return p.distanceToSquared(pos) < 3.1 ** 2 ? p : pos;
   }
   event(e, posed = false) {
+    // Muzzle light, shock rings and beam all use the same posed frame.
+    if (!posed && e.type === 'shoot' && e.socket) {
+      this.cutQueue.push(e);
+      return;
+    }
     return combatEvent(this, e, posed);
   }
   update(sim, cam, dt, visualTime, poseDT = dt, deck = null) {

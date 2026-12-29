@@ -67,6 +67,10 @@ function profile(kind,width,a,index){
 
 // Use the visible muzzle after the rig is posed. Reject implausible offsets
 // (an imported mesh, close-range fallback, interrupted attack or stale packet).
+function socketAt(fx,a,key,from){
+   const tip=!a.dead&&fx.rigs.get(a.key)?.rig.socketWorld?.(key,gun);
+   return tip&&tip.distanceToSquared(from)<16?tip:from
+}
 function mount(fx,a,kind,at,side,limit=4.35){
    if(a?.st?.sf&&kind==='ult')return at;
    if(!muzzleKinds.has(kind)||!a||a.dead||a.breed)return at;
@@ -118,7 +122,7 @@ export class BeamFX{
  flash(e,tint){
     if(e.a.st?.dragon&&e.a.act?.dragon!==2)return;
     if(e.a.id===PT30||e.a.desk||e.a.breed)return;
-    if(this.shots.length<32)this.shots.push({a:e.a,from:e.pos.clone(),side:e.a.gunSide,color:spectrum(e.a,tint,'bolt')})
+    if(this.shots.length<32)this.shots.push({a:e.a,socket:e.socket,dir:e.dir,from:e.pos.clone(),side:e.a.gunSide,color:spectrum(e.a,tint,'bolt')})
  }
  impact(e,tint){
     if(!e.a||!energyKinds.has(e.kind))return;
@@ -154,10 +158,10 @@ export class BeamFX{
     const {a,kind,from,to,width,duration}=e;
     if(!from||!to||from.distanceToSquared(to)<.00001)return;
     const keep=held.has(kind)||kind==='calidus',color=e.color?colour(e.color):spectrum(a,tint,kind);
-    let r=keep&&this.channels.find(o=>o.owner===a&&o.kind===kind&&o.channel===e.index&&o.age<(a.st?.sf&&kind==='ult'?.46:.205));
+    let r=keep&&this.channels.find(o=>o.owner===a&&o.kind===kind&&o.channel===e.index&&o.socket===e.socket&&o.age<(a.st?.sf&&kind==='ult'?.46:.205));
     if(!r){
        if(this.channels.length>=80)this.channels.shift();
-       r={from:V(),to:V(),owner:a,side:a.gunSide,color,kind,channel:e.index,profile:profile(kind,width,a,e.index),
+       r={from:V(),to:V(),owner:a,socket:e.socket,side:a.gunSide,color,kind,channel:e.index,profile:profile(kind,width,a,e.index),
           seed:this.seed(),age:0,t:0,pulse:0,emitted:false};
        // Both gravity guns can fire on one tick. The event carries the
        // simulated source, while gunSide only records the last hand.
@@ -356,7 +360,7 @@ export class BeamFX{
     const now=this.time,dt=this.dt;
     for(const shot of this.shots){
        const {a,from,side,color}=shot;
-       let at=mount(fx,a,'charged',from,side);
+       let at=shot.socket?socketAt(fx,a,shot.socket,from):mount(fx,a,'charged',from,side);
        if(shot.contact){
           const to=shot.contact;
           if(axis.subVectors(to,at).dot(tail.subVectors(to,from))<=0)at=from;
@@ -370,6 +374,7 @@ export class BeamFX{
           }
        }
        axis.set(Math.sin(a.yaw)*Math.cos(a.pitch),Math.sin(a.pitch),Math.cos(a.yaw)*Math.cos(a.pitch));
+       if(shot.socket&&shot.dir)axis.copy(shot.dir);
        const b=this.burst(at,axis,color,a.id===SIEGE?1.68:a.id===RAPTOR?1.32:1.04,'muzzle',a.id===SIEGE?39:23);
        b.anchor=shot
     }
@@ -402,6 +407,14 @@ export class BeamFX{
        const seed=r.seed;
        const node=r.index==null?null:a.nodes?.[r.index];
        if(r.released)start.copy(r.released);
+       else if(r.socket){
+          // Let the leading flash ride the muzzle, then detach the pulse before recoil.
+          if(!r.emitted||r.age<.045){
+             const tip=socketAt(fx,a,r.socket,r.from);
+             if(axis.subVectors(r.to,tip).dot(out.subVectors(r.to,r.from))>0)(r.attachment??=V()).copy(tip)
+          }
+          start.copy(r.attachment||r.from)
+       }
        else if(a.st?.sf&&r.channel!=null&&kind!=='vulcan'){
           const slot=kind==='longRifle'?1:r.channel;
           const tip=fx.rigs.get(a.key)?.rig.emitters?.[slot];
@@ -463,9 +476,10 @@ export class BeamFX{
        batch.put(start,end,radius,shape,color,r.dark?power*.57:power,u,r.t,seed,force);
        if(r.dark)this.umbra.put(start,end,radius,9,color,glow,u,r.t,seed);
        if(!r.emitted||r.final&&r.fresh){
-          const scale=large?Math.min(2.48,size*1.33):thin?.64:1.13;
-          const b=this.burst(start,axis,color,scale,'muzzle',large?72:thin?9:34);
-          if(muzzleKinds.has(kind)||node)b.anchor={a,from:r.from.clone(),side:r.side,kind,index:r.index};
+          const smallBore=r.socket&&(kind==='vulcan'||kind==='gatling');
+          const scale=smallBore?(kind==='vulcan'?.21:.39):large?Math.min(2.48,size*1.33):thin?.64:1.13;
+          const b=this.burst(start,axis,color,scale,'muzzle',smallBore?6:large?72:thin?9:34);
+          if(r.socket||muzzleKinds.has(kind)||node)b.anchor={a,socket:r.socket,from:r.from.clone(),side:r.side,kind,index:r.index};
           if(r.final&&r.contact){
              const wave=this.burst(end,axis,color,1.88,'nova',121);
              wave.from=start.clone()
@@ -512,7 +526,7 @@ export class BeamFX{
        if(b.anchor&&b.t<.42){
           const {a,from,side,kind,index}=b.anchor;
           const node=index==null?null:a.nodes?.[index];
-          const muzzle=node?node.p:mount(fx,a,kind||'charged',from,side,8);
+          const muzzle=b.anchor.socket?socketAt(fx,a,b.anchor.socket,from):node?node.p:mount(fx,a,kind||'charged',from,side,8);
           if(!a.dead&&muzzle.distanceToSquared(b.point)<64&&(!a.act||a.act.kind!=='slash')){
              b.tip=(b.socket??=V()).copy(muzzle);
              if(b.t<.04)b.point.copy(muzzle)

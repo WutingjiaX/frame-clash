@@ -1,3 +1,4 @@
+import { emission } from '../rxMounts.js';
 import { beginRx } from '../unicorn.js';
 import { RAPTOR, SIEGE, RANGER } from '../content/roster.js';
 import { impulseReach, cutRange, MARK42 } from '../common.js';
@@ -167,9 +168,10 @@ export function dispatchWeapons(frame) {
   ) {
     a.headGun = 0.083;
     a.energy -= 2;
-    const from = centerOf(a, 6.46).addScaledVector(right(a.yaw), a.chestSide ? 0.64 : -0.64);
+    const socket=st.unicorn?(a.chestSide?'headR':'headL'):undefined;
+    const from=socket?emission(a,socket,b):centerOf(a, 6.46).addScaledVector(right(a.yaw), a.chestSide ? 0.64 : -0.64);
     a.chestSide = !a.chestSide;
-    sim.cast(a, from, sim.aimPoint(a, b, from, 379), 15, 'vulcan', 0.105, 0.07);
+    sim.cast(a, from, sim.aimPoint(a, b, from, 379), 15, 'vulcan', 0.105, 0.07, false, socket);
   }
   if (st.sf) freedom.auxiliary(sim, a, b, c, dt, free, aligned);
   if (a.nodes) {

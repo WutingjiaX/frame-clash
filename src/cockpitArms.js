@@ -71,6 +71,19 @@ export class CockpitArms{
     cell.getWorldQuaternion(frame);cell.getWorldPosition(origin);
     // Let the elbow brace under lateral G without disturbing the sights.
     origin.add(p.set(-.11*clamp(a.strafe||0,-1,1),-.09*(rig.shotMotion?.pull||0),.11*clamp(a.forward||0,-1,1)).applyQuaternion(frame))
+    // RX-0 has Y-axis barrels and a shield fixed to its forearm. The
+    // generic Z-axis rifle correction would rotate both off their targets.
+    if(rig.sockets&&a.st?.unicorn){
+       for(const l of rig.arms){
+          if(l.s>0&&(a.act?.rx===2||a.act?.rx===3||a.guard))continue;
+          if(l.blade.visible||a.act?.rx===4)continue;
+          const at=cell.worldToLocal(l.wrist.getWorldPosition(grip));
+          at.y=clamp(at.y,-1.85,-.48);
+          at.z=Math.min(-1.54,at.z);
+          this.place(l,cell.localToWorld(at))
+       }
+       return
+    }
     if(a.act?.support&&rig.launcher){
        // Shorten the breech towards the fixed muzzle, with the grip and
        // cannon in the same space throughout the support animation.

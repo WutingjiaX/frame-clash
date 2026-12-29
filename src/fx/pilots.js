@@ -105,6 +105,14 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
         const tip=rig.guns[0].front.getWorldPosition(V());
         fx.lightPaths.charge(tip,forward(a.yaw),0xff2981,sat(finale?(h.t-2.69)/.35:h.t/h.ignite),finale?3.2:1.86,true,a.key);
       }
+      if(h?.rx===3&&!h.nt&&rig.shield?.visible){
+        const face=rig.shield.localToWorld(V(0,0,.32));
+        if(rec.bash!==a.attackNum&&h.t>=.079){
+          rec.bash=a.attackNum;
+          fx.ring(face,4.9,0x6ecaff,.19,forward(a.yaw));
+        }
+        fx.glow(face,2.8,0x51caff,.7);
+      }
       if(h?.rx===2&&h.nt){
         if(rec.jack!==h && h.tick){
           rec.jack=h;

@@ -1,7 +1,13 @@
+import { readFile } from 'node:fs/promises';
+import { readRigid } from '../src/rigid.js';
+import { installRig } from '../src/resources/library.js';
+import { UnicornRig } from '../src/unicornRig.js';
+import { emission, safeEmission } from '../src/rxMounts.js';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
-import { RX0, SF } from '../src/common.js';
+import { RX0, SF, T, V } from '../src/common.js';
 import { HINU } from '../src/content/roster.js';
 import { commandArray } from '../src/axiom.js';
 import { showcase } from '../src/showcase.js';
@@ -100,4 +106,98 @@ test('RX-0 disrupts fire control briefly if there are no remote weapons', () => 
   assert.ok(b.jammed > s.t && a.awake > 24);
   tick(200);
   assert.ok(b.jammed < s.t);
+});
+
+test('RX-0 live GLB keeps each muzzle on its own shot and the active blade on the correct arm', async () => {
+  installRig(
+    'unicorn',
+    await readRigid(await readFile(new URL('../assets/foundry/unicorn.glb.gz', import.meta.url)))
+  );
+  const fired = new Set();
+  for (const m of showcase(RX0)) {
+    const { s, a, b } = sortie(m.jack ? HINU : 1);
+    b.p.z = a.p.z + m.range;
+    const rig = new UnicornRig(new T.Scene(), RX0, 0);
+    let cuts = 0;
+    const burst = [];
+    for (let n = 0; n < m.frames; n++) {
+      if (m.jack && n === 124) commandArray(s, b, { sub: true }, 1 / 120);
+      s.step(1 / 120, m.input(n));
+      rig.root.position.copy(a.p);
+      rig.root.rotation.y = a.yaw;
+      rig.pose(a, s.t, 1 / 120);
+      for (const link of rig.links)
+        assert.ok(Math.abs(link.quaternion.lengthSq() - 1) < 1e-5, m.name + ' ' + link.name);
+      for (const e of s.drain()) {
+        if (e.a !== a) continue;
+        if (e.type === 'beam' || e.type === 'shoot') {
+          if (m.jack) {
+            assert.equal(e.kind, 'node');
+            assert.ok(
+              b.nodes.some((node) => node.p.distanceTo(e.from) < 0.01),
+              'stolen fire must come from a stolen funnel'
+            );
+            continue;
+          }
+          const tip = rig.socketWorld(e.socket, V());
+          assert.ok(tip, m.name + ' missing muzzle ' + e.socket);
+          const gap = tip.distanceTo(e.from || e.pos);
+          // The simulation integrates knockback after emission on this tick.
+          assert.ok(gap < 0.4, m.name + ' ' + e.socket + ' gap ' + gap);
+          burst.push(e.socket);
+          fired.add(e.socket);
+        }
+        if (e.type === 'damage' && m.key === 'K') {
+          const left = m.variant && cuts % 2;
+          const blade = rig.blades[left ? 1 : 0];
+          assert.ok(blade.node.visible);
+          assert.equal(blade.node.parent, m.variant ? rig.arms[left ? 1 : 0].elbow : rig.arms[0].wrist);
+          assert.ok(!rig.parts.magnum.visible);
+          cuts++;
+        }
+      }
+    }
+    if (m.key === 'K') assert.equal(cuts, m.variant ? 7 : 3);
+    if (m.key === 'U' && !m.variant)
+      assert.deepEqual(
+        burst,
+        Array.from({ length: 16 }, (_, i) => (i % 2 ? 'shieldR' : 'shieldL'))
+      );
+    if (m.key === 'O' && m.variant)
+      assert.deepEqual(burst.slice(0, 6), ['pod0R', 'pod1R', 'pod2R', 'pod0L', 'pod1L', 'pod2L']);
+    rig.destroy();
+  }
+  assert.equal(fired.size, 12);
+  // Repose with a different heading, elevated target, and moving legs.
+  // Test the pre-integration socket rather than subtracting frame travel.
+  const { a, b } = sortie();
+  const rig = new UnicornRig(new T.Scene(), RX0, 0);
+  a.speed = 26;
+  a.yaw = 1.18;
+  b.p.set(34, 17, 5);
+  rig.root.position.copy(a.p);
+  rig.root.rotation.y = a.yaw;
+  for (const [rx, t, key] of [
+    [0, 0.15, 'magnum'],
+    [5, 0.31, 'launcher'],
+    [2, 0.44, 'shieldR']
+  ]) {
+    a.act = { kind: 'rx', rx, t, ignite: 0.15, len: 1.28, target: b };
+    rig.pose(a, t, 0.25);
+    const tip = rig.socketWorld(key, V());
+    const expected = emission(a, key, b);
+    assert.ok(tip.distanceTo(expected) < 0.08, key + ' raised target gap ' + tip.distanceTo(expected));
+  }
+  rig.destroy();
+});
+test('RX-0 protruding barrels cannot shoot through a wall or past a point-blank target', () => {
+  const { s, a, b } = sortie();
+  for (const key of ['magnum', 'launcher', 'shieldL']) {
+    b.p.z = 22;
+    const origin = a.p.clone().add(V(0, 5.7, 0));
+    assert.ok(safeEmission(s, a, key, b).z > origin.z + 2);
+    assert.deepEqual(safeEmission({ coverHit: () => ({ cover: true }) }, a, key, b), origin);
+    b.p.z = a.p.z + 0.6;
+    assert.deepEqual(safeEmission(s, a, key, b), origin);
+  }
 });

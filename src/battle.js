@@ -472,8 +472,8 @@ export class Battle {
     return actions.supportStep(this, a, h);
   }
 
-  cast(a, from, end, dmg, type, width, duration, finish) {
-    return weapons.cast(this, a, from, end, dmg, type, width, duration, finish);
+  cast(a, from, end, dmg, type, width, duration, finish, socket) {
+    return weapons.cast(this, a, from, end, dmg, type, width, duration, finish, socket);
   }
   updateDrones(dt) {
     return projectiles.updateDrones(this, dt);

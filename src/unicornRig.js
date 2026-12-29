@@ -1,8 +1,10 @@
-import { T, V, group, sides, sat, smoothstep as ease } from './common.js';
+import { T, group, sides, damp, sat, smoothstep as ease } from './common.js';
 import { hardMaterial } from './geometry.js';
 import { installCradle, poseRecovery, settleRecovery } from './recoveryMotion.js';
 import { library } from './resources/library.js';
-import { shieldOffset } from './unicorn.js';
+import { magTip, tubeTip, gatTip, browTip } from './rxMounts.js';
+import { animateUnicorn } from './unicornMotion.js';
+import { SwingBlend } from './swingMotion.js';
 
 // Shared hard-surface attachments. The blade and its optical core rotate
 // around the grip for a saber or the forearm hinge for a tonfa.
@@ -102,8 +104,12 @@ export class UnicornRig {
     this.eye = group(p.head, 0, 0, 0.62);
     this.reactor = group(p.chest, 0, 1, 0.96);
     this.shield = p.shield;
+    this.docked = p.magnum.clone();
+    p.backpack.add(this.docked);
+    this.docked.position.set(-0.66, 0.74, -1.01);
+    this.docked.rotation.set(Math.PI, 0, -0.18);
     this.launcher = hardware(p.handR);
-    const front = group(p.magnum, 0, 3.46, -0.37);
+    const front = group(p.magnum, ...magTip.toArray());
     this.guns = [{ s: -1, gun: p.magnum, front, muzzle: front }];
     for (const s of sides) {
       const l = s < 0 ? 'R' : 'L',
@@ -133,10 +139,35 @@ export class UnicornRig {
       this.root.add(obj);
       return obj;
     });
+    this.sockets = { magnum: front, launcher: group(this.launcher, ...tubeTip.toArray()) };
+    for (const side of sides) {
+      const suffix = side < 0 ? 'R' : 'L';
+      this.sockets['head' + suffix] = group(p.head, ...browTip(side).toArray());
+      this.sockets['shield' + suffix] = group(p.shield, ...gatTip(side).toArray());
+      this.remote.forEach((pod, i) => {
+        this.sockets['pod' + i + suffix] = group(pod, ...gatTip(side).toArray());
+      });
+    }
+    this.links = [
+      p.pelvis,
+      p.chest,
+      p.head,
+      p.shield,
+      ...this.arms.flatMap(({ arm, elbow, wrist, pauldron }) => [arm, elbow, wrist, pauldron])
+    ];
+    this.transition = new SwingBlend(this.links);
     this.rest = this.bones.map((o) => [o, o.position.clone(), o.quaternion.clone()]);
     installCradle(this, p.Hull);
     this.open = 0;
     this.pose({}, 0, 0, true);
+  }
+  socketWorld(key, out) {
+    const node = this.sockets[key];
+    for (let link = node; link; link = link.parent) {
+      if (!link.visible) return null;
+      if (link === this.root) return node.getWorldPosition(out);
+    }
+    return null;
   }
   pose(a, t, dt, park = false) {
     const p = this.parts,
@@ -146,96 +177,19 @@ export class UnicornRig {
       ult = i === 4,
       green = ult && nt;
     const u = h ? sat(h.t / h.len) : 0,
-      run = park ? 0 : sat((a.speed || 0) / 28);
+      run = (this.run = park ? 0 : damp(this.run || 0, sat((a.speed || 0) / 28), 15, dt));
     const transform = !!(a.awake || ult || nt || h?.tonfa);
     this.open = park ? +transform : sat(this.open + (transform ? 1 : -1) * dt * (ult ? 2.4 : 1.64));
     this.green.value = green ? ease(u, 0.03, 0.16) * (1 - ease(u, 0.91, 1)) : 0;
+    this.transition.begin(a, h?.kind === 'slash' ? h : null, dt);
     for (const [o, v, q] of this.rest) {
       o.position.copy(v);
       o.quaternion.copy(q);
     }
     for (const [v, k] of this.tracks) v.fromArray(k.evaluate(this.open * this.duration));
     this.mat.userData.flash.value = (a.flash || 0) * 0.7;
-    const shot = sat((a.fired || 0) / 0.38),
-      kick = ease(shot, 0, 0.85) * (1 - ease(shot, 0.87, 1));
-    const launcher = i === 5 && !nt,
-      gun = i === 0 || launcher || (green && h.t > 2.56);
-    const aim = gun
-      ? ease(h.t - (green ? 2.56 : 0), 0, launcher ? 0.28 : h.ignite || 0.17)
-      : shot
-        ? ease(shot, 0, 0.5)
-        : 0;
-    const slash = h?.kind === 'slash',
-      rush = i === 3 || (i === 5 && nt);
-    const cut = slash || (rush && nt) || (ult && h.t > (nt ? 1.08 : 0.51) && h.t < (nt ? 2.57 : 2.34));
-    const cycle = ult ? Math.max(0, (h.t - (nt ? 1.1 : 0.6)) / 0.274) : u;
-    const step = ult ? Math.floor(cycle) : h?.step || 0,
-      turn = step % 2 ? 1 : -1;
-    const sweep = 2 * ease(ult ? cycle % 1 : u, 0.07, 0.68) - 1;
-    const wave = Math.sin(t * 13) * run,
-      air = !!a.airborne;
-    p.pelvis.position.y += 0.027 * Math.sin(t * 2.45) - 0.12 * run - 0.11 * kick;
-    p.chest.rotateX(0.17 * run - 0.21 * kick + (rush ? 0.31 : 0) - (a.stun ? 0.18 : 0));
-    p.chest.rotateY(cut ? turn * sweep * 0.77 : -aim * 0.12);
-    p.head.rotateX(-0.12 * run + 0.12 * kick - (a.pitch || 0) * 0.5);
-    p.head.rotateY(cut ? -turn * sweep * 0.46 : aim * 0.12);
-    for (const { leg, knee, ankle, s } of this.legs) {
-      leg.rotateX(air ? 0.18 + s * 0.31 : wave * s * 0.58 + 0.19 * kick * s);
-      knee.rotateX(air ? 0.44 : Math.max(0, -wave * s) * 0.62);
-      ankle.rotateX(air ? 0.42 : 0);
-    }
-    const tonfa = !!(h?.tonfa || ult || (i === 3 && nt));
-    p.magnum.visible = !cut && !launcher;
-    this.launcher.visible = launcher;
-    this.launcher.quaternion.copy(p.magnum.quaternion);
-    p.magnum.position.z -= kick * 0.22;
-    if (a.reload > 0 && !cut && !gun) p.handR.rotateX(0.57 * Math.sin(Math.PI * sat(a.reload / a.st.reload)));
-    p.shield.visible = !green;
-    for (const { arm, elbow, wrist, blade, s } of this.arms) {
-      const left = s > 0,
-        active = cut && (ult || tonfa || !left || i === 5);
-      blade.visible = active;
-      if (active) {
-        const mount = tonfa ? elbow : wrist;
-        if (blade.parent !== mount) mount.add(blade);
-        blade.position.set(tonfa ? s * 0.36 : 0, tonfa ? -1.06 : 0, tonfa ? 0.23 : 0);
-        blade.rotation.set(tonfa ? 3.02 : 3.27, 0, s * 0.08);
-        const lead = s === turn || rush;
-        arm.rotation.set(
-          lead ? -1.46 + sweep * 0.36 : -0.69,
-          lead ? -s * sweep * 1.36 : s * 0.72,
-          s * 0.26,
-          'YXZ'
-        );
-        elbow.rotation.set(lead ? -0.22 : -0.82, 0, 0);
-        wrist.rotation.set(0, 0, 0);
-      } else if (!left && aim) {
-        arm.rotation.set(
-          -0.68 * aim - (a.pitch || 0) * aim - 0.21 * kick,
-          0.12 * aim,
-          -0.18 * (1 - aim),
-          'YXZ'
-        );
-        elbow.rotation.set(-0.24 - 0.22 * aim - 0.09 * kick, 0, 0);
-        wrist.rotation.set(0, 0, 0);
-      } else if (left && ((green && aim) || (i === 2 && !nt) || (i === 3 && !nt) || a.guard)) {
-        arm.rotation.set(-1.09 - 0.27 * kick, green ? -0.84 : -0.15, 0.12, 'YXZ');
-        elbow.rotation.set(-0.46, -0.13, 0);
-        if (i === 3 || a.guard) p.shield.rotation.set(1.54, 0.25, 0);
-      } else {
-        arm.rotateX(0.32 * s * wave + (rush ? 0.42 : 0));
-        arm.rotateZ(s * (i === 2 && nt ? 1.08 : ult ? 0.52 : run * 0.12));
-      }
-    }
-    this.remote.forEach((obj, j) => {
-      obj.visible = green && h.t > 0.16 && h.t < 3.57;
-      if (!obj.visible) return;
-      obj.position.copy(shieldOffset(h.t, j));
-      obj.rotation.set(-0.41, 0.32 * Math.sin(h.t * 3 + j), j * 2.094 + h.t * 1.6, 'ZXY');
-      obj.children.forEach((o, k) => {
-        if (o.isGroup) o.position.copy(p.shield.children[k].position);
-      });
-    });
+    animateUnicorn(this, a, t, dt, run, park);
+    for (const node of this.links) this.transition.mix(node);
     poseRecovery(this, a);
     settleRecovery(this, a);
   }

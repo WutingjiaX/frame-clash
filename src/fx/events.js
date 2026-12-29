@@ -84,7 +84,7 @@ export function combatEvent(fx, e, posed) {
             : c;
       if (type === 'shoot') fx.lightPaths.flash(e, tint);
       if(e.magnum){
-        const dir=V(Math.sin(a.yaw),0,Math.cos(a.yaw));
+        const dir=e.dir||V(Math.sin(a.yaw),0,Math.cos(a.yaw));
         fx.ring(pos,6.8,tint,.19,dir);
         fx.ring(pos,4.7,0xffecfc,.13,dir);
       }
