@@ -1,4 +1,4 @@
-export const art = { model: 'unicorn', aliases: ['unicorn', 'rx0', 'rx-0'] };
+export const art = { model: 'unicorn', field: true, aliases: ['unicorn', 'rx0', 'rx-0'] };
 export const tactics = { range: 39, rush: 0.58, sub: 116, ex: 42, campaignRush: 0.27, campaignGap: 48 };
 export const handling = { muzzleReach: 6.1, retreatSpeed: 124 };
 export const pose = {
