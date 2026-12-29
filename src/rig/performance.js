@@ -192,6 +192,8 @@ export function finishPerformance(r, a, dt, park = false) {
       (action.rx === 5 && !action.nt && action.t >= 0.265 && action.t < 0.51) ||
       (action.rx === 2 && !action.nt && action.t >= 0.145) ||
       (action.rx === 4 && action.nt && action.t > 2.94));
+  // RX-0 already blends the two tonfa arms across its rapid strike chain.
+  const tonfa = r.id === RX0 && slash && action.tonfa;
   const contact = slash
     ? action.spin
       ? ease(p.phase, 0, 0.15)
@@ -221,7 +223,7 @@ export function finishPerformance(r, a, dt, park = false) {
     // Dragon's chest-space sword solver owns the floor limit and the
     // thunder ray. Do not tilt its reference plane after solving the tip.
     const planted = r.id === WATARU && r.arms[0].blade.visible && role === 'body';
-    const protect = armor ? 0 : socket || planted ? 1 : contact;
+    const protect = armor ? 0 : socket || planted || tonfa ? 1 : contact;
     if (!p.hurt && protect < 1) {
       const prior = p.twist ? delta.copy(node.quaternion) : l.raw;
       accent(l, p, r, a);

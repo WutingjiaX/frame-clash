@@ -142,6 +142,10 @@ try {
     const tag = r.unit + ' ' + r.key + ' ' + r.name;
     for (const key of keys) assert.ok(r.strokes.includes(expected[key] || key), tag + ' missed ' + key);
     assert.ok(r.max < 60, tag + ' joint jump ' + r.max);
+    if (r.name === '双臂光束旋棍') {
+      assert.equal(r.hits, 7, tag);
+      assert.ok(r.max < 25, tag + ' double blend ' + r.max);
+    }
     if (r.name === '精神感应劫持') assert.ok(r.events.includes('stolen'), tag);
   }
   console.log(units.length, 'frames', report.length, 'takes');
