@@ -1,0 +1,94 @@
+/* Same units and anchor as the canvas telemetry above it. */
+.weapon-board {
+  position: absolute;
+  width: var(--board-width);
+  transform-origin: top left;
+  background: #030d1ad9;
+  color: #edf8ff;
+  font-size: 14px;
+  text-align: left;
+  pointer-events: none;
+}
+.weapon-board button {
+  width: 100%;
+  height: 30px;
+  border-left: 3px solid var(--aqua);
+  padding: 0 12px;
+  gap: 10px;
+}
+.weapon-board button span {
+  color: var(--light);
+  font-size: 12px;
+}
+.weapon-board button b {
+  margin-left: auto;
+  color: var(--aqua);
+  font-size: 13px;
+}
+.weapon-board button:is(:hover, :focus-visible) {
+  background: #52edff24;
+}
+.weapon-ledger {
+  padding: 0 12px 4px 15px;
+}
+.weapon-ledger:empty {
+  display: none;
+}
+.weapon-ledger > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px 52px;
+  min-height: 25px;
+  align-items: center;
+  padding: 2px 0;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.weapon-ledger > div::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(to right, #55e5ff var(--share), #b4e9ff23 var(--share));
+}
+.weapon-ledger span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.weapon-ledger strong {
+  text-align: right;
+  font: 700 17px var(--a);
+  color: var(--aqua);
+}
+.weapon-ledger small {
+  text-align: right;
+  font: 600 12px var(--b);
+  color: #c1d7e7;
+}
+.weapon-board.is-expanded {
+  width: 340px;
+  margin-top: calc(-1 * var(--raise));
+  background: #031123f5;
+  z-index: 1;
+}
+.weapon-board.is-expanded .weapon-ledger {
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  max-height: var(--list-height);
+  scrollbar-width: thin;
+  scrollbar-color: var(--aqua) #0a2439;
+}
+.weapon-board.is-expanded .weapon-ledger > div {
+  min-height: 32px;
+  font-size: 15px;
+}
+.weapon-board.is-expanded .weapon-ledger span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

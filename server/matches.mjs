@@ -111,7 +111,7 @@ export class Rooms{
    if(sim.result)this.finish(room,sim.result.winner,sim.result.timeout?'时间耗尽':sim.raid?(sim.result.win?'讨伐成功':'小队全灭'):sim.armada?'旗舰沉没':'一方机体已被全部击破');
   }
  }
- sync(name,{code,input,after}){
+ sync(name,{code,input,after,knownDamage}){
   const {room,member}=this.member(name,code);
   requireState(room.sim,409,'战斗尚未开始');
   if(room.phase==='playing'&&input&&typeof input==='object'){
@@ -129,7 +129,10 @@ export class Rooms{
    ...(room.armada?{armada:admiralty(actor),sinking:room.sim.result?.sinking??null}:{}),
    timeout:!!room.sim.result?.timeout,t:room.sim.t,kills:actor.kills,damage:actor.dealt,weapons:weaponResults([actor]),combo:actor.highCombo,
    accuracy:actor.shots?Math.round(100*actor.hit/actor.shots):0}:null;
-  return {state:room.frame,result,...(after==null?{ratings:room.sim.cfg.ratings,fair:room.fair}:{}),
+  // Keep weapon totals private, outside the shared snapshot. A first poll / reconnect
+  // requests a full ledger. A stale total can only cause another copy to be sent.
+  const weapons=Number.isSafeInteger(knownDamage)&&knownDamage!==actor.dealt?{myWeapons:{...actor.weaponDamage}}:{};
+  return {state:room.frame,result,...weapons,...(after==null?{ratings:room.sim.cfg.ratings,fair:room.fair}:{}),
    ...(receipt?{profile:this.pilots.profile(name)}:{}),cursor:room.cursor,events:Number.isSafeInteger(after)?room.events.filter(([id])=>id>after).map(([,event])=>event):[]};
  }
 }

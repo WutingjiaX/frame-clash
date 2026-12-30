@@ -1,3 +1,4 @@
+import { WeaponBoard } from './hud/weaponBoard.js';
 import { CombatMeter, combatPanel } from './hud/combatStats.js';
 import { transmission } from './hud/radio.js';
 import { raidHUD } from './raidHUD.js';
@@ -22,6 +23,8 @@ export class HUD {
     this.reset();
   }
   reset() {
+    this.weaponBoard?.hide();
+    this.weaponBoard = new WeaponBoard();
     this.combatMeter = new CombatMeter();
     this.mxHint = '';
     this.mxUntil = 0;
@@ -61,6 +64,7 @@ export class HUD {
     this.ctx.setTransform(scale * pixel, 0, 0, scale * pixel, 0, 0);
   }
   clear() {
+    this.weaponBoard.hide();
     this.ctx.clearRect(0, 0, this.w, this.h);
   }
   text(str, x, y, size, color = white, align = 'left', face = font, weight = 600, out = 0, max = 500) {
@@ -190,7 +194,12 @@ export class HUD {
     return feedbackView.finishShot(this, sim, shot);
   }
   draw(sim, cam, dt) {
-    this.clear();
+    const slot = this.drawFrame(sim, cam, dt);
+    if (slot && !this.cutT) this.weaponBoard.update(this.app.ui.main, sim.player, slot);
+    else this.weaponBoard.hide();
+  }
+  drawFrame(sim, cam, dt) {
+    this.ctx.clearRect(0, 0, this.w, this.h);
     if (this.app.finale) return this.finishShot(sim, this.app.finale);
     const a = sim.player;
     this.time += dt;
@@ -234,9 +243,9 @@ export class HUD {
         this.mobileAlert = 80 / this.scale;
         this.mobileLine = this.h - 116 / this.scale;
         this.messages(sim, cam, dt);
-        combatPanel(this, sim, meter, cabin);
+        const slot = combatPanel(this, sim, meter, cabin);
         transmission(this, sim);
-        return;
+        return slot;
       }
       const pad = this.app.input.padUI;
       if (pad) {
@@ -280,8 +289,9 @@ export class HUD {
         this.text(`⚠ 自爆倒计时 ${armed.fuse.toFixed(1)}s　撤出红圈`, this.w / 2, y, 16, white, 'center', font, 700);
       }
     }
-    combatPanel(this, sim, meter, cabin);
+    const slot = combatPanel(this, sim, meter, cabin);
     transmission(this, sim);
     if (this.cutT > 0) this.rect(0, 0, this.w, this.h, 'rgba(3,11,20,' + sat(this.cutT / 0.16) + ')');
+    return slot;
   }
 }

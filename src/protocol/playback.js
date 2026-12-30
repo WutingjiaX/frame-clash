@@ -82,6 +82,7 @@ export function applyFrame(sim, packet, selfKey, first) {
     } else actor.p = actor.p.clone();
   }
   sim.player = actors[selfKey - 1];
+  if (packet.myWeapons) sim.player.weaponDamage = packet.myWeapons;
   sim.reserves = team ? [...state.reserves].reverse() : state.reserves;
   for (const key of ['t', 'timeLeft', 'cd', 'halt']) sim[key] = state[key];
   if (sim.raid) {

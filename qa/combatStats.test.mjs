@@ -1,3 +1,4 @@
+import { weaponRows } from '../src/hud/weaponBoard.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
@@ -97,4 +98,30 @@ test('a new relay wave preserves player totals but starts a fresh damage window'
   assert.equal(s.player.dealt, 123);
   assert.equal(s.player.defense.saved, 91);
   assert.equal(m.sample(s).out, 0);
+});
+
+test('weapon shares include sources outside the top five and add up across relay waves', () => {
+  const s = new Relay({ slot: 3 }, 501);
+  s.choose('01');
+  const a = s.player,
+    b = s.actors[1];
+  assert.deepEqual(weaponRows(a), []);
+  for (const kind of ['bolt', 'vulcan', 'auxB', 'orbit', 'shieldBeam', 'shell', 'drone', 'bolt']) {
+    s.damage(a, b, 90, kind, b.p.clone());
+  }
+  const rows = weaponRows(a);
+  assert.equal(rows.length, 7);
+  assert.equal(rows[0].name, '蓄能光束枪');
+  assert.ok(rows.some(row => row.name === '萤火蜂巢'));
+  assert.ok(rows.some(row => row.name === '伴飞炮'));
+  assert.equal(
+    rows.reduce((n, row) => n + row.damage, 0),
+    a.dealt
+  );
+  assert.ok(
+    rows.every((row, i) => row.share === (row.damage * 100) / a.dealt && (!i || row.damage <= rows[i - 1].damage))
+  );
+  assert.ok(rows.slice(0, 5).reduce((n, row) => n + row.share, 0) < 100);
+  s.enterWave(2);
+  assert.deepEqual(weaponRows(s.player), rows);
 });

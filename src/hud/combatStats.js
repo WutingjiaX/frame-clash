@@ -67,14 +67,28 @@ function panelTop(sim, cabin) {
   return sim.training && sim.fleet ? 137 : 117;
 }
 
+// Anchor the interactive list to the same HUD transform as the canvas. Tight
+// layouts still have a disclosure button instead of covering controls or gauges.
+function boardSlot(h, x, y, zoom, width, space) {
+  const scale = h.scale * zoom;
+  return {
+    left: x * h.scale,
+    top: y * h.scale,
+    scale,
+    width,
+    rows: Math.max(0, Math.min(5, Math.floor((space / zoom - 34) / 25))),
+    maxHeight: (h.h - y - 36) / zoom
+  };
+}
+
 export function combatPanel(h, sim, meter, cabin) {
   const a = sim.player,
     d = a.defense;
   if (!d || sim.cd > 0 || sim.cfg.driveTest || sim.story?.restricted || h.app.s.combatPanel === false) return;
   const pad = h.app.input.padUI;
   if (cabin && !h.app.input.touch && (sim.mission || sim.armada)) {
-    compact(h, 86, 14, a);
-    return;
+    compact(h, 86, 6, a);
+    return boardSlot(h, 86, 56, 1, 208, 0);
   }
   if (h.app.input.touch || h.w < 1080 || h.h < 640) {
     const x = pad ? (pad.geometry.left + 9) / h.scale : 14;
@@ -85,7 +99,14 @@ export function combatPanel(h, sim, meter, cabin) {
     h.ctx.scale(zoom, zoom);
     compact(h, 0, 0, a);
     h.ctx.restore();
-    return;
+    const slot = boardSlot(h, x, y + 51 * zoom, zoom, 208, 0);
+    if (pad) {
+      const limit = h.h * h.scale - pad.geometry.bottom - 6;
+      slot.maxHeight = Math.max(74, (limit - slot.top) / slot.scale);
+      slot.raise = Math.max(0, slot.top + slot.maxHeight * slot.scale - limit);
+      slot.rows = Math.min(2, Math.max(0, Math.floor((slot.maxHeight - 34) / 25)));
+    }
+    return slot;
   }
 
   const x = cabin ? 83 : 44;
@@ -97,7 +118,7 @@ export function combatPanel(h, sim, meter, cabin) {
   if (!cabin && !sim.watching && room < 106) {
     compact(h, 0, 0, a);
     ctx.restore();
-    return;
+    return boardSlot(h, x, y + 51, 1, 208, 0);
   }
   const scale = cabin ? 0.81 : sim.watching ? 1 : Math.min(1, room / 142);
   ctx.scale(scale, scale);
@@ -132,4 +153,6 @@ export function combatPanel(h, sim, meter, cabin) {
   count(2, '拦截', d.blocks);
   count(3, '闪避', d.dodges);
   ctx.restore();
+  const space = cabin ? 0 : sim.watching ? h.h - y - 410 : room - 146 * scale;
+  return boardSlot(h, x, y + 146 * scale, scale, w, space);
 }

@@ -141,7 +141,7 @@ export class Online{
     const app=this.app,first=!app.sim?.cfg.online;
     const input=first||app.ui.modal?{}:app.input.read();
     app.lastCmd=input;
-    const packet=await api('sync',{code:this.room.code,after:this.cursor,input});
+    const packet=await api('sync',{code:this.room.code,after:this.cursor,input,knownDamage:first?-1:app.sim.player.dealt});
     if(version!==this.version)return;
     const self=this.room.members.find(m=>m.name===this.data.name);
     if(first){

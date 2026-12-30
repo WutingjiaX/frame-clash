@@ -194,6 +194,18 @@ test('online weapon report stays private to each pilot and survives a forfeit',(
  sim.damage(a,b,100,'drone',b.p.clone());sim.damage(mate,b,50,'shell',b.p.clone());
  const sync=name=>rooms.sync(name,{code,input:{weaponDamage:{fake:999}},after:0});
  assert.ok(sync('alpha').state.actors.every(x=>!('weaponDamage' in x)));
+ const read=(name,knownDamage)=>JSON.parse(JSON.stringify(rooms.sync(name,{code,knownDamage,after:0})));
+ const view=new Battle(sim.cfg),first=read('gamma',-1);
+ assert.deepEqual(first.myWeapons,{'重型火箭筒':36});
+ assert.deepEqual(read('alpha',0).myWeapons,{'浮游炮阵':71});
+ assert.deepEqual(read('beta',-1).myWeapons,{});
+ applyFrame(view,first,mate.key,true);
+ assert.equal(view.player.weaponDamage['重型火箭筒'],36);
+ const next=read('gamma',36);
+ assert.ok(!('myWeapons' in next));
+ applyFrame(view,next,mate.key,false);
+ assert.deepEqual(view.player.weaponDamage,first.myWeapons);
+ assert.deepEqual(read('gamma',-1).myWeapons,first.myWeapons);
  rooms.change('delta','leave',{code});
  assert.deepEqual(sync('alpha').result.weapons,[{unit:0,name:'浮游炮阵',damage:71}]);
  assert.deepEqual(sync('gamma').result.weapons,[{unit:0,name:'重型火箭筒',damage:36}]);
