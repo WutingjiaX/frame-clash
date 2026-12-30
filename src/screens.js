@@ -100,6 +100,7 @@ export class UI {
     btn.innerHTML = `<svg width="21" height="15" viewBox="0 0 24 17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1.5 14.5V7L6 2h12l4.5 5v7H18L16 12H8l-2 2.5Z M8 7.5h8M12 5v5"/></svg><span>${on ? '第三人称' : '驾驶舱'}</span><kbd>${view}</kbd>`;
   }
   close() {
+    this.draftKey = null;
     this.layer.innerHTML = '';
     this.layer.className = '';
     this.modal = '';

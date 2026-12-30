@@ -91,7 +91,7 @@ export function seatInfo(format, i) {
 export function seats(format, c) {
   if (format === 'fleet') return formation({ ...c, mode: ARMADA }).map((s) => s.key);
   if (format === 'ffa') return soloSeats(c);
-  if (format === 'free' || format === 'raid' || (format === 'training' && c)) return formation(c).map((s) => s.key);
+  if (format === 'relay' || format === 'free' || format === 'raid' || (format === 'training' && c)) return formation(c).map((s) => s.key);
   return format === 'campaign'
     ? ['slot']
     : ['1v1', 'training'].includes(format)

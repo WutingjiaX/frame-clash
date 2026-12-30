@@ -49,7 +49,7 @@ function titleOf(c){
  const title=watchFormats[c.watch]||watchFormats.free;
  if(c.watch==='ffa')return title+' · '+seats('ffa',c).length+' 机';
  if(c.watch==='raid')return title+' · '+sizes(c).blue+' 机';
- if(c.watch==='campaign')return title;
+ if(c.watch==='campaign'||c.watch==='relay')return title;
  return title+'  '+formatSize(sizes(c))
 }
 export function broadcast(ui,sim){
@@ -70,7 +70,7 @@ function setText(el,value){if(el.textContent!==value)el.textContent=value}
 export function updateBoard(ui,sim){
  const prefix=sim.mission?sim.mission.name+' · ':sim.armada?sim.fleet.flag(0).hp+' / '+sim.fleet.flag(1).hp+' · ':'';
  setText(ui.main.querySelector('[data-act="rate"]'),ui.app.rate+'×');
- setText(ui.clock,prefix+(sim.training?'∞':fmtTime(Math.ceil(sim.timeLeft))));
+ setText(ui.clock,prefix+(sim.relay?'第 '+sim.wave+' 波 / 7':sim.training?'∞':fmtTime(Math.ceil(sim.timeLeft))));
  ui.cards.forEach((card,i)=>{
     const a=ui.castList[i];
     card.classList.toggle('on',!sim.wide&&sim.player===a);
@@ -96,7 +96,7 @@ export function camera(sim,v){
 export function standings(ui,sim){
  const {winner,draw,timeout,t}=sim.result,c=sim.cfg;
  const victor=sim.actors.find(a=>a.team===winner);
- const title=sim.raid?sim.spec.name+' · '+(sim.result.win?'讨伐成功':'讨伐失败')+'　破坏 '+sim.result.fractures+'/4':sim.mission?(sim.result.win?'任务完成':'任务失败'):draw?'平局':(sim.mode===SQUAD||sim.armada?'AB'[winner]+' 队':label(ui,victor))+' 获胜';
+ const title=sim.relay?(sim.result.win?'挑战成功':'挑战结束')+' · 通过 '+sim.cleared+'/7 波':sim.raid?sim.spec.name+' · '+(sim.result.win?'讨伐成功':'讨伐失败')+'　破坏 '+sim.result.fractures+'/4':sim.mission?(sim.result.win?'任务完成':'任务失败'):draw?'平局':(sim.mode===SQUAD||sim.armada?'AB'[winner]+' 队':label(ui,victor))+' 获胜';
  const rows=(sim.mission?[sim.player]:sim.actors).map(a=>`<details style="--seat:${a.tint}">
     <summary><span>${label(ui,a)} · ${pilotLevels[a.aiLevel]??'任务驾驶'}</span><b>${a.kills}</b><b>${a.dealt}</b><b>${a.hp?Math.max(1,Math.round(100*a.hp/a.max))+'%':'出局'}</b></summary>
     ${weaponResults([a]).map(w=>`<div>${esc(w.name)}<b>${w.damage}</b></div>`).join('')||'<div>未造成伤害</div>'}

@@ -12,7 +12,7 @@ import {fresh,earnings,credit,validBuild,rank,rated,earnsXP,maxLevel,levelCost} 
 import {FlightTape,launchData} from '../src/flightTape.js';
 import {Battle,centerOf} from '../src/battle.js';
 import {Invasion} from '../src/invasion.js';
-import {RogueBattle} from '../src/rogue.js';
+import {Relay} from '../src/relay.js';
 import {Raid} from '../src/raid.js';
 import {Armada} from '../src/armada.js';
 import {units} from '../src/common.js';
@@ -31,16 +31,16 @@ test('XP rolls over, including multiple levels. A full career keeps counting XP 
  const a=credit(fresh(),'won',{mode:0,diff:1},{win:true},1);
  assert.deepEqual([a.profile.xp,a.profile.wins,a.receipt.levels,rank(a.profile.xp).value],[150,1,1,50]);
  assert.equal(validBuild([3,0,0,0,0,0],120),false);
- const b=credit(a.profile,'rogue',{mode:5,diff:2},{win:true,cleared:12},2);
+ const b=credit(a.profile,'rogue',{mode:8,diff:2},{win:true,cleared:7},2);
  assert.equal(b.receipt.levels,2);assert.equal(b.profile.battles,2);
  assert.ok(earnings({mode:0,online:true},{win:false}).xp>0);
- for(const mode of [0,1,4,5,6,7])for(const diff of [0,1,2]){
+ for(const mode of [0,1,4,6,7,8])for(const diff of [0,1,2]){
     const cfg={mode,diff},preview=earnings(cfg,{},true);
     assert.ok(preview.xp>=100);
     assert.equal(credit(fresh(),'start',cfg,{win:false,wave:1,cleared:0}).receipt.xp,preview.xp)
  }
- for(const mode of [0,1,4,5,6,7])assert.equal(earnsXP({mode}),true);
- for(const cfg of [{mode:2},{mode:3},{mode:0,previewFinish:true},{mode:1,watch:'2v2'},{mode:7,watch:'raid'},{mode:8}])assert.equal(earnsXP(cfg),false)
+ for(const mode of [0,1,4,6,7,8])assert.equal(earnsXP({mode}),true);
+ for(const cfg of [{mode:2},{mode:3},{mode:0,previewFinish:true},{mode:1,watch:'2v2'},{mode:7,watch:'raid'},{mode:5},{mode:8,watch:'relay'}])assert.equal(earnsXP(cfg),false)
 });
 function strike(kind,attacker,defender,fair=false){
  const sim=new Battle({online:true,fair,diff:1,ratings:[attacker,defender]},7);
@@ -83,7 +83,7 @@ test('all pilots affect cruise, dash, steering, reload, cooling, movement and ai
 test('AI transfer, next rogue wave, respawn and hull damage preserve the correct pilot only',()=>{
  const s=new Invasion({ratings:[full]},123);s.player.dead=true;s.checkResult(1/120);
  near(s.player.st.speed,units[s.player.id].speed*1.1);
- const q=new RogueBattle({slot:3,ratings:[full]},42);q.enterWave(2);q.enterWave(3);
+ const q=new Relay({slot:3,ratings:[full]},42);q.choose('01');q.actors[1].dead=true;q.checkResult();q.choose('12');
  near(q.player.st.reload,units[3].reload*.9);
  const score=points=>{
    const u=new Armada({slot:3,ratings:[points]},37),a=u.player;
@@ -96,26 +96,24 @@ test('AI transfer, next rogue wave, respawn and hull damage preserve the correct
 
 // Seed 27 uses only the seven released chassis across the first nine waves
 // on both the public roster and the expanded preview roster.
-const run=(mode,ratings=[blank],seed=mode===5?27:45)=>{
- const Game=mode===4?Invasion:mode===5?RogueBattle:mode===6?Armada:mode===7?Raid:Battle;
+const run=(mode,ratings=[blank],seed=mode===8?27:45)=>{
+ const Game=mode===4?Invasion:mode===8?Relay:mode===6?Armada:mode===7?Raid:Battle;
  const sim=new Game({mode,slot:3,enemy:1,diff:0,map:2,...(mode===7?{blue:4}:{}),kits:['AJM','000','000','000'],ratings},seed);
  sim.cd=0;
  const tape=new FlightTape(),data=launchData(sim);
  for(let t=0;!sim.result&&t<85000;t++){
    if(sim.phase==='refit'){assert.ok(sim.refit('save'));tape.action('save')}
    if(sim.phase==='draft'){
-      if(sim.reroll())tape.action(':roll');
-      if(sim.bank()){tape.action(':bank');break}
-      const id=sim.offer[0].id;assert.ok(sim.choose(id));tape.action(id)
+      const id='01';assert.ok(sim.choose(id));tape.action(id)
    }
-   const c={fire:true,melee:true,ex:t%123===0,sub:t%177===0,ult:t%341===0,aux1:t%142===0,
+   const c={dummy:mode===8&&t%121===0,fire:true,melee:true,ex:t%123===0,sub:t%177===0,ult:t%341===0,aux1:t%142===0,
       x:t%400<9?-.352:0,z:t%700<160?.95:0,board:mode===6};
    sim.step(1/120,tape.frame(c));sim.drain()
  }
  assert.ok(sim.result,'match did not finish');
  return {data,rows:tape.rows,result:sim.result}
 };
-for(const mode of [0,1,4,5,6,7])test('verified command playback gives the same result in mode '+mode,()=>{
+for(const mode of [0,1,4,6,7,8])test('verified command playback gives the same result in mode '+mode,()=>{
  const {data,rows,result}=run(mode,[full]),verified=replay({...data,ratings:[full]},rows);
  assert.ok(duration(rows)>0);assert.equal(verified?.win,result.win);assert.equal(verified?.cleared,result.cleared);
  assert.equal(verified.wave,result.wave)
@@ -276,4 +274,20 @@ test('formation tickets preserve full teams and reject invalid teams, kits or ma
  const old=launchData(new Armada({kits:Array(4).fill(stock)},453));
  delete old.blue;delete old.red;old.points=blank;
  assert.ok(pilots.launch('wing',old).id)
+});
+
+test('seven-wave draft choices are re-simulated before granting the per-wave XP',async t=>{
+ let now=1500;
+ const accounts=new Accounts(':memory:'),pilots=new Pilots(accounts.db,()=>now);
+ t.after(()=>{pilots.close();accounts.db.close()});
+ accounts.db.prepare('INSERT INTO users VALUES(?,?,?)').run('relay','fixture','fixture');
+ const {data,rows,result}=run(8);
+ assert.ok(result.cleared>0);
+ const {id}=pilots.launch('relay',{...data,points:blank});
+ now+=900000;
+ await assert.rejects(pilots.settle('relay',{id,rows:[0,'00',...rows.slice(2)]}),/未发放经验/);
+ const {receipt}=await pilots.settle('relay',{id,rows});
+ assert.equal(receipt.stages,12*result.cleared);
+ assert.equal(receipt.win,result.win);
+ assert.equal(receipt.xp,earnings(data,result,true).xp);
 });

@@ -6,7 +6,7 @@ import {Battle,weaponResults,centerOf,right} from '../src/battle.js';
 import {equip,feedPoint} from '../src/auxiliary.js';
 import {Rooms} from '../server/matches.mjs';
 import {applyFrame} from '../src/online.js';
-import {RogueBattle} from '../src/rogue.js';
+import {Relay} from '../src/relay.js';
 import {Invasion} from '../src/invasion.js';
 
 const dt=1/120,fire={aux1:true};
@@ -188,8 +188,8 @@ test('room rejects illegal kits and replicates four individually fitted copies, 
  assert.ok(packet.events.some(e=>e.type==='aux'&&e.stage==='drop'))
 });
 test('wave-local rack state and control transfer do not fit enemies',()=>{
- const r=new RogueBattle({mode:5,slot:2,kits:['JAM']},43);
- assert.equal(r.player.rack.code,'JAM');r.enterWave(2);
+ const r=new Relay({mode:8,slot:2,kits:['JAM']},43);
+ assert.equal(r.player.rack.code,'JAM');r.choose('01');r.actors[1].dead=true;r.checkResult();r.choose('12');
  assert.equal(r.player.rack.code,'JAM');assert.ok(r.actors.slice(1).every(a=>!a.rack));
  const inv=new Invasion({mode:4,slot:3,ally:0,kits:['CFN']},31);
  inv.player.dead=true;inv.player.hp=0;inv.checkResult(dt);assert.equal(inv.player.rack.code,'CFN')

@@ -1,0 +1,299 @@
+.relay-seats,
+.pick-grid,
+.wave-path {
+  display: grid;
+  gap: 0.7em;
+}
+.relay-seats {
+  grid-template-columns: repeat(4, 1fr);
+}
+.relay-seats > div {
+  display: grid;
+  align-content: start;
+  gap: 0.5em;
+  padding: 0.8em;
+  background: #13263c;
+  border-left: 2px solid #ff947d;
+  min-width: 0;
+}
+.relay-seats > div:first-child {
+  border-color: #72eaff;
+}
+.relay-seats b,
+.relay-info {
+  color: #aac6df;
+}
+.relay-seats select {
+  width: 100%;
+}
+.relay-info {
+  margin-top: 1em;
+  line-height: 1.6;
+}
+.relay-panel {
+  width: min(94vw, 1420px);
+  font-size: clamp(13px, 1.14vw, 18px);
+  border-top-color: #53e6ff;
+}
+.wave-line,
+.wave-foot,
+.pick-card > div,
+.wave-kit {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.wave-line,
+.pick-card > div {
+  justify-content: space-between;
+}
+.wave-line b {
+  font-size: 1.3em;
+  color: #79eaff;
+  margin-right: 1.15em;
+}
+.wave-path {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3em;
+}
+.wave-path span {
+  background: #213247;
+  color: #aec7e0;
+  text-align: center;
+  padding: 0.4em 0.7em;
+  font-size: 0.85em;
+  transform: skewX(-12deg);
+}
+.wave-path .next {
+  background: #dcfc40;
+  color: #101a25;
+  font-weight: 800;
+}
+.wave-path .won {
+  color: #7bf4ff;
+  background: #166174;
+}
+.pick-grid {
+  grid-template-columns: repeat(5, 1fr);
+  margin: 1.5em 0;
+}
+#overlay .pick-card {
+  --ink: #75f0ff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  padding: 1em;
+  height: auto;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--ink) 13%, #0c1826), #0a1626 72%);
+  border: 1px solid #526983;
+  border-top: 3px solid var(--ink);
+  border-radius: 0.15em;
+  font-size: 1em;
+  color: white;
+  gap: 0.38em;
+  position: relative;
+}
+#overlay .pick-card[data-type='被动'] {
+  --ink: #ffcb75;
+}
+#overlay .pick-card[data-type='自动'] {
+  --ink: #c6a2ff;
+}
+#overlay .pick-card:is(:hover, .aimed, :focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#overlay .pick-card[aria-pressed='true'] {
+  border-color: #deff41;
+  box-shadow: inset 0 0 0 2px #deff41;
+  background: linear-gradient(145deg, #334434, #101d27);
+}
+#overlay .pick-card[aria-pressed='true'] em {
+  background: #deff41;
+  color: #152134;
+  font-size: 0;
+  width: 26px;
+}
+#overlay .pick-card[aria-pressed='true'] em:before {
+  content: '✓';
+  display: block;
+  text-align: center;
+  font-size: 16px;
+}
+.pick-card > div {
+  width: 100%;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9em;
+  height: 1.6em;
+}
+.pick-card em {
+  font: 700 1.25em var(--a);
+  letter-spacing: 0.08em;
+}
+.pick-card .ico {
+  width: 100%;
+  height: clamp(44px, 10vh, 105px);
+  padding: 0.7em;
+  color: var(--ink);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ink) 35%, transparent));
+}
+.pick-card strong {
+  font-size: 1.18em;
+  letter-spacing: 0.02em;
+}
+.pick-card p,
+.wave-foot > div {
+  color: #bad0e6;
+  line-height: 1.65;
+  font-size: 0.88em;
+  margin: 0;
+  font-weight: 400;
+}
+.pick-card small {
+  color: var(--ink);
+  font-weight: bold;
+}
+.wave-kit {
+  flex-wrap: wrap;
+  gap: 0.4em;
+  font-size: 0.86em;
+  margin-bottom: 1.5em;
+}
+.wave-kit span {
+  padding: 0.24em 0.5em;
+  background: #20344b;
+}
+.wave-kit b {
+  color: #77e6ff;
+}
+.wave-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 1em;
+}
+#overlay .wave-foot button {
+  font-size: 1em;
+  min-height: 3em;
+  padding: 0 1.1em;
+}
+#overlay .wave-foot .wave-go {
+  margin-left: auto;
+  background: #dcfc40;
+  color: #0b1c22;
+  font-weight: 800;
+  border: 0;
+  min-width: 10em;
+}
+#overlay .wave-foot .wave-go:disabled {
+  background: #293e56;
+  color: #c2d8ee;
+  opacity: 1;
+}
+.wave-hp {
+  margin-left: auto;
+  color: #85e8ff;
+  font: 700 1.14em var(--a);
+}
+.battle .wave-channel {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  pointer-events: none;
+}
+.wave-channel span:not(:empty) {
+  font-weight: 700;
+  color: #ebd3ff;
+  text-shadow: 1px 1px 3px #061324;
+  background: #111933bd;
+  padding: 0.2em 0.7em;
+  font-size: clamp(11px, 1vw, 16px);
+}
+.battle .wave-actives {
+  background: #051727dc;
+  pointer-events: auto;
+  touch-action: none;
+  color: #91efff;
+  font-size: clamp(12px, 1vw, 17px);
+  border: 1px solid #7ae5ff77;
+  padding: 0.5em 1em;
+  max-width: 46vw;
+  white-space: normal;
+  height: auto;
+  line-height: 1.5;
+}
+@media (max-width: 960px), (max-height: 540px) {
+  .relay-panel {
+    padding: 12px;
+    font-size: 12px;
+    max-height: 97dvh;
+  }
+  .relay-panel .panel-head {
+    font-size: 10px;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+  .pick-grid {
+    gap: 5px;
+    margin: 8px 0;
+  }
+  #overlay .pick-card {
+    padding: 0.55em;
+    gap: 0.2em;
+  }
+  .pick-card .ico {
+    padding: 0.25em;
+    height: 36px;
+  }
+  .pick-card p {
+    line-height: 1.38;
+    font-size: 11px;
+  }
+  .pick-card strong {
+    font-size: 13px;
+  }
+  .wave-path span {
+    padding: 0.32em;
+  }
+  .wave-kit {
+    margin-bottom: 0.5em;
+  }
+  .wave-foot {
+    padding-top: 6px;
+  }
+  .battle.mobile .wave-channel {
+    top: 14%;
+  }
+  .battle.mobile .wave-actives {
+    max-width: 45vw;
+    padding: 0.32em 0.6em;
+  }
+}
+@media (max-width: 660px) {
+  .relay-seats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pick-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wave-line,
+  .wave-foot {
+    flex-wrap: wrap;
+  }
+  .wave-foot {
+    position: sticky;
+    bottom: 0;
+    background: #101f31;
+    padding: 0.5em;
+  }
+  .wave-foot > div {
+    display: none;
+  }
+}

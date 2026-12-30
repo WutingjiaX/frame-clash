@@ -2,23 +2,21 @@ import {tickSeconds} from '../src/simulation/clock.js';
 import {isMainThread,parentPort,Worker,workerData} from 'node:worker_threads';
 import {createMatch} from '../src/simulation/create.js';
 import {Invasion} from '../src/invasion.js';
-import {RogueBattle} from '../src/rogue.js';
 import {maxFrame,readFrame} from '../src/flightTape.js';
 
 // Check the run off the HTTP / 120 Hz room thread. Decisions at pauses are
 // explicit commands. The simulation, never an XP or victory field, decides.
 export function replay(config,rows){
  const {mode,seed,intro}=config;
- // Retired modes remain replayable without linking their code into the client.
- const Legacy=!config.mission&&(mode===5?RogueBattle:mode===4?Invasion:null);
- const sim=Legacy?new Legacy(config,seed):createMatch(config,seed);
+ if(mode===5)return null;
+ const sim=!config.mission&&mode===4?new Invasion(config,seed):createMatch(config,seed);
  if(!intro)sim.cd=0;
  for(let i=0;i<rows.length;i+=2){
    const count=rows[i],value=rows[i+1];
    if(sim.result)return null;
    if(!count){
      if(sim.phase==='refit'&&sim.refit(value)||sim.phase==='draft'&&
-        (value===':roll'?sim.reroll():value===':bank'?sim.bank():sim.choose(value))){sim.drain();continue}
+        sim.choose(value)){sim.drain();continue}
      return null
    }
    const frame=readFrame(value);

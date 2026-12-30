@@ -1,3 +1,4 @@
+import { prepareWave, updateActives } from '../ui/relay.js';
 import { tickSeconds as step } from '../simulation/clock.js';
 import { FinisherCam } from '../finisherCam.js';
 import { guide } from '../missionPilot.js';
@@ -92,6 +93,7 @@ export function updateSim(app, dt) {
       if (sim.cfg.driveTest) recordDrive(sim, step);
       app.acc -= step;
       app.battleEvents(sim.drain());
+      if (sim.phase === 'draft') break;
       if (app.cockpit.active) app.cockpit.seat.step(sim.player, step, frozen);
     }
   } else {
@@ -134,6 +136,8 @@ export function updateSim(app, dt) {
   app.ultimateView?.draw(app, dt);
   app.hud.draw(sim, app.camera, dt);
   app.portraits.draw(app.hud, sim.watching ? wallDT : dt);
+  if (sim.relay && sim.phase === 'draft') return prepareWave(app);
+  if (sim.relay) updateActives(app);
   if (sim.watching && !app.finale) updateBoard(app.ui, sim);
   if (sim.result && (app.finishTime >= (app.finale ? app.finale.duration || curtain : 1.382) || app.finale?.skip)) {
     app.screen = 'result';

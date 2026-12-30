@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Battle,centerOf} from '../src/battle.js';
 import {units} from '../src/common.js';
-import {RogueBattle} from '../src/rogue.js';
+import {Relay} from '../src/relay.js';
 import {Rooms} from '../server/matches.mjs';
 import {applyFrame} from '../src/online.js';
 import {finalBlow} from '../src/finale.js';
@@ -53,13 +53,13 @@ test('the last of simultaneous KOs wins the shot even if another event follows',
  const blow=finalBlow(sim,events);
  assert.equal(blow.event.b,d);assert.equal(blow.weapon,a.st.moves[3])
 });
-test('a normal roguelike draft or cash-out is separate from a combat loss',()=>{
- const sim=new RogueBattle({slot:3,mode:5,map:0},3);
- assert.equal(finish(sim,sim.actors[1],sim.player).event.b,sim.player);
- const clear=new RogueBattle({slot:3,mode:5,map:0},3);
- for(const b of clear.living(1))assert.equal(finish(clear,clear.player,b),undefined);
+test('a normal roguelike draft is separate from a combat loss',()=>{
+ const sim=new Relay({slot:3,mode:8,map:0},3);
+ sim.choose('01');assert.equal(finish(sim,sim.actors[1],sim.player).event.b,sim.player);
+ const clear=new Relay({slot:3,mode:8,map:0},3);
+ clear.choose('01');for(const b of clear.living(1))assert.equal(finish(clear,clear.player,b),undefined);
  assert.equal(clear.phase,'draft');
- clear.wave=9;assert.equal(clear.bank(),true);assert.equal(finalBlow(clear,clear.drain()),undefined)
+ assert.equal(finalBlow(clear,clear.drain()),undefined)
 });
 for(const watch of ['1v1','2v2','ffa'])test('spectator '+watch+' ends only at the decisive knockout',()=>{
  const sim=new Battle({watch}),[a]=sim.actors;

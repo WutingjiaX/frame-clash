@@ -74,7 +74,7 @@ try{
  for(const scenario of ['ffa','invasion','rogue','core','timeout']){
     const result=await p.evaluate(scenario=>{
        const cast=scenario==='ffa',defense=scenario==='invasion'||scenario==='core';
-       Object.assign(game.cfg,{map:cast?3:0,mode:defense?4:scenario==='rogue'?5:0,slot:3,enemy:1,ally:6,other:2});
+       Object.assign(game.cfg,{map:cast?3:0,mode:defense?4:scenario==='rogue'?8:0,slot:3,enemy:1,ally:6,other:2});
        if(cast)game.start(null,{...game.cfg,watch:'ffa'});else game.start();
        const s=game.sim;s.cd=0;
        if(scenario==='invasion'){
@@ -84,7 +84,7 @@ try{
        const hit=(a,b)=>{b.inv=0;b.hp=1;s.damage(a,b,999,'bolt',b.p.clone(),true)};
        if(scenario==='timeout')s.timeLeft=0;
        else if(scenario==='core')s.hitCore(9999);
-       else if(scenario==='rogue')hit(s.living(1)[0],s.player);
+       else if(scenario==='rogue'){s.choose('01');game.ui.close();hit(s.living(1)[0],s.player)}
        else{
           for(const b of s.actors)if(b.team!==0&&s.mother!==b)hit(s.player,b);
           if(s.mother)hit(s.player,s.mother)

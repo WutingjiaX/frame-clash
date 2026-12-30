@@ -128,7 +128,7 @@ export function info(hud, sim) {
   hud.poly([cw - 98, 0, cw + 98, 0, cw + 74, 62, cw - 74, 62], dark);
   hud.bar(cw - 72, 62, 144, 2, sim.timeLeft < 30 ? red : cyan);
   hud.text(
-    sim.training ? '∞' : fmtTime(Math.ceil(sim.timeLeft)),
+    sim.relay ? sim.wave+' / 7' : sim.training ? '∞' : fmtTime(Math.ceil(sim.timeLeft)),
     cw,
     32,
     sim.training ? 49 : 41,
@@ -308,7 +308,7 @@ export function mobileInfo(hud, sim, cam, pad) {
       : modes[sim.mode].name;
   hud.bar(timer - 31, y, 57, 40, '#061628c9', 5);
   hud.text(
-    sim.training ? '∞' : fmtTime(Math.ceil(sim.timeLeft)),
+    sim.relay ? sim.wave+' / 7' : sim.training ? '∞' : fmtTime(Math.ceil(sim.timeLeft)),
     timer,
     y + 12,
     21,

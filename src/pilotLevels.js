@@ -1,4 +1,4 @@
-import { ARMADA, RAID, SQUAD, VERSUS, difficulties } from './content/modes.js';
+import { ARMADA, RAID, RELAY, SQUAD, VERSUS, difficulties } from './content/modes.js';
 import { defaultLineup, formation, soloSeats } from './formation.js';
 
 export const PERFECT = 3;
@@ -29,7 +29,7 @@ export function levelSummary(c) {
 }
 // Only opponents count towards the difficulty bonus. Raid rewards use boss difficulty.
 export function rewardLevel(c) {
-  if (c.mission || ![VERSUS, SQUAD, ARMADA].includes(c.mode)) return c.diff;
+  if (c.mission || ![VERSUS, SQUAD, ARMADA, RELAY].includes(c.mode)) return c.diff;
   const enemies = formation(c).filter(s => s.team === 1);
   return Math.floor(enemies.reduce((n, s) => n + levelFor(c, s.key), 0) / enemies.length);
 }

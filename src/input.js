@@ -14,6 +14,12 @@ export class Controls{
    const key=(e,on)=>{
      const code=e.code||e.key;
      if(!on)this.releaseCode(code);
+     if(app.ui.modal==='draft'){
+       if(on&&!e.metaKey&&!e.ctrlKey&&/^(Digit[1-5]|ArrowLeft|ArrowRight|Space|Escape|Enter|NumpadEnter)$/.test(code)){
+          e.preventDefault();if(!e.repeat)app.ui.draftKey?.(code)
+       }
+       return
+     }
      if(app.ui.modal==='bindings'||app.ui.modal==='padmap'){
        if(this.capture&&on){
           e.preventDefault();if(!e.repeat&&!e.isComposing)this.capture(code)
@@ -252,7 +258,10 @@ export class Controls{
    const tapped=k=>battle?now[k]&&!this.padOld[k]:raw[menu[k]]&&!prior[menu[k]];
    this.padAssist=now.assist;
    if(app.ui.modal){
-      if(app.ui.modal==='campaign'){
+      if(app.ui.modal==='draft'){
+        const k=tapped('left')?'ArrowLeft':tapped('right')?'ArrowRight':tapped('up')?'Space':tapped('down')?'Escape':tapped('pause')?'Enter':null;
+        if(k)app.ui.draftKey?.(k)
+      }else if(app.ui.modal==='campaign'){
         if(tapped('block')||tapped('fire'))app.board.changeChapter(tapped('block')?-1:1);
         else if(tapped('left')||tapped('right'))app.board.move(tapped('left')?-1:1);
         else if(tapped('up'))app.command('op','launch');

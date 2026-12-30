@@ -1,3 +1,4 @@
+import { prepareWave } from '../ui/relay.js';
 import { levelFor, PERFECT } from '../pilotLevels.js';
 import { HINU } from '../content/roster.js';
 import { units, MARK42 } from '../common.js';
@@ -5,7 +6,7 @@ import { missionConfig, operations } from '../campaigns.js';
 import { formation, fleetPilots } from '../formation.js';
 import { createMatch } from '../simulation/create.js';
 import { seats } from '../simulation/match.js';
-import { VERSUS, TRAINING, ARMADA, RAID, watchMode } from '../content/modes.js';
+import { VERSUS, TRAINING, ARMADA, RAID, RELAY, watchMode } from '../content/modes.js';
 import { raidMap } from '../raidData.js';
 import { broadcast } from '../spectator.js';
 import { $ } from '../screens.js';
@@ -15,6 +16,7 @@ import { RaidArt } from '../raidArt.js';
 import { FX } from '../effects.js';
 import { Chase } from '../chase.js';
 import { CampaignArt } from '../campaignArt.js';
+import { enemyWaves } from '../content/relay.js';
 import { stock } from '../modules.js';
 import { battlefield } from '../resources/catalog.js';
 
@@ -96,6 +98,7 @@ export function planBattle(
       meleeDrill
     });
   else if (mx.trial) Object.assign(config, { mode: TRAINING, kits: [mx.draft], drill: mx.drill });
+  else if (config.mode === RELAY) config.kits = [watchConfig ? mx.cpu(config, 'slot') : mx.code(config.slot)];
   else if (watchConfig) config.kits = seats(config.watch, config).map((key) => mx.cpu(config, key));
   else if (!networkConfig) {
     config.kits = formation(config).map(({ key }) => (key === 'slot' ? mx.code(config.slot) : mx.cpu(config, key)));
@@ -119,7 +122,10 @@ export function planBattle(
   const sector = null,
     map = (autoMission || sortie?.mission)?.id === 'reentry' ? 1 : armada ? 3 : config.map;
   const campaign = !!(autoMission || sortie);
-  const ids = campaign
+  if (config.mode === RELAY) {
+    config.relaySeed = Math.floor(Math.random() * 2 ** 31);
+  }
+  const ids = config.mode === RELAY ? [config.slot, ...enemyWaves(config.relaySeed).flat()] : campaign
     ? [config.slot]
     : armada
       ? fleetPilots(config)
@@ -182,7 +188,7 @@ export function enterBattle(app, plan) {
   $('hud').hidden = false;
   $('backdrop').hidden = true;
   app.optics.velocity = app.optics.shock = 0;
-  app.sim = createMatch(config);
+  app.sim = createMatch(config, config.relaySeed);
   if (autoMission) {
     app.sim.watching = true;
     app.sim.cfg.watch = 'campaign';
@@ -240,6 +246,7 @@ export function enterBattle(app, plan) {
   app.lastCmd = {};
   app.last = performance.now();
   app.audio.start(map, armada || !!app.sim.mission, plan.radioMode);
+  if (app.sim.relay) prepareWave(app);
   return true;
 }
 

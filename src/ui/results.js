@@ -35,6 +35,7 @@ export function results(ui, r) {
      <div class="result-title"><div class="winner">${r.draw ? 'DRAW' : r.win ? 'VICTORY' : 'DEFEAT'}</div>
      <h3>${m ? summary.title : r.draw ? '平局' : r.win ? '作战胜利' : r.timeout ? '时间耗尽' : '作战失败'}</h3></div>${c.online ? `<p>${esc(r.reason)}</p>` : ''}
      ${m ? afterAction(ui.app.sim, summary) : ''}
+     ${r.build ? `<p class="armada-report">通过 ${r.cleared}/7 波　${r.build.map(c=>c.name+' Lv.'+c.rank).join('　')}</p>` : ''}
      ${c.mode === RAID ? `<p class="armada-report">${raidSpec(c).name}　部位摧毁 ${r.fractures}/4　剩余耐久 ${r.bossHP}</p>` : ''}
      ${r.armada ? `<p class="armada-report">个人战绩　对舰输出 ${r.armada.shipDamage.toLocaleString('en-US')}　击沉 ${r.armada.sunk}　瘫痪设备 ${r.armada.disabled}　引爆反应堆 ${r.armada.breaches}　击落量产机 ${r.armada.escorts}　破坏部位 ${r.armada.fractures}</p>` : ''}
      <div class="scores">${[

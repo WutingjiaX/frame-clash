@@ -2,7 +2,7 @@ import {levelFor,pilotLevels,PERFECT,localSeats} from './pilotLevels.js';
 import {seats} from './simulation/match.js';
 import {RAID,raidSpec,raidBosses,raidMap} from './raidData.js';
 import {units,arenas} from './common.js';
-import {SQUAD,ARMADA,TRAINING,sorties,modes,difficulties,watchFormats} from './content/modes.js';
+import {SQUAD,ARMADA,RELAY,TRAINING,sorties,modes,difficulties,watchFormats} from './content/modes.js';
 import {operations,campaignOf,campaignDifficulties} from './campaigns.js';
 import {earnsXP,earnings,victoryXP} from './career.js';
 import {icon,escapeHTML as esc} from './icons.js';
@@ -71,9 +71,13 @@ export function modeHub(ui,watch=false){
     campaign?select('operation','战役任务',operations.map(m=>campaignOf(m.id).name+' / '+m.name),c.operation,true):maps(c,watch);
  const group=formation(c);
  const special=campaign||ffa;
- const size=raid?sizes(c).blue+' 机':free||fleet?formatSize(sizes(c)):ffa?soloSeats(c).length+' 机':training?formatSize(sizes(c)):'';
+ const relay=c.mode===RELAY;
+ const size=relay?'7 波':raid?sizes(c).blue+' 机':free||fleet?formatSize(sizes(c)):ffa?soloSeats(c).length+' 机':training?formatSize(sizes(c)):'';
  const soloCount=ffa?'<div class="hub-size team-size solo-count"><b>参战机体</b>'+counts.slice(1).map(n=>btn('watchSize:solo:'+n,n,soloSeats(c).length===n)).join('')+'</div>':'';
- const options=special?soloCount+`<div class="hub-special">${(campaign?['slot']:soloSeats(c)).map((key,i)=>{
+ const options=relay?`<div class="relay-seats">
+   <div><b>挑战机</b>${watch?select('slot','挑战机',units.map((_,j)=>ui.name(j)),c.slot,true)+select('fit_slot','挑战机配装',ui.app.loadout.choices(c.slot).map(o=>o.label),c.fit_slot||0,true)+pilotSelect(c,'slot','挑战机',true):esc(ui.name(c.slot))}</div>
+   ${['enemy','other','red3'].map((k,i)=>`<div><b>敌机 0${i+1}</b>第 ${[1,4,7][i]} 波起出现${pilotSelect(c,k,'敌机 '+(i+1),watch)}</div>`).join('')}
+   </div><p class="relay-info">每波随机敌机　1 / 1 / 1 / 2 / 2 / 2 / 3　·　波间修复 18%　·　${watch?'电脑自动选取并释放能力':'15 项通用能力 + 3 项机体专属，已选更易再次出现'}</p>`:special?soloCount+`<div class="hub-special">${(campaign?['slot']:soloSeats(c)).map((key,i)=>{
     const tag=soloBadge(i);
     return `<div class="hub-seat"><b>${tag}</b>${icon(c[key],'silhouette')}${select(key,tag+' 机体',units.map((_,j)=>ui.name(j)),c[key],true)}${select('fit_'+key,tag+' 配装',ui.app.loadout.choices(c[key]).map(o=>o.label),c['fit_'+key]||0,true)}${pilotSelect(c,key,tag,true)}</div>`
  }).join('')}</div>`:teams(ui,c,watch,group,training);
@@ -83,11 +87,11 @@ export function modeHub(ui,watch=false){
     keys.length?'<label>'+(keys.length===1?'AI 难度':'批量设置 AI')+'</label><div class="hub-diff">'+pilotLevels.map((name,i)=>btn((watch?'watchDiff:':'config:diff:')+i,name,levels.every(n=>n===i))).join('')+'</div>':'';
  const hint=levels.includes(PERFECT)?'完美 AI 可读取对手当帧指令':keys.length>1?'每个机位可单独设置难度':'';
  const reward=!watch&&earnsXP(c)?earnings(raid?{...c,diff:c.bossRank??c.diff}:c,{},ui.app.pilots.profile.battles===0):null;
- const xp=watch?'观战不计经验':reward?'完成 +'+reward.xp+' EXP'+(reward.first?'（含首战）':'')+'　胜利再加 '+victoryXP:'训练不计经验';
+ const xp=watch?'观战不计经验':reward?'完成 +'+reward.xp+' EXP'+(reward.first?'（含首战）':'')+'　胜利再加 '+victoryXP+(relay?'　每波 +12':''):'训练不计经验';
  const body=`<div class="hub-intro${!watch&&Math.max(...Object.values(sizes(c)))<=2?' relaxed':''}"><h2>${heading}</h2><b>${size}</b><span>${desc}</span></div>${tabs}
     <div class="hub-line hub-map-title">${indexLabel('01',raid?'讨伐目标':campaign?'战役任务':'战场')}${!raid&&!fleet&&!campaign&&c.map===3?'<small>零重力 · 舰队交火</small>':''}</div>${map}
     <div class="hub-line">${indexLabel('02',free?'队伍编成':ffa?'自由混战':'出击编成')}
-      ${watch?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
+      ${watch&&!relay?btn('shuffle',icon('rotate')+'随机阵容',false,'hub-shuffle'):''}
       ${watch&&free&&c.mode===SQUAD?select('reinforce','增援',['每机一命','每队两次增援'],c.reinforce,true):''}
       ${levelTools}
     </div>${options}`;

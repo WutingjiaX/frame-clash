@@ -428,12 +428,12 @@ test('dynamic instance uploads cover the live prefix and reset after culling', (
 test('mode selection, room prefetch and authoritative spawns use one roster', () => {
   assert.deepEqual(
     sorties.map(([mode]) => mode),
-    [0, 3, 6, 7]
+    [0, 3, 6, 7, 8]
   );
   assert.ok(sorties.every(([id]) => !modes[id].retired));
   assert.deepEqual(
     Object.keys(watchFormats).map((watch) => watchMode({ watch, blue: 1, red: 1 })),
-    [0, 0, 3, 6, 7, 0]
+    [0, 0, 3, 6, 7, 0, 8]
   );
   assert.equal(watchMode({ watch: 'free', blue: 1, red: 4 }), 1);
   for (const [room, ids, expected] of [

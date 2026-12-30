@@ -1,7 +1,7 @@
 import {pilotSettings,levelFields} from '../pilotLevels.js';
 import { units, clamp } from '../common.js';
 import { defaultLineup, extraUnits, validCount, switchTeamSizes } from '../formation.js';
-import { VERSUS, SQUAD, TRAINING, modes, ARMADA, RAID } from '../content/modes.js';
+import { VERSUS, SQUAD, TRAINING, modes, ARMADA, RAID, RELAY } from '../content/modes.js';
 import { slots } from '../resources/catalog.js';
 import { readSettings as load, selectedSlot } from './selection.js';
 
@@ -90,6 +90,7 @@ export function initialSettings(params) {
     cfg.mode = ARMADA;
     for (const k of ['blue', 'red']) if (validCount(+params.get(k))) cfg[k] = +params.get(k);
   }
+  if (params.get('view') === 'relay') cfg.mode = RELAY;
   if (params.get('view') === 'xframe') Object.assign(cfg, { mode: TRAINING, blue: 1, red: 1, enemy: 1, map: 0 });
   if (params.get('view') === 'damage')
     Object.assign(cfg, { mode: TRAINING, blue: 1, red: 1, enemy: 3, map: params.get('map') === 'orbit' ? 3 : 0 });

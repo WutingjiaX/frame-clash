@@ -4,6 +4,7 @@ import { seats } from '../simulation/match.js';
 import { validCount, validSolo, switchTeamSizes } from '../formation.js';
 import { debrief } from '../campaignUI.js';
 import { setup, camera } from '../spectator.js';
+import { RELAY } from '../content/modes.js';
 import { RAID } from '../raidData.js';
 import { ARMADA } from '../armada.js';
 import { PI, units } from '../common.js';
@@ -163,7 +164,7 @@ export function command(app, act, v, t) {
       ui.match();
       break;
     case 'config': {
-      if (v === 'mode' && ![0, 3, ARMADA, RAID].includes(+t)) break;
+      if (v === 'mode' && ![0, 3, ARMADA, RAID, RELAY].includes(+t)) break;
       if ((v === 'blue' || v === 'red') && !validCount(+t)) break;
       if (v === 'mode') switchTeamSizes(c, +t);
       if (v === 'diff') {
@@ -346,6 +347,7 @@ export function option(app, key, value) {
   if (key === 'quality' || key === 'adaptive') app.resize();
 }
 export function closeModal(app) {
+  if (app.ui.modal === 'draft') return;
   if (app.audio.radio?.previewing) app.audio.radio.stop();
   if (app.ui.modal === 'cutin') {
     app.ui.settingsPanel();

@@ -1,4 +1,4 @@
-import { ARMADA, RAID, SQUAD, TRAINING, VERSUS } from './content/modes.js';
+import { ARMADA, RAID, RELAY, SQUAD, TRAINING, VERSUS } from './content/modes.js';
 
 // The lobby, simulation, room snapshots and pilot verifier use the same seat order.
 // Alternate teams until one fills up. The first four keys match legacy 2v2 games.
@@ -48,6 +48,7 @@ export function switchTeamSizes(c, nextMode) {
   }
 }
 export function sizes(c) {
+  if (c.mode === RELAY) return { blue: 1, red: 3 };
   if (c.mode === RAID) return { blue: validCount(c.blue) ? c.blue : 1, red: 0 };
   const training = c.mode === TRAINING && c.drill == null && !c.recoveryDrill && !c.clashDrill && !c.beamDrill && !c.driveTest && c.meleeDrill == null;
   const team = c.mode === SQUAD || c.mode === ARMADA;
