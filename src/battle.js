@@ -232,6 +232,7 @@ export class Battle {
       kills: 0,
       deaths: 0,
       deflects: 0,
+      defense: { guards: 0, parries: 0, blocks: 0, dodges: 0, saved: 0 },
       highCombo: 0,
       attackNum: 0,
       gunSide: -1,

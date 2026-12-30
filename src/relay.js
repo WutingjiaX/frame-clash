@@ -78,6 +78,7 @@ export class Relay extends Battle {
         'escortKills',
         'weaponDamage',
         'deflects',
+        'defense',
         'highCombo',
         'gauge',
         'cutGauge',

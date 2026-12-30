@@ -1,3 +1,4 @@
+import { CombatMeter, combatPanel } from './hud/combatStats.js';
 import { transmission } from './hud/radio.js';
 import { raidHUD } from './raidHUD.js';
 import { missionHUD, opening } from './campaignHUD.js';
@@ -21,6 +22,7 @@ export class HUD {
     this.reset();
   }
   reset() {
+    this.combatMeter = new CombatMeter();
     this.mxHint = '';
     this.mxUntil = 0;
     this.warnAt = 0;
@@ -218,6 +220,7 @@ export class HUD {
       );
       return;
     }
+    const meter = this.combatMeter.sample(sim);
     if (cabin) canopy(this, sim, cam, dt);
     else {
       if (sim.wide && sim.cd < 0.68) this.marker(a, a, sim, cam);
@@ -231,6 +234,7 @@ export class HUD {
         this.mobileAlert = 80 / this.scale;
         this.mobileLine = this.h - 116 / this.scale;
         this.messages(sim, cam, dt);
+        combatPanel(this, sim, meter, cabin);
         transmission(this, sim);
         return;
       }
@@ -276,6 +280,7 @@ export class HUD {
         this.text(`⚠ 自爆倒计时 ${armed.fuse.toFixed(1)}s　撤出红圈`, this.w / 2, y, 16, white, 'center', font, 700);
       }
     }
+    combatPanel(this, sim, meter, cabin);
     transmission(this, sim);
     if (this.cutT > 0) this.rect(0, 0, this.w, this.h, 'rgba(3,11,20,' + sat(this.cutT / 0.16) + ')');
   }

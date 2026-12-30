@@ -51,6 +51,7 @@ export function damage(
   }
   if (a?.p && b.act?.rx === 3 && !b.act.nt && facing(b,a)<1.22 && !guaranteed &&
       ['bolt','charged','photon','gravity','unibeam','node','shieldBeam','dragoon','calidus','longRifle'].includes(kind)) {
+    b.defense.blocks++;
     sim.emit('shield',{a:b,pos});
     return false;
   }
@@ -83,7 +84,10 @@ export function damage(
   const braceHit = guaranteed && kind === 'ult' && b.guard && !b.dash &&
     (!sim.mission || canPilot(b)) && facing(b, a) < 1.36;
   const guard = braceHit || (!guaranteed && b.guard && Math.abs(wrap(Math.atan2(-dir.x, -dir.z) - b.yaw)) < 1.36);
-  if (b.rack && !guaranteed && !ult && !guard && reflect(sim, b, a, kind, value)) return false;
+  if (b.rack && !guaranteed && !ult && !guard && reflect(sim, b, a, kind, value)) {
+    b.defense.blocks++;
+    return false;
+  }
   const sweep = melee ? (a.act?.step % 2 ? -1 : 1) : 0;
   const push = V(dir.x, 0, dir.z).normalize();
   if (melee) {
@@ -93,6 +97,13 @@ export function damage(
       push.addScaledVector(right(a.yaw), -0.63 * sweep).normalize();
   }
   if (kind === 'facts' && a.desk?.sampleKey === b.key) value += 70 * a.desk.samples;
+  // Keep the combat multiplier order intact. Track only defender-side reductions
+  // so difficulty, chain scaling and the attacker's bonuses stay in the baseline.
+  let protection = 1;
+  const reduce = factor => {
+    protection *= factor;
+    value *= factor;
+  };
   const parry = !guaranteed && guard && b.guardTime < 0.184;
   if (guard) {
     if (parry) {
@@ -101,6 +112,7 @@ export function damage(
       b.energy = Math.min(b.st.boost, b.energy + 16);
       gainBurst(b, 9);
       b.deflects++;
+      b.defense.parries++;
       earn(b, 12);
       if (melee && !redArmor(a)) {
         a.stun = 0.539;
@@ -126,7 +138,7 @@ export function damage(
       if (!redArmor(b)) b.stun = 0.54;
       sim.emit('break', { a, b, pos, voice: kind, over: !!a.act?.over });
     }
-    value *= braceHit ? 1 - mitigation * fraction : failed(b, SHIELD) ? 0.38 : 0.178;
+    reduce(braceHit ? 1 - mitigation * fraction : failed(b, SHIELD) ? 0.38 : 0.178);
   }
   const armored = redArmor(b);
   const solid = !guard && !b.brace && b.dash <= 0;
@@ -142,21 +154,31 @@ export function damage(
   value *= melee ? 0.95 : ult ? 0.86 : 0.71;
   if (!sim.watching && !a.isPlayer && a.team === 1)
     value *= a.aiLevel == null || sim.cfg.online ? sim.enemyDamage : cpuDamage(a.aiLevel);
-  if (b.brace > 0) value *= 0.61;
-  if (b.st.sword && !melee && (b.sprinting || b.dash || (b.act?.catch && b.act.t / b.act.len < 0.5))) value *= 0.88;
+  if (b.brace > 0) reduce(0.61);
+  if (b.st.sword && !melee && (b.sprinting || b.dash || (b.act?.catch && b.act.t / b.act.len < 0.5))) reduce(0.88);
   const ordinary = !guaranteed && !ult && !(melee && a.act?.over);
   const stockShot = ordinary && !melee && !kind.startsWith('aux');
-  if (ordinary && !melee && b.rack?.code.includes('S')) value *= 0.9;
+  if (ordinary && !melee && b.rack?.code.includes('S')) reduce(0.9);
   if (ordinary && melee && !guard && a.rack?.code.includes('R')) value *= 1.1;
   if (stockShot && a.rack?.code.includes('T') && dist(a, b) >= 40) value *= 1.14;
-  if (b.rack && !guaranteed && shellActive(b)) value *= 0.55;
-  value *= amplify(a, kind) * (b.id === SIEGE && b.awake ? 0.7 : 1) * redArmorScale(b);
-  if (b.moonWard > 0) value *= 0.75;
-  value *= attackPower(a, kind) * (b.st.aptitude?.armor ?? 1);
+  if (b.rack && !guaranteed && shellActive(b)) reduce(0.55);
+  const armor = redArmorScale(b);
+  const siege = b.id === SIEGE && b.awake ? 0.7 : 1;
+  protection *= siege * armor;
+  value *= amplify(a, kind) * siege * armor;
+  if (b.moonWard > 0) reduce(0.75);
+  const pilot = b.st.aptitude?.armor ?? 1;
+  protection *= pilot;
+  value *= attackPower(a, kind) * pilot;
   // Some campaign encounters have a physical second layer. Clamp after all
   // pilot and armour multipliers, including splash and simultaneous hits.
   const amount = Math.min(b.hp - (b.stopAt || 0), Math.max(1, Math.round(value)));
   if (amount <= 0) return false;
+  if (guard) b.defense.guards++;
+  if (protection < 1) {
+    const raw = Math.min(b.hp - (b.stopAt || 0), Math.round(value / protection));
+    b.defense.saved += Math.max(0, raw - amount);
+  }
   earn(a, amount * 0.024);
   earn(b, amount * 0.034);
   b.hp -= amount;

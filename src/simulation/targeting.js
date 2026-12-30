@@ -131,6 +131,7 @@ export function evade(sim, a, attacker) {
   a.dashCD = Math.max(0, a.dashCD - 0.12);
   a.cd = Math.min(a.cd, 0.08);
   if (a.rack) recycle(sim, a);
+  a.defense.dodges++;
   sim.emit('evade', { a, b: attacker, pos: centerOf(a.dodgeOrigin), to: centerOf(a) });
 }
 

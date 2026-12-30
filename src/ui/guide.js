@@ -135,7 +135,7 @@ export function settingsPanel(ui) {
     <div class="option"><span>画面精度</span><div class="choices">${['流畅', '均衡', '精细'].map((n, i) => button('quality:' + i, n, s.quality === i ? 'chosen' : '')).join('')}</div></div>
     ${toggle('adaptive', '动态分辨率　·　优先保持 60 帧')}
     ${toggle('cockpit', '全周天驾驶舱　'+ui.app.input.bindings.label('view'))}${range('cabinMotion', '座舱颠簸', 0, 150, 5, s.cabinMotion + '%')}
-    ${toggle('shake', '镜头震动')}${toggle('damage', '伤害数值')}${toggle('fps', '显示帧率')}${toggle('intro', '开场镜头')}
+    ${toggle('shake', '镜头震动')}${toggle('damage', '伤害数值')}${toggle('combatPanel', '实时伤害与防御面板')}${toggle('fps', '显示帧率')}${toggle('intro', '开场镜头')}
     <div class="actions">${button('restoreOptions', '恢复默认', 'alt')}${button('close', '完成', 'accent')}</div>`,
     'options'
   );

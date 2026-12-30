@@ -1,3 +1,4 @@
+import './combatStats.test.mjs';
 import './bindings.test.mjs';
 import './performance.test.mjs';
 import './unicorn.test.mjs';

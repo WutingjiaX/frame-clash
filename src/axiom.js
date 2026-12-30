@@ -101,7 +101,7 @@ export function fieldHit(a,p,q,r=0){
  return enter
 }
 export function absorb(sim,a,pos,dmg){
- a.bank=Math.max(0,a.bank-dmg*.093);a.deflects++;
+ a.bank=Math.max(0,a.bank-dmg*.093);a.deflects++;a.defense.blocks++;
  a.ripple={p:pos.clone().sub(a.p),t:0};
  sim.emit('intercept',{a,pos:pos.clone(),dir:a.ripple.p.clone().sub(V(0,4.2,0)).normalize()});
  if(!a.bank)recall(a)
@@ -147,7 +147,7 @@ function sidestep(sim,a,dir){
     const from=center(a,1),to=from.clone().addScaledVector(lateral,10);
     if(Math.max(Math.abs(to.x),Math.abs(to.z))>(sim.edge||EDGE)-2||sim.coverHit(from,to,2).cover)continue;
     a.dodgeSign=!a.dodgeSign;a.kick.addScaledVector(lateral,62);
-    a.reflexCD=.89;a.sidestep=.21;a.evadeNext=false;
+    a.reflexCD=.89;a.sidestep=.21;a.defense.dodges++;a.evadeNext=false;
     sim.emit('dash',{a,pos:center(a),dir:lateral,reflex:true});return true
  }
  return false
@@ -175,7 +175,7 @@ export function psiBlock(sim,a,source,pos,incoming,kind){
  if(dir.lengthSq()<.0001)dir.set(Math.sin(a.yaw),0,Math.cos(a.yaw));
  dir.normalize();
  if(a.sidestep>0||a.evadeNext&&!['ult','shell','mortar','singularity','naval'].includes(kind)&&sidestep(sim,a,dir))return;
- screen(a,dir);a.evadeNext=true;a.deflects++;
+ screen(a,dir);a.evadeNext=true;a.deflects++;a.defense.blocks++;
  const hit=center(a).addScaledVector(dir,5.8);
  a.ripple={p:hit.clone().sub(a.p),t:0};
  // Clip the endpoint of a ray on the incoming line. A shared explosion
