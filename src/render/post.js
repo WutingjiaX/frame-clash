@@ -151,7 +151,7 @@ void main(){
     vec2 rad=vec2(pixel.x/pixel.y,1.)*clamp(.17/z,.001,.026);
     float ao=pairAO(p,z,rad*vec2(.42,.08))+pairAO(p,z,rad*vec2(-.08,.42))+
      pairAO(p,z,rad*vec2(.78,-.62))+pairAO(p,z,rad*vec2(.62,.78));
-    c*=max(.51,1.-ao*(studio?.195:.158));
+    c*=max(.46,1.-ao*(studio?.226:.183));
     if(detail>.5&&z>1.5)c*=1.-contact(p,z)*(studio?.33:.245);
   }
   if(stage==3. && z<520.){
@@ -189,9 +189,13 @@ void main(){
   }
   float l=dot(c,vec3(.2126,.7152,.0722));
   c=mix(vec3(l),c,studio?1.02:stage==0.?.963:1.012);
-  c*=mix(vec3(.84,.976,1.11),vec3(1.065,1.008,.931),smoothstep(.04,.65,l));
-  c*=studio?1.025:1.036-.49*edge;
-  c*=mix(vec3(.82,.91,1.014),vec3(1.09,1.064,1.048),smoothstep(.025,.48,l));
+  // Preserve the colour of the map's own light. Let warm keys and cool
+  // bounce coexist instead of applying the same blue curve to every deck.
+  vec3 dark=studio?vec3(.79,.891,1.04):stage==1.?vec3(.77,.865,1.085):
+    stage==2.?vec3(.76,.885,1.02):vec3(.81,.906,1.02);
+  vec3 sunlit=studio?vec3(1.02,1.,.97):stage==2.?vec3(1.04,1.,.94):vec3(1.055,1.012,.96);
+  c*=mix(dark,sunlit,smoothstep(.018,.46,l));
+  c*=studio?.94:1.01-.48*edge;
   c+=vec3(.0008,.0016,.0029);
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>

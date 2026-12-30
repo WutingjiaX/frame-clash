@@ -1,6 +1,6 @@
 import { beginPerformance, finishPerformance } from './rig/performance.js';
 import {T,PI,V,UP,group,sides,clamp,sat,smoothstep as ease} from './common.js';
-import {hardMaterial} from './geometry.js';
+import { hullMaterial } from './render/armor.js';
 import {installCradle,poseRecovery,settleRecovery} from './recoveryMotion.js';
 import {contactPhase} from './melee.js';
 import {formOf} from './dragon.js';
@@ -57,7 +57,7 @@ function clearFloor(rig,grip,axis,length){
 export class DragonRig{
  constructor(parent,id,team){
     this.id=id;this.team=team;this.root=group(parent);
-    this.mat=hardMaterial({env:1.02});this.bones=[];this.shell=[];this.parts={};
+    this.mat=hullMaterial(1.02);this.bones=[];this.shell=[];this.parts={};
     this.arms=[];this.legs=[];this.nozzles=[];this.guns=[];this.tail=[];this.tailBasis=new T.Quaternion();
     // The collections are spaced out on the Blender workbench. Bind the
     // common skeleton below its display root, then resolve skin swaps by joint.

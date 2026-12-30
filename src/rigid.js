@@ -7,13 +7,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // Collapse the GLB material primitives of one rigid link, never its child links.
 // All instances (including all six fins) share the resulting indexed geometry.
 function surface(geometry,material){
- const {position,normal,color}=geometry.attributes;
+ const {position,normal,color,_fc_ao}=geometry.attributes;
  const n=position.count;
  const c=material.color;
  const colors=new Float32Array(n*3),finish=new Float32Array(n*4);
  const glow=material.emissiveIntensity*Math.max(...material.emissive.toArray());
  for(let i=0;i<n;i++){
-   const ao=color?color.getY(i):1;
+   const ao=_fc_ao?_fc_ao.getX(i):color?color.getY(i):1;
    colors[3*i]=c.r;colors[3*i+1]=c.g;colors[3*i+2]=c.b;
    finish[i*4]=material.roughness;finish[i*4+1]=material.metalness;
    finish[i*4+2]=glow;finish[i*4+3]=ao

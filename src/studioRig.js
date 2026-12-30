@@ -4,7 +4,7 @@ import {deckFor} from './resources/catalog.js';
 import {T,group,sat,clamp,damp} from './common.js';
 import {library} from './foundry.js';
 import {compileClips} from './nuMotion.js';
-import {nuSurface} from './nuSurface.js';
+import { hullMaterial } from './render/armor.js';
 
 const required='Hover Boost Brake Guard Stagger Settle Fire Cross Reverse Breaker Rising Pierce Release'.split(' ');
 const restQ=new T.Quaternion(),q=new T.Quaternion(),v=new T.Vector3();
@@ -44,9 +44,8 @@ export function mountStudio(rig){
     extras.push({link,entry});
     return link
  };
- const material=nuSurface(rig.mat.userData.flash,!!rig.team);
+ const material=hullMaterial(1.07,true);
  material.name='Foundry / '+deckFor(rig.id);
- if(rig.pt||rig.sf)material.userData.patina.value=.34;
  for(const [name,{geometry}] of nodes){
     if(!geometry||name==='Outrider')continue;
     const link=get(name);

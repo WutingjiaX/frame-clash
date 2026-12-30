@@ -4,19 +4,6 @@ import {Parts,paint,steel,al,gun,ink} from './geometry.js';
 const primer=paint(0xac6039,.68,.38),ceramic=paint(0xb4afa0,.64,.35),glass=paint(0x233c4d,.19,.74);
 const brass=paint(0xbc8d53,.42,.7),lamp=paint(0xf4c397,.39,.25,.48);
 
-let footprint;
-export function footContact(){
- if(footprint)return footprint;
- const sheet=document.createElement('canvas');sheet.width=sheet.height=128;
- const pen=sheet.getContext('2d');
- for(const [x,y,rx,ry,alpha] of [[64,64,62,57,.48],[47,64,21,43,.79],[81,64,21,43,.79]]){
-   pen.save();pen.translate(x,y);pen.scale(rx,ry);const shade=pen.createRadialGradient(0,0,0,0,0,1);
-   shade.addColorStop(0,`rgba(255,255,255,${alpha})`);shade.addColorStop(.43,`rgba(255,255,255,${alpha*.69})`);shade.addColorStop(1,'rgba(255,255,255,0)');
-   pen.fillStyle=shade;pen.fillRect(-1,-1,2,2);pen.restore()
- }
- footprint=new T.CanvasTexture(sheet);footprint.userData.shared=true;return footprint
-}
-
 export function serviceBay(parts,width,depth,height){
  const face=depth*.51+.32,mid=height*.39,span=width*.49;
  parts.box(0,mid,face,span,height*.227,.22,ink);

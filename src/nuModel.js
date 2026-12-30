@@ -1,7 +1,7 @@
 import {prop} from './foundry.js';
 import {T,group} from './common.js';
 import {loadFieldRig} from './resources/decode.js';
-import {nuSurface} from './nuSurface.js';
+import { hullMaterial } from './render/armor.js';
 import {compileClips,Motion} from './nuMotion.js';
 
 let library;
@@ -22,7 +22,8 @@ export function mountNu(rig){
  const anchors={Hull:rig.root,...rig.parts,backpack:rig.pack,rifle:rig.guns[0].node,shield:rig.buckler,
     pauldronR:rig.arms[0].pauldron,pauldronL:rig.arms[1].pauldron,jetR:rig.nozzles[0].jet,jetL:rig.nozzles[1].jet};
  for(let i=0;i<6;i++)anchors['fin'+i]=rig.satellites[i].g;
- const material=nuSurface(rig.mat.userData.flash);
+ const material=hullMaterial(1.07,true);
+ material.name='RX-93 / ceramic and titanium';
  const repeated=new Map();
  const nodeOf=name=>{
    if(anchors[name])return anchors[name];
@@ -52,8 +53,7 @@ export function mountNu(rig){
  motion.seatHelmet();
  if(repeated.size){
     motion.finDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
-    const fins=motion.fins=nuSurface(rig.mat.userData.flash);
-    fins.userData.patina=material.userData.patina;
+    const fins=motion.fins=hullMaterial(1.07,true);
     fins.userData.resonance=material.userData.resonance
  }
  for(const [geometry,links] of repeated){

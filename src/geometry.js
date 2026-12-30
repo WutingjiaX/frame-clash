@@ -1,3 +1,4 @@
+import { stageShader } from './render/stageLight.js';
 import {finishFilter,finishLight} from './render/finish.js';
 import {T,V,TAU,sides,UP} from './common.js';
 // One indexed draw per moving link. Parameters encode gloss, metalness and emission.
@@ -44,6 +45,7 @@ export function hardMaterial(options={}){
  if(options.plating)mat.customProgramCacheKey=()=>options.naval?'naval':options.field?'field-steel':'armor';
  if(options.enamel)mat.customProgramCacheKey=()=>'brushed-enamel';
  mat.onBeforeCompile=shader=>{
+   stageShader(shader);
    shader.uniforms.uFlash=mat.userData.flash;
    shader.vertexShader='attribute vec3 finish;varying vec3 vFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFinish=finish;');
    shader.fragmentShader='varying vec3 vFinish; uniform float uFlash;\n'+shader.fragmentShader

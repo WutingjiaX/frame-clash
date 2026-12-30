@@ -1,3 +1,4 @@
+import { stageShader } from './render/stageLight.js';
 import {finishFilter,finishLight} from './render/finish.js';
 import {T} from './common.js';
 import {gunzipSync} from 'fflate';
@@ -10,7 +11,7 @@ let coating,packed=source;
 export async function prepareCoating(){
  if(!coating&&typeof packed==='string')packed=await bytes(source)
 }
-function microSurface(){
+export function microSurface(){
  if(coating)return coating;
  const w=512,d=gunzipSync(packed);
  if(d.length!==w*w*4)throw Error('Incomplete coating bake');
@@ -30,6 +31,7 @@ export function nuSurface(flash,enemy=false){
  m.userData.shared=true;
  m.userData.patina={value:1};m.userData.resonance={value:new T.Vector4(0,0,0,0)};
  m.onBeforeCompile=sh=>{
+   stageShader(sh);
    sh.uniforms.nuPatina=m.userData.patina;sh.uniforms.nuResonance=m.userData.resonance;
    sh.uniforms.nuCoat={value:microSurface()};sh.uniforms.nuHit=flash;sh.uniforms.foe={value:enemy?1:0};
    const common='varying vec4 vMetal;varying vec3 vPanel;\n';

@@ -1,3 +1,5 @@
+import {GroundContacts} from './render/contacts.js';
+import {selectStage} from './render/stageLight.js';
 import {aimSun} from './render/sun.js';
 import {serviceTruss} from './render/bay.js';
 import {siteFor,stageGeometry,stageLight} from './sites.js';
@@ -129,17 +131,30 @@ function platform(root,mat,idx,mirror){
 
 function lights(scene,idx,lobby,site){
  const cfg=arenas[idx];
- const hemi=new T.HemisphereLight(cfg.ambient,[0x9ba7be,0xf0a78e,0x63678d,0x6987ce][idx],lobby?1.57:[.86,1.15,.92,.52][idx]);scene.add(hemi);
- const sun=lobby?new T.DirectionalLight(0xffecd5,4.28):stageLight(site,'Sun');
- if(idx===3){sun.color.set(0xffd4a1);sun.intensity=4.2}
+ const hemi=new T.HemisphereLight(lobby?0xc6dfff:cfg.ambient,[0x819cb6,0xf4a172,0x514971,0x516da7][idx],lobby?.345:[.56,.73,.46,.36][idx]);scene.add(hemi);
+ const sun=lobby?new T.DirectionalLight(0xffedda,3.55):stageLight(site,'Sun');
+ if(!lobby){
+    sun.color.set([0xffdfb9,0xffb967,0xbedbff,0xffdfb2][idx]);
+    sun.intensity=[4.42,4.21,2.62,4.66][idx]
+ }
  sun.castShadow=true;scene.add(sun,sun.target);
  const frustum=lobby?9:idx===3?23:41;
  Object.assign(sun.shadow.camera,{left:-frustum,right:frustum,top:frustum,bottom:-frustum,near:1,far:281});
- sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00024;sun.shadow.normalBias=lobby?.012:.034;sun.shadow.radius=2.5;
- const rim=lobby?new T.DirectionalLight(0xd1e6ff,3.54):stageLight(site,'Rim');
- const fill=lobby?new T.DirectionalLight(0xc3e2ff,.36):stageLight(site,'Fill');
- if(lobby){rim.position.set(.78,.49,-.68);fill.position.set(-.18,.28,1)}
- if(!lobby){if(idx!==1)rim.color.set(0xb7cde4);rim.intensity=idx===3?2.03:idx===2?1.28:1.04}
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=lobby?-.00004:-.000092;sun.shadow.normalBias=lobby?.008:idx===3?.022:.03;sun.shadow.radius=lobby?3:2;
+ const rim=lobby?new T.DirectionalLight(0xc2dfff,3.78):stageLight(site,'Rim');
+ const fill=lobby?new T.DirectionalLight(0xd0e0ff,.18):stageLight(site,'Fill');
+ if(lobby){
+    rim.position.set(.61,.37,-.82);fill.position.set(.78,.08,.31)
+ }else{
+    // Reflected seawater, skylight on the canyon wall, sodium service
+    // lights and hard sunlight at the planet's terminator.
+    rim.color.set([0x91cfff,0x93bafe,0xff9956,0x95cfff][idx]);
+    rim.intensity=[1.26,1.14,1.75,2.24][idx];
+    if(idx===1)rim.position.set(-.68,.44,.58);
+    if(idx===2)rim.position.set(.89,.105,-.48);
+    fill.color.set([0xc8defc,0x94b4ff,0x6eb2ff,0x739fff][idx]);
+    fill.intensity=[.22,.36,.58,.29][idx]
+ }
  scene.add(rim,fill);
  return sun
 }
@@ -151,19 +166,18 @@ export class Terrain{
    scene.background=new T.Color(arenas[idx].horizon);
    scene.fog=new T.FogExp2(arenas[idx].fog,[.00351,.00364,.00346,.00185][idx]);
    this.renderer=renderer;
-   scene.environmentIntensity=lobby?.745:idx===3?.75:.676;
+   scene.environmentIntensity=lobby?.53:[.56,.51,.48,.84][idx];
    this.sky=skyMesh(idx,this.clock);scene.add(this.sky);
    this.site=siteFor(idx,sector);
    this.sun=lights(scene,idx,lobby,this.site);
-   this.sunDir=lobby?V(-.58,.735,.52).normalize():idx===3?orbitalKey:this.sun.position.clone().normalize();
+   this.sunDir=lobby?V(-.83,.96,.32).normalize():idx===3?orbitalKey:this.sun.position.clone().normalize();
    if(!lobby)this.sky.material.uniforms.sunDir.value=this.sunDir;
    this.refreshEnvironment();
    if(lobby){
       this.sky.visible=false;scene.background=new T.Color(0x091320);
       scene.fog=new T.FogExp2(0x0e1923,.012);
       const bg=hangar(scene);serviceTruss(bg.root,this.mat);this.root=bg.root;this.motes=bg.motes;
-      scene.children.find(o=>o.isHemisphereLight).intensity=.54;
-      const back=new T.DirectionalLight(0x76cfff,3.28);back.position.set(-.78,.35,-.59);scene.add(back);
+      const back=new T.DirectionalLight(0x74beff,2.72);back.position.set(-.72,.14,-.81);scene.add(back);
       this.setupPad();return
    }
    if(customGround){
@@ -191,8 +205,7 @@ export class Terrain{
    prop(pad,'dock','Turntable');
    flat(pad,padMap(),10.8,10.8,0,0,.508,.613);
    if(this.lobby){
-     const ao=flat(pad,glowTexture(),9.21,5.94,0,0,.514,.855);
-     ao.material.color.set(0x060911);ao.renderOrder=2;
+     this.contacts=new GroundContacts(pad,1);
    }
    this.pad.visible=this.lobby;
  }
@@ -212,15 +225,17 @@ export class Terrain{
    if(uniforms.uEarthOrbit.value===enabled)return;
    uniforms.uEarthOrbit.value=enabled;
    this.sunDir=enabled?arenas[3].dir:orbitalKey;
+   this.sun.color.set(enabled?0xfff5dd:0xffdbab);
+   this.scene.environmentIntensity=enabled?.71:.84;
    uniforms.sunDir.value=this.sunDir;
    this.refreshEnvironment()
  }
  update(cam,focus,t){
    if(this.bucketWheels)for(const wheel of this.bucketWheels){wheel.quaternion.copy(wheel.userData.initial);wheel.rotateX(-.147*t)}
    this.clock.value=t;this.sky.position.copy(cam.position);if(this.ring){this.ring.quaternion.copy(this.ring.userData.initial);this.ring.rotateY(t*.003)}if(this.motes){this.motes.rotation.y=t*.023;this.motes.position.y=Math.sin(t*.41)*.44}
-   aimSun(this.sun,this.sunDir,focus)
+   selectStage(this);aimSun(this.sun,this.sunDir,focus)
  }
- destroy(){this.transfers?.dispose();this.repairs?.dispose();this.root.traverse(o=>{if(o.isInstancedMesh&&!this.orbit)o.dispose()});this.mat.dispose();this.orbit?.dispose();this.mirror?.dispose();this.sun.shadow.dispose();dispose(this.root);dispose(this.sky)}
+ destroy(){this.contacts?.dispose();this.transfers?.dispose();this.repairs?.dispose();this.root.traverse(o=>{if(o.isInstancedMesh&&!this.orbit)o.dispose()});this.mat.dispose();this.orbit?.dispose();this.mirror?.dispose();this.sun.shadow.dispose();dispose(this.root);dispose(this.sky)}
 }
 function hangar(scene){
  const root=group(scene),rand=rng(2403);

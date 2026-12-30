@@ -1,3 +1,4 @@
+import { hullMaterial } from './render/armor.js';
 import { beginPerformance, finishPerformance } from './rig/performance.js';
 import {shotMotion} from './shotMotion.js';
 import {contactPhase} from './melee.js';
@@ -26,14 +27,7 @@ function paperMaterial(){
 export class Employee{
  constructor(parent,id,team){
     this.id=id;this.team=team;this.root=group(parent);this.nozzles=[];this.blades=[];
-    this.mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.632,metalness:.03,envMapIntensity:.359});
-    this.mat.customProgramCacheKey=()=>team?'clerk-warm':'clerk-cool';
-    this.mat.onBeforeCompile=sh=>{
-       sh.vertexShader='attribute vec4 finish;varying float recess;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrecess=finish.w;');
-       sh.fragmentShader='varying float recess;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-          ${team?'if(diffuseColor.g>diffuseColor.r*3.&&diffuseColor.g>diffuseColor.b*1.14)diffuseColor.rgb=vec3(.817,.058,.093);':''}
-          diffuseColor.rgb*=.63+.37*recess;`)
-    };
+    this.mat=hullMaterial(.359);
     const body=mountBranch(this.root,'clerk','Office',this.mat);
     installCradle(this,body);
     const lib=library('clerk'),refs=this.links={};

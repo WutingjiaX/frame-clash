@@ -1,6 +1,6 @@
 import {T,V} from './common.js';
 import {R} from './rapier.js';
-import {raidRig} from './raidRig.js';
+import {raidRig,raidSection} from './raidRig.js';
 
 // Build one immutable triangle index per rigid piece, in joint coordinates.
 // No WebGL scene, shadows or effects on the server. Only the joint transforms
@@ -15,9 +15,7 @@ function build(sim){
  const body=new T.Group(),rig=raidRig(body,sim),world=new R.World(zero),pieces=[];
  rig.plates.sort((a,b)=>rank(a)-rank(b));
  for(const {node,surface:{positions,indices}} of rig.plates){
-    let ancestor=node;
-    while(ancestor!==rig.hoist&&!rig.parts.includes(ancestor))ancestor=ancestor.parent;
-    const section=ancestor===rig.hoist?3:rig.parts.indexOf(ancestor);
+    const section=raidSection(rig,node);
     const index=indices instanceof Uint32Array?indices:new Uint32Array(indices);
     const collider=world.createCollider(R.ColliderDesc.trimesh(positions,index));
     const local=new T.Box3().setFromArray(positions);

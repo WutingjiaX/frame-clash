@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // Freeze the simulation and compare raw output from the ordinary link draws
 // and the palette path. Allow subpixel differences at silhouettes and seams.
 export async function comparePlates(page) {
-  for (const slot of [0, 1, 2, 3, 4, 6, 8, 9]) {
+  for (const slot of [0, 1, 2, 3, 4, 6, 8, 9, 11]) {
     const stats = await page.evaluate(async (slot) => {
       const g = game,
         r = g.renderer,

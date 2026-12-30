@@ -1,9 +1,21 @@
-import { DataTexture, FloatType, Matrix3, Mesh, MeshDepthMaterial, RGBAFormat, RGBADepthPacking } from 'three';
+import {
+  Box3,
+  Sphere,
+  Vector3,
+  DataTexture,
+  FloatType,
+  Mesh,
+  MeshDepthMaterial,
+  RGBAFormat,
+  RGBADepthPacking
+} from 'three';
 
-// A rigid shell has one (and only one) joint per vertex. The palette carries
-// the actual world matrix and inverse-transpose normal matrix, including all
-// non-uniform armour and weapon scales. Never infer positions from a pose.
+// One rigid joint per vertex. The normal matrix is proportional to the
+// cofactor matrix. Compute its columns from the same three fetches as
+// position, including the determinant sign for mirrored, non-uniform links.
+// Three normalises the result before lighting.
 const lookup = `
+#define FC_PLATE_PASS
 attribute float plateId;
 uniform highp sampler2D platePose;
 vec3 poseColumn(int col){
@@ -29,7 +41,10 @@ function materialFor(source, palette, depth = false) {
         .replace(
           '#include <defaultnormal_vertex>',
           `
-          objectNormal=mat3(poseColumn(4),poseColumn(5),poseColumn(6))*objectNormal;
+          vec3 plateX=poseColumn(0),plateY=poseColumn(1),plateZ=poseColumn(2);
+          vec3 plateYZ=cross(plateY,plateZ);
+          float handedness=sign(dot(plateX,plateYZ));
+          objectNormal=mat3(plateYZ,cross(plateZ,plateX),cross(plateX,plateY))*objectNormal*handedness;
           #include <defaultnormal_vertex>
        `
         );
@@ -45,25 +60,49 @@ function visible(obj) {
 // prepacked buffers across pilots and between passes. Individual mesh
 // objects remain the source of truth for hardpoints, damage and cameras.
 export function plateBatch(rig, scene) {
-  const source = rig.studio?.material ?? rig.motion?.material;
+  const source = rig.studio?.material ?? rig.motion?.material ?? rig.plateMaterial;
   if (!source) return null;
   let pool;
   const parts = [];
   rig.root.traverse((o) => {
-    if (o.material !== source) return;
+    if (o.material !== source && o.material?.plateBase !== source) return;
     const info = o.geometry?.userData;
     if (!info?.pool) return;
     pool ??= info.pool;
     if (info.pool === pool && !parts[info.plate]) parts[info.plate] = { mesh: o, mask: 0, show: false };
   });
   if (!pool || parts.length !== pool.count || parts.includes(undefined)) return null;
-  const data = new Float32Array(parts.length * 28),
-    normal = new Matrix3();
-  const palette = new DataTexture(data, 7, parts.length, RGBAFormat, FloatType);
+  const data = new Float32Array(parts.length * 16);
+  const palette = new DataTexture(data, 4, parts.length, RGBAFormat, FloatType);
   const shell = new Mesh(pool.geometry[0], materialFor(source, palette));
   shell.name = 'Armour / ' + rig.id;
   shell.matrixAutoUpdate = false;
-  shell.frustumCulled = false;
+  // Three queries the object bound after updating the scene graph, before
+  // culling either the sun or the view. The shell is world-space. Its static
+  // geometry bounds cannot account for a moving pilot or an extended weapon.
+  const limits = new Box3(),
+    center = new Vector3(),
+    ext = new Vector3(),
+    bound = new Sphere();
+  shell.boundingSphere = null;
+  shell.computeBoundingSphere = () => {
+    limits.makeEmpty();
+    for (const { mesh, show } of parts) {
+      if (!show) continue;
+      const g = mesh.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      g.boundingBox.getCenter(center).applyMatrix4(mesh.matrixWorld);
+      g.boundingBox.getSize(ext).multiplyScalar(0.5);
+      // Project half extents once, instead of transforming eight corners.
+      const m = mesh.matrixWorld.elements;
+      const x = Math.abs(m[0]) * ext.x + Math.abs(m[4]) * ext.y + Math.abs(m[8]) * ext.z;
+      const y = Math.abs(m[1]) * ext.x + Math.abs(m[5]) * ext.y + Math.abs(m[9]) * ext.z;
+      const z = Math.abs(m[2]) * ext.x + Math.abs(m[6]) * ext.y + Math.abs(m[10]) * ext.z;
+      limits.expandByPoint(ext.set(center.x - x, center.y - y, center.z - z));
+      limits.expandByPoint(ext.set(center.x + x, center.y + y, center.z + z));
+    }
+    shell.boundingSphere = limits.getBoundingSphere(bound);
+  };
   shell.castShadow = true;
   shell.receiveShadow = true;
   shell.visible = false;
@@ -80,15 +119,8 @@ export function plateBatch(rig, scene) {
       if (part.show) {
         obj.matrixWorld.toArray(data, dst);
         data[dst + 15] = obj.castShadow ? 1 : 0;
-        const e = normal.getNormalMatrix(obj.matrixWorld).elements;
-        for (let c = 0; c < 3; c++) {
-          const i = dst + 16 + 4 * c;
-          data[i] = e[c * 3];
-          data[i + 1] = e[c * 3 + 1];
-          data[i + 2] = e[c * 3 + 2];
-        }
-      } else data.fill(0, dst, dst + 28);
-      dst += 28;
+      } else data.fill(0, dst, dst + 16);
+      dst += 16;
     }
     palette.needsUpdate = true;
   }
@@ -108,10 +140,14 @@ export function plateBatch(rig, scene) {
       for (const part of parts) {
         const o = part.mesh;
         part.mask = o.layers.mask;
-        part.show = !!(part.mask & 1) && visible(o);
-        o.layers.mask = 0;
+        // A breached plate has an individual cutout. Keep it in the
+        // scene and omit just this transform from both palette passes.
+        const ordinary = o.material === source;
+        part.show = ordinary && !!(part.mask & 1) && visible(o);
+        if (ordinary) o.layers.mask = 0;
       }
       dirty = true;
+      shell.boundingSphere = null;
       shell.geometry = pool.geometry[level];
       shell.visible = true;
     },

@@ -121,6 +121,24 @@ export function textureSurface(m,noise,mode,stage,mirror){
        if(N.y>.8)diffuseColor.rgb*=.886+.11*gridNoise(uv*.226);
       `
    }
+   if(mode==='ground'&&stage===2){
+     // Different anti-slip panels catch the floodlights at different angles.
+     // Reuse the dirt and score fields, including on integrated GPUs.
+     code+=`
+       float plate=hash1(floor((uv-vec2(1.67,0.))*.21));
+       float sheen=smoothstep(.27,.68,marks*.57+grime*.43+plate*.079);
+       dsHeight*=.78-.45*sheen;
+       diffuseColor.rgb*=(.95+.085*plate)*(1.-.22*sheen);
+     `;
+     sh.fragmentShader=sh.fragmentShader
+       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.691-.276*sheen+.09*pin;')
+       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=.148+.11*sheen;')
+       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.46;');
+   }else if(mode==='ground'&&stage===1){
+     sh.fragmentShader=sh.fragmentShader
+       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.88+.09*grain-.27*track;')
+       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=.015;');
+   }
    if(mirror){
      Object.assign(sh.uniforms,mirror.uniforms);
      sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.17;');

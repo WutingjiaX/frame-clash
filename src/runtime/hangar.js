@@ -1,3 +1,4 @@
+import { plateBatch } from '../render/plates.js';
 import { fitModules } from '../moduleRig.js';
 import { T, V, PI, damp } from '../common.js';
 import { Frame } from '../frame.js';
@@ -10,8 +11,10 @@ export function modelView(app) {
   const avatar = (!app.compareModel && app.draft?.avatar) || app.models[id];
   app.pods?.destroy();
   app.pods = null;
+  app.hangarBatch?.dispose();
   app.rig?.destroy();
   app.rig = new Frame(app.lobbyLand.scene, id, 0, avatar || null, { display: true });
+  app.hangarBatch = plateBatch(app.rig, app.lobbyLand.scene);
   app.rig.root.position.y = 0.522;
   app.rig.pose({}, app.t, 1, true);
   app.appear = 0.41;
@@ -110,6 +113,9 @@ export function renderLobby(app, dt) {
     r = app.renderer;
   app.adjustView(dt);
   t.update(cam, V(0, 4, 0), app.t);
+  t.contacts.begin();
+  t.contacts.add(app.rig, .518);
+  t.contacts.finish();
   if (app.bgDirty) {
     const scene = t.scene,
       bg = $('backdrop'),
@@ -140,5 +146,13 @@ export function renderLobby(app, dt) {
     app.bgDirty = false;
   }
   if (app.ui.modal === 'outfit') app.loadout.update(app.t);
-  app.optics.draw({ land: t, camera: cam, settings: app.s, dt });
+  // The workshop can replace an individual link with the inspection master.
+  // Never display the field batch in its place, even after closing the panel.
+  const batch = app.rig.inspectionMaster || app.ui.modal === 'model' ? null : app.hangarBatch;
+  batch?.begin(0);
+  try {
+    app.optics.draw({ land: t, camera: cam, settings: app.s, dt });
+  } finally {
+    batch?.end();
+  }
 }

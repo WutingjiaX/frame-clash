@@ -2,7 +2,7 @@ import { clearDeck } from './rig/rxDrive.js';
 import { launcherOn } from './rig/rxLauncher.js';
 import { beginPerformance, finishPerformance } from './rig/performance.js';
 import { T, group, sides, damp, sat, smoothstep as ease } from './common.js';
-import { hardMaterial } from './geometry.js';
+import { hullMaterial } from './render/armor.js';
 import { installCradle, poseRecovery, settleRecovery } from './recoveryMotion.js';
 import { library } from './resources/library.js';
 import { magTip, tubeTip, gatTip, browTip } from './rxMounts.js';
@@ -38,25 +38,6 @@ function bladeOf(wrist, s) {
   tube(node, 2.86, 0.167, 4.86, plasma);
   return { s, node, base: group(node, 0, 0.47), tip: group(node, 0, 5.29), edgeColor: 0xff367e };
 }
-function armor(green) {
-  const mat = hardMaterial({ env: 0.86 }),
-    compile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => 'rx-psychoframe';
-  mat.onBeforeCompile = (shader) => {
-    compile(shader);
-    shader.uniforms.resonance = green;
-    shader.fragmentShader =
-      'uniform float resonance;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-   if(vFinish.z>0.05 && diffuseColor.r>diffuseColor.g*1.55){
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015,1.,.45),resonance);
-   }`
-      );
-  };
-  return mat;
-}
 
 export class UnicornRig {
   constructor(parent, id, team) {
@@ -64,7 +45,8 @@ export class UnicornRig {
     this.team = team;
     this.root = group(parent);
     this.green = { value: 0 };
-    this.mat = armor(this.green);
+    this.mat = hullMaterial(.86);
+    this.plateMaterial = this.mat;
     this.parts = {};
     this.bones = [];
     this.arms = [];
@@ -76,7 +58,15 @@ export class UnicornRig {
     for (const [id, n] of nodes) {
       const bone = (p[id] = group());
       bone.name = id;
-      if (n.geometry) bone.add(new T.Mesh(n.geometry, this.mat));
+      if (n.geometry) {
+        const mesh = new T.Mesh(n.geometry, this.mat);
+        mesh.name = id + '-plating';
+        mesh.receiveShadow = true;
+        // Thin folding details share the silhouette of the carrier. Don't
+        // submit an extra shadow draw per latch in the unbatched cockpit.
+        mesh.castShadow = /^(pelvis|chest|head|backpack|shield|magnum|(pauldron|thigh|shin|foot|upperArm|forearm|shoulderCowl)[LR])$/.test(id);
+        bone.add(mesh);
+      }
       bone.position.copy(n.position);
       bone.quaternion.copy(n.quaternion);
       bone.scale.copy(n.scale);

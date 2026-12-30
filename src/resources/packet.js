@@ -1,6 +1,7 @@
 import { gunzipSync } from 'fflate';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { readRigid } from '../rigid.js';
+import { decorateLinks } from '../render/partLayout.js';
 import { platePool } from './plates.js';
 import { exportRig } from './geometry.js';
 
@@ -63,6 +64,7 @@ export async function decodePacket(bytes) {
     }
     return restoreField(out, v.grid, v.palette);
   });
+  if (data.batchable || data.meshes.some((m) => m.name === 'base_chest_skin')) decorateLinks(data.meshes, data.batchable);
   if (data.batchable) data.pool = platePool(data.meshes.filter((m) => !m.separate));
   for (const m of data.meshes) {
     for (const [, [a]] of m.attributes) buffers.add(a.buffer);

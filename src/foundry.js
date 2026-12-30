@@ -1,3 +1,4 @@
+import {describePlate} from './render/partLayout.js';
 import {streaming} from './resources/bytes.js';
 import {T,group} from './common.js';
 import {masterKits} from './resources/masters.js';
@@ -64,7 +65,8 @@ export async function inspectRig(rig,name,active){
     if(!geometry)continue;
     const mesh=rig.studio.links[id]?.children.find(o=>o.name===id+'-plating');
     if(mesh){
-       geometry.userData.shared=false;mesh.geometry=geometry
+       rig.inspectionMaster=true;
+       describePlate(geometry);geometry.userData.shared=false;mesh.geometry=geometry
     }
  }
 }

@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { MeshoptEncoder as encoder, MeshoptSimplifier as reducer } from 'meshoptimizer';
 import { BufferAttribute } from 'three';
 import { storeField } from './streams.mjs';
+import { modelBytes } from './occlusion.mjs';
 import { readRigid } from '../src/rigid.js';
 import { chassis } from '../src/content/roster.js';
 import { masterKits } from '../src/resources/masters.js';
@@ -126,7 +127,7 @@ export function encodeGeometry(data, skins = false) {
 }
 export async function compileRig(name) {
   await Promise.all([encoder.ready, reducer.ready]);
-  const input = readFileSync('assets/' + (name === 'hi-nu' ? '' : 'foundry/') + name + '.glb.gz');
+  const input = await modelBytes(name);
   const rig = await readRigid(input);
   // Only stable, shader-compatible rigid shells can share a palette draw.
   const skins = chassis.some((art) => art.model === name && art.skins);

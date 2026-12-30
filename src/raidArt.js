@@ -1,22 +1,31 @@
 import {T,UP,group,PI,clamp} from './common.js';
 import {chargeTime} from './raidData.js';
 import {flushInstances} from './render/instances.js';
-import {raidRig} from './raidRig.js';
+import {raidRig,raidSection} from './raidRig.js';
 import {raidKits} from './raidKits.js';
+import { HullFinish, hullMaterial } from './render/armor.js';
+import { describePlate } from './render/partLayout.js';
 import {asset} from './resources/library.js';
 
 export class RaidArt {
- constructor(scene,sim){
+ constructor(scene,sim,coat){
     this.root=group(scene);this.body=group(this.root);
     this.rig=raidRig(this.body,sim);
     this.parts=this.rig.parts;
-    const plating=new T.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.26});
+    const plating=hullMaterial(1);
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
     this.surfaces=[plating,light];
+    this.finish=new HullFinish(12+sim.cfg.boss,coat);
+    this.finish.attach(plating);
     for(const {name,node} of this.rig.plates){
        const lit=name.endsWith('_lights');
        const mesh=new T.Mesh(asset(raidKits[sim.cfg.boss],name),lit?light:plating);
        mesh.name=name;mesh.castShadow=mesh.receiveShadow=!lit;
+       if(!lit){
+          mesh.userData.raidSection=raidSection(this.rig,node);
+          describePlate(mesh.geometry,this.finish.impacts.links.length);
+          this.finish.impacts.links.push(mesh)
+       }
        node.add(mesh)
     }
     // Soft contact under the two soles even on the low shadow preset.
@@ -54,11 +63,12 @@ export class RaidArt {
  update(sim,paths){
     const {t,pattern}=sim,siege=!!sim.cfg.boss;
     this.rig.pose(sim);
+    this.finish.raid(sim);
     this.rig.legs.forEach(({ankle},i)=>{
        const foot=sim.feet[i];
        const shadow=this.feet[i];
        shadow.visible=this.body.visible;shadow.rotation.y=foot.yaw;
-       shadow.material.opacity=1-foot.p.y*.3;
+       shadow.material.opacity=clamp(1-foot.p.y*.3,0,1);
        shadow.position.copy(ankle.localToWorld(this.tmp.position.set(0,0,55)));shadow.position.y=.06
     });
     for(const batch of this.batches)batch.count=0;

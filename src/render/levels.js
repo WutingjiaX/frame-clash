@@ -25,6 +25,28 @@ export function addLevels(base, lods) {
   for (const g of variants) levels.set(g, variants);
 }
 
+// Repeated parts share their vertex and index buffers, including the LOD
+// variants. Only per-socket attributes differ. Do not opt a second draw
+// into the first draw's transform palette.
+export function jointView(base, name, overrides) {
+  const source = levels.get(base) || [base];
+  const views = source.map((original) => {
+    const g = new BufferGeometry();
+    g.name = name;
+    g.userData.shared = true;
+    g.boundingBox = original.boundingBox;
+    g.boundingSphere = original.boundingSphere;
+    Object.assign(g.attributes, original.attributes, overrides);
+    g.setIndex(original.index);
+    return g;
+  });
+  if (views.length > 1) for (const g of views) levels.set(g, views);
+  base.addEventListener('dispose', () => {
+    for (const g of views) g.dispose();
+  });
+  return views[0];
+}
+
 // Thresholds are in physical screen pixels. A dead band keeps a chasing
 // camera near a boundary from swapping a high-contrast contour every frame.
 export function distanceTier(height, previous, quality) {

@@ -4,6 +4,14 @@ import {raidKit} from './raidKits.js';
 
 // Rigid links are named in Blender. Only the shared pose graph lives in
 // simulation. Each consumer binds plates to those joints independently.
+// Visual impact marks and Rapier hits follow the same joint ancestry, even
+// when a folded cannon overlaps an arm or a leg crosses the torso.
+export function raidSection(rig,node){
+ let ancestor=node;
+ while(ancestor!==rig.hoist&&!rig.parts.includes(ancestor))ancestor=ancestor.parent;
+ return ancestor===rig.hoist?3:rig.parts.indexOf(ancestor)
+}
+
 function chassis(body,sim) {
  const nodes=raidKit(sim.cfg.boss), joints=new Map([['',body]]), plates=[];
  body.userData.at=[0,sim.spec.floor,0];

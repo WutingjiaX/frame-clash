@@ -1,13 +1,14 @@
 import { RAPTOR, MARK42, PT30 } from './content/roster.js';
 import { duelArt } from './duelArt.js';
-import { footContact } from './keelArt.js';
+import { CombatLights } from './render/combatLights.js';
+import { GroundContacts } from './render/contacts.js';
 import { rearEdge } from './impulseForm.js';
 import { ImpactArt } from './impactArt.js';
 import { Salvage } from './salvage.js';
 import { BeamFX } from './beamFx.js';
 import { officeProps } from './employee.js';
 import * as rocket from './bazooka.js';
-import { T, V, PI, sat, rand, UP, group } from './common.js';
+import { T, V, sat, rand, UP, group } from './common.js';
 import { Debris } from './debris.js';
 import { releaseWear } from './wreckage.js';
 import { glowTexture, dispose } from './geometry.js';
@@ -37,6 +38,8 @@ export class FX {
       this.root.add(light);
       return light;
     });
+    this.contacts = new GroundContacts(this.root);
+    this.lightPool = new CombatLights(this.lights);
     this.pool = [];
     this.rigs = new Map();
     this.bits = new Map();
@@ -128,20 +131,6 @@ export class FX {
     const col = colorOf(a),
       rig = new Frame(this.root, a.id, a.tint ? 0 : a.team, this.bindings[a.id], { livery: col });
     const shieldMesh = shield(rig.root, col);
-    const shadow = new T.Mesh(
-      new T.PlaneGeometry(1, 1),
-      new T.MeshBasicMaterial({
-        map: footContact(),
-        color: 0x090e14,
-        transparent: true,
-        opacity: 0.71,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -1
-      })
-    );
-    shadow.rotation.x = -PI / 2;
-    this.root.add(shadow);
     let trails = rig.blades.map((b) =>
       rig.motion || rig.studio || a.st.unicorn
         ? new Ribbon(this.root, b.base, b.tip, b.edgeColor, 80, 0.84, 0.278, true)
@@ -156,7 +145,7 @@ export class FX {
       ({ ankle }) =>
         new Ribbon(this.root, group(ankle, 0, -0.21, -0.54), group(ankle, 0, 0.016, -0.54), col, 20, 0.72, 0.101)
     );
-    rec = { rig, shield: shieldMesh, shadow, trails, jets, heels, wasAlive: false };
+    rec = { rig, shield: shieldMesh, trails, jets, heels, wasAlive: false };
     this.rigs.set(a.key, rec);
     return rec;
   }
@@ -192,6 +181,7 @@ export class FX {
   }
   boom(pos, power = 1, metal = false) {
     const k = power;
+    this.lightPool.emit(pos, 0xffc070, Math.min(3050, 1180 * k), 7.3, null, true);
     for (let i = 0; i < 15 * k; i++) {
       const v = V()
         .randomDirection()
@@ -249,12 +239,7 @@ export class FX {
     this.chunk(pos, V(), white, power * 3.42, 0.135, 'flash');
   }
   shine(pos, color, intensity, fade = 21) {
-    const l = this.lights[0].intensity <= this.lights[1].intensity ? this.lights[0] : this.lights[1];
-    if (l.intensity > intensity) return;
-    l.position.copy(pos);
-    l.color.setHex(color);
-    l.intensity = intensity;
-    l.userData.fade = fade;
+    this.lightPool.emit(pos, color, intensity, fade);
   }
   // The server owns the contact. Project its flash onto the visible edge
   // after IK so a bent wrist or a low render rate cannot leave sparks in air.
@@ -292,10 +277,6 @@ export class FX {
     return combatEvent(this, e, posed);
   }
   update(sim, cam, dt, visualTime, poseDT = dt, deck = null) {
-    for (let i = 0; i < 2; i++) {
-      const l = this.lights[i];
-      l.intensity *= Math.exp(-dt * (l.userData.fade || 20));
-    }
     const jet = this.lights[2],
       pilot = sim.player;
     jet.position.copy(pilot.p).addScaledVector(pilot.retreat ? pilot.ddir : forward(pilot.yaw), -3.2);
@@ -322,7 +303,9 @@ export class FX {
     for (const c of sim.cover) this.land.objects[c.id].visible = c.alive;
     for (const scar of this.burns) this.scars.add(scar.pos, scar.size, scar.size, 1, white, scar.rot);
 
+    this.contacts.begin();
     animatePilots(this, sim, t, dt, poseDT, deck, cam);
+    this.contacts.finish();
     for (const hit of this.cutQueue) this.event({ ...hit, pos: this.cutPoint(hit) }, true);
     this.cutQueue.length = 0;
     this.mxEvents.length = 0;
@@ -340,6 +323,8 @@ export class FX {
     this.lightPaths.draw(this, sim);
     this.land.orbit?.draw(this, sim, cam);
     this.lightPaths.finish();
+    this.lightPool.beam(this.lightPaths.light);
+    this.lightPool.resolve(cam, dt);
     for (const pool of this.pool) pool.flush();
   }
   drawImpacts(dt) {
@@ -379,6 +364,7 @@ export class FX {
     }
   }
   destroy() {
+    this.contacts.dispose();
     this.impacts3D.destroy();
     this.echoes.destroy();
     this.debris.dispose();

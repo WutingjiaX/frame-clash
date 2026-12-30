@@ -38,6 +38,12 @@ export function platePool(meshes) {
   const link = new Uint8Array(total);
   for (let i = 0; i < sizes.length; i++) link.fill(i, offsets[i], offsets[i] + sizes[i]);
   attributes.push(['plateId', [link, 1, false]]);
+  for (let i = 0; i < meshes.length; i++) {
+    // A cockpit or breached shell draws links individually. Keep exactly
+    // the same local id without allocating a second vertex stream.
+    const view = link.subarray(offsets[i], offsets[i] + sizes[i]);
+    meshes[i].attributes.push(['plateId', [view, 1, false]]);
+  }
   const tiers = [];
   let level = meshes.map((m) => m.index[0]);
   for (let i = 0; i < 3; i++) {

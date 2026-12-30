@@ -53,6 +53,10 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
     if (on) {
       const tip = b.tip.getWorldPosition(V());
       const hue = h.form ? 0xff2442 : h.knife ? 0xffc868 : h.assault ? 0xff1741 : rig.motion || a.st.unicorn ? b.edgeColor : c;
+      if (!a.desk && !h.knife && b.base && hue != null) {
+        const point = b.base.getWorldPosition(V()).lerp(tip, .29);
+        fx.lightPool.emit(point, hue, h.form || h.over ? 124 : 66, 26, b);
+      }
       fx.glow(tip, h.knife ? 0.88 : 1.92, hue, h.knife ? 0.46 : 0.68);
       if (h.assault && !h.step && phase < 0 && a.v.lengthSq() > 400) {
         const from = b.base.getWorldPosition(V()),

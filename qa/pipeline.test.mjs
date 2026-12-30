@@ -24,6 +24,7 @@ import { preparePilots, restorePilots } from '../src/render/levels.js';
 import { DragonRig } from '../src/dragonRig.js';
 import { forms } from '../src/dragon.js';
 import { installSource } from './rig-sources.mjs';
+import './finish-checks.mjs';
 
 const same = (a, b) => assert.ok(Math.abs(a - b) < .00001, a + ' vs ' + b);
 
@@ -228,6 +229,10 @@ test('all nine dragon skins preserve the signed wrist mirror through field LOD, 
     rig.pose(poses[i], 1, 1 / 60, true);
     assert.equal(rig.form, form);
     const [right, left] = rig.arms.map(a => a.elbow.children[0]);
+    assert.equal(right.geometry.attributes.hullLink.array[3] & 7, 2);
+    assert.equal(left.geometry.attributes.hullLink.array[3] & 7, 1);
+    const ids = rig.shell.map(({ mesh }) => mesh.geometry.attributes.plateId.getX(0));
+    assert.equal(new Set(ids).size, ids.length, 'repeated hit attachment in ' + form);
     assert.ok(right.scale.x < 0 && right.scale.y > 0 && right.scale.z > 0);
     assert.ok(left.scale.x > 0 && left.scale.y > 0 && left.scale.z > 0);
     const quality = 0;

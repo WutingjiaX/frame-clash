@@ -11,6 +11,10 @@ import { contact } from './contact.js';
 export function combatEvent(fx, e, posed) {
   const { type, a, b, pos } = e,
     c = a ? colorOf(a) : blue;
+  if (!posed && b && (type === 'damage' || type === 'navalHit')) {
+    const finish = b.section != null && fx.raidArt ? fx.raidArt.finish : fx.rigs.get(b.key)?.rig.finish;
+    finish?.impacts.request(e);
+  }
   if (e.kind === 'iceShard' && (type === 'impact' || type === 'damage')) {
     // A full close-range fan can shatter in the same frame.
     fx.chunk(pos, V(), 0x6edbff, 1.17, .091, 'flash');
@@ -88,7 +92,8 @@ export function combatEvent(fx, e, posed) {
         fx.ring(pos,6.8,tint,.19,dir);
         fx.ring(pos,4.7,0xffecfc,.13,dir);
       }
-      fx.shine(pos, tint, e.charged || type === 'beamStart' ? 330 : a.id === SIEGE ? 245 : 121, 27);
+      const power = e.magnum ? 435 : e.charged || type === 'beamStart' ? 384 : a.id === SIEGE ? 270 : 154;
+      fx.shine(pos, tint, power, e.magnum ? 13 : 18);
       fx.chunk(pos, V(), tint, e.charged ? 4.7 : 2.45, 0.14, 'flash');
       break;
     }

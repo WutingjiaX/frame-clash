@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { modelBytes } from './occlusion.mjs';
 import { gunzipSync } from 'node:zlib';
 import { rigidSurfaces } from '../src/physics/raidSource.js';
 import { collisionLinks, raidKits } from '../src/raidKits.js';
@@ -12,8 +13,12 @@ function same(a, b) {
 // mesh. Check both decoders against the actual shipped bytes before release.
 export async function checkRaidModels() {
   for (const name of raidKits) {
-    const bytes = readFileSync(new URL('../assets/foundry/' + name + '.glb.gz', import.meta.url));
-    const server = rigidSurfaces(gunzipSync(bytes));
+    const bytes = await modelBytes(name);
+    // Compare the decorated web payload directly to the server source.
+    // An accidental change to an offset, index or vertex during baking
+    // must not move a single hit surface relative to the displayed hull.
+    const original = readFileSync(new URL('../assets/foundry/' + name + '.glb.gz', import.meta.url));
+    const server = rigidSurfaces(gunzipSync(original));
     const browser = collisionLinks((await readRigid(bytes)).nodes);
     if (browser.size !== server.size) throw Error('Joint count mismatch in ' + name);
     for (const [joint, link] of server) {

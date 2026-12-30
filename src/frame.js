@@ -86,13 +86,16 @@ function plume(parent, color, side) {
   return mat.uniforms.phase;
 }
 
+import { dressRig } from './render/armor.js';
+import { microSurface } from './nuSurface.js';
+
 export class Frame {
   constructor(parent, id, team = 0, custom = null, options = {}) {
-    if (units[id].unicorn && !custom) return new UnicornRig(parent,id,team);
+    if (units[id].unicorn && !custom) return dressRig(new UnicornRig(parent,id,team), microSurface);
     if (units[id].dragon)
-      return custom ? new Frame(parent, 0, team, custom, options) : new DragonRig(parent, id, team);
+      return custom ? new Frame(parent, 0, team, custom, options) : dressRig(new DragonRig(parent, id, team), microSurface);
     if (units[id].office)
-      return custom ? new Frame(parent, 0, team, custom, options) : new Employee(parent, id, team);
+      return custom ? new Frame(parent, 0, team, custom, options) : dressRig(new Employee(parent, id, team), microSurface);
     this.id = id;
     this.layout = poseFor(id);
     this.team = team;
@@ -306,6 +309,7 @@ export class Frame {
     this.speed = 0;
     this.stagger = 0;
     this.crouch = 0;
+    dressRig(this, microSurface);
   }
   pose(a, t, dt, showcase = false) {
     beginPerformance(this, a, dt, showcase);

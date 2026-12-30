@@ -10,6 +10,7 @@ import { raidMap } from '../raidData.js';
 import { broadcast } from '../spectator.js';
 import { $ } from '../screens.js';
 import { Terrain } from '../terrain.js';
+import { microSurface } from '../nuSurface.js';
 import { RaidArt } from '../raidArt.js';
 import { FX } from '../effects.js';
 import { Chase } from '../chase.js';
@@ -229,7 +230,7 @@ export function enterBattle(app, plan) {
   app.pilots.launch(app.sim);
   if (!app.land) app.land = new Terrain(app.renderer, map, false, sector, !!(app.sim.odessa || app.sim.story));
   app.setShadows(app.land);
-  if (app.sim.raid) app.raidArt = new RaidArt(app.land.scene, app.sim);
+  if (app.sim.raid) app.raidArt = new RaidArt(app.land.scene, app.sim, microSurface);
   app.fx = new FX(app.land, networkConfig ? {} : app.models, app.raidArt);
   app.fx.quality = app.s.quality;
   app.chase = new Chase(app.camera, app.s);

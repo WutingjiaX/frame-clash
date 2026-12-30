@@ -1,3 +1,4 @@
+import { contactBake } from './build/occlusion.mjs';
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import { buildSite } from './build/site.mjs';
@@ -33,6 +34,7 @@ const common = {
     __ARENA_ORIGIN__: JSON.stringify(arena)
   },
   plugins: [
+    contactBake,
     {
       name: 'inline-draco',
       setup(b) {

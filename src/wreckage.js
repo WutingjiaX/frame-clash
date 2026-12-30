@@ -8,15 +8,15 @@ const surfaces=new WeakMap();
 function scarMaterial(source,point,radius){
    // The geometry, texture atlas and base material may be shared by four
    // identical units. Only this particular plate gets a replacement shader.
-   const m=source.clone(),severity={value:0},glow={value:0};
-   m.userData.shared=false;
+   const m=source.clone(),glow={value:0};
+   m.userData.shared=false;m.plateBase=source;
    m.customProgramCacheKey=()=>source.customProgramCacheKey()+'-ablation-1';
    m.onBeforeCompile=sh=>{
       source.onBeforeCompile(sh);
       sh.uniforms.ablation={value:new T.Vector4(point.x,point.y,point.z,1/radius)};
-      sh.uniforms.erosion=severity;sh.uniforms.heat=glow;
+      sh.uniforms.heat=glow;
       sh.fragmentShader=`uniform vec4 ablation;
-         uniform float erosion,heat;
+         uniform float heat;
          ${sh.fragmentShader}`.replace('#include <opaque_fragment>',`
          vec3 scar=(vPanel-ablation.xyz)*ablation.w;
          vec2 sheet=scar.xy+scar.zy*vec2(.731,.353);
@@ -24,19 +24,17 @@ function scarMaterial(source,point,radius){
          float mottled=.51*chips.a+.53*chips.b;
          float crack=abs(sin(dot(sheet,vec2(7.88,-6.41))+sin(sheet.x*2.7)*2.+mottled*4.));
          float edge=length(scar)+mottled*.37+.054*crack;
-         float burnt=1.-smoothstep(.42,1.19+erosion*.61,edge);
+         float burnt=1.-smoothstep(.42,1.8,edge);
          vec3 oxide=mix(vec3(.014,.017,.021),vec3(.224,.133,.093),pow(mottled,3.));
-         outgoingLight=mix(outgoingLight,oxide,burnt*min(1.,erosion*1.61));
-         outgoingLight*=1.-erosion*.234;
+         outgoingLight=mix(outgoingLight,oxide,burnt);
+         outgoingLight*=.766;
          float line=(1.-smoothstep(.001,.117,crack))*burnt;
-         if(erosion>.999){
-            if(edge<.745)discard;
-            float rim=1.-smoothstep(.0,.121,edge-.745);
-            outgoingLight+=vec3(1.,.16,.018)*(.29+heat)*(rim*1.73+line*.67);
-         }else outgoingLight+=vec3(.26,.24,.21)*line*erosion;
+         if(edge<.745)discard;
+         float scarRim=1.-smoothstep(.0,.121,edge-.745);
+         outgoingLight+=vec3(1.,.16,.018)*(.29+heat)*(scarRim*1.73+line*.67);
          #include <opaque_fragment>`)
    };
-   return {m,severity,glow}
+   return {m,glow}
 }
 
 // Work in the mesh's own coordinates, not the rest pose. The bearing stays
@@ -152,16 +150,17 @@ export function drawWear(fx,rec,a,t,dt){
    for(let i=0;i<a.wear.length;i++){
       const value=a.wear[i];
       let s=states.get(i);
-      if(value<290){
+      // Surface heat and scoring stay in the palette until this component
+      // actually breaks. Only a hole needs its own material and actuator.
+      if(value<1000){
          if(s){clean(s);states.delete(i)}
          continue
       }
       if(!s){s=scar(rig,a,i);states.set(i,s)}
-      const open=value===1000;
+
       for(const p of s.plates){
-         p.severity.value=value*.001;p.insert.visible=open;p.glow.value=s.burn
+         p.insert.visible=true;p.glow.value=s.burn
       }
-      if(!open){s.live=false;continue}
       const position=s.source.getWorldPosition(V());
       if(!s.live){
          s.live=true;s.burn=1.35;

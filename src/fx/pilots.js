@@ -21,8 +21,8 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
   for (const a of sim.actors) {
     if (a.breed) continue;
     const rec = fx.bind(a),
-      { rig, shield, shadow, trails, jets } = rec;
-    rig.root.visible = shadow.visible = !a.dead;
+      { rig, shield, trails, jets } = rec;
+    rig.root.visible = !a.dead;
     if (a.dead) {
       signature(fx, rec, a, t, 0, true);
       if (rec.cone) rec.cone.visible = false;
@@ -89,6 +89,7 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
       }
     }
     if (a === pilot && sim.story) brace(fx, rig, sim.story, t, poseDT);
+    rig.finish.update(a, poseDT);
     drawWear(fx, rec, a, t, poseDT);
     if (rec.focus) rec.focus = Math.max(0, rec.focus - dt);
     propulsionArt(fx, rec, a, t, poseDT, !!deck && a === pilot);
@@ -147,14 +148,9 @@ export function animatePilots(fx, sim, t, dt, poseDT, deck, cam) {
     if (deck && a === pilot) deck.arms.pose(rig, deck);
     rec.inContact = a.hitStop > 0;
     rec.wasAlive = true;
-    const c = colorOf(a),
-      h = a.alt,
-      k = 1 + sat(h * 0.048);
-    shadow.visible = !sim.fleet;
-    shadow.position.set(a.p.x, a.p.y - h + 0.062, a.p.z);
-    shadow.material.opacity = 0.85 / (k * k);
-    shadow.scale.set(5.6 * k, 4.2 * k, 1);
-    shadow.rotation.z = a.yaw;
+    const c = colorOf(a);
+    if (!sim.fleet && fx.land.idx !== 3)
+      fx.contacts.add(rig, a.p.y - a.alt + .057, a.alt, !!a.down);
     if (a.nodes) {
       arrayVFX(fx, rec, a, c, t);
       rocket.backblast(fx, rig, a);
