@@ -195,7 +195,7 @@ export class PanoramaInstruments{
     this.panel(8,54,215,241,true);
     const warm=e.altitude>39;
     const full=e.film>=.97;
-    const key=app.input.usingPad?app.input.xbox.label('block'):'F';
+    const key=app.input.usingPad?app.input.xbox.label('block'):app.input.bindings.label('block');
     const ink=e.heat>78?hot:aqua;
     this.text('突入监视',24,74,15,ice);
     this.text('THERMAL',208,74,12,muted,'right');

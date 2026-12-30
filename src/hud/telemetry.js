@@ -99,7 +99,7 @@ export function info(hud, sim) {
       : (sim.orbitName || arenas[sim.cfg.map].name) +
           '   /   ' +
           (sim.training
-            ? (hud.app.input.usingPad ? hud.app.input.xbox.label('dummy') : 'T') + ' 切换靶机 · ' + dummies[sim.dummy]
+            ? (hud.app.input.usingPad ? hud.app.input.xbox.label('dummy') : hud.app.input.bindings.label('dummy')) + ' 切换靶机 · ' + dummies[sim.dummy]
             : sim.mode === SQUAD
               ? formatSize(sizes(sim.cfg))
               : mode.tag),
@@ -219,7 +219,7 @@ export function recoveryPrompt(hud, a, sim, base) {
     cw = hud.w / 2;
   const pad = hud.app.input.usingPad,
     touch = hud.app.input.touch;
-  const key = pad ? hud.app.input.xbox.label('dash') : touch ? '冲刺' : 'Shift';
+  const key = pad ? hud.app.input.xbox.label('dash') : touch ? '冲刺' : hud.app.input.bindings.label('dash');
   const prompt = a.escapeWindow && !a.escapeCD && !a.act && !a.dash;
   if (!a.dead && canTech(a)) {
     const y = h - 143;
@@ -228,11 +228,11 @@ export function recoveryPrompt(hud, a, sim, base) {
   } else if (!a.dead && a.down && (!prompt || !a.launch)) {
     const y = h - 143,
       d = a.down;
-    const side = pad ? '摇杆左右 / 后拉' : touch ? '摇杆左右 / 后拉' : 'A / D 侧翻   S 后撤';
+    const side = pad ? '摇杆左右 / 后拉' : touch ? '摇杆左右 / 后拉' : hud.app.input.bindings.prompt('A / D 侧翻   S 后撤');
     const lift =
       a.hot || a.energy < liftCost
         ? ''
-        : (pad ? '   ' + hud.app.input.xbox.label('up') : touch ? '   飞行' : '   空格') + ' 升空';
+        : (pad ? '   ' + hud.app.input.xbox.label('up') : touch ? '   飞行' : '   ' + hud.app.input.bindings.label('up')) + ' 升空';
     const label = downLabel(a);
     hud.bar(cw - 185, y - 20, 370, 42, dark);
     hud.text(d.move ? label : side + lift, cw, y - 1, 17, pale, 'center', font, 750);
@@ -259,7 +259,7 @@ export function recoveryPrompt(hud, a, sim, base) {
     nearbyThreat(a, sim.actors)
   ) {
     hud.text(
-      (pad ? '后拉 + ' + key : touch ? '后拉 + 冲刺' : 'S + Shift') + '   高速后撤',
+      (pad ? '后拉 + ' + key : touch ? '后拉 + 冲刺' : hud.app.input.bindings.prompt('S + Shift')) + '   高速后撤',
       cw,
       h - 119,
       17,

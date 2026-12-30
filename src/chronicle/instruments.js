@@ -2,7 +2,7 @@ import {clamp,sat} from '../common.js';
 
 const dark='#041121e6',amber='#ffcb71',cyan='#68ebff',mint='#b6fa94',white='#f0f7ff',red='#ff8577';
 export function controls(h,text){
- if(!h.app.input.usingPad)return text;
+ if(!h.app.input.usingPad)return h.app.input.bindings?.prompt(text)??text;
  const box=h.app.input.xbox;
  const keys={Tab:box?.label('lock')??'RS',Shift:box?.label('dash')??'LS',W:'左摇杆',F:box?.label('block')??'LT',K:box?.label('melee')??'A'};
  return text.replaceAll('A / D','左摇杆左右').replace(/\b(Tab|Shift|W|F|K)\b/g,k=>keys[k])

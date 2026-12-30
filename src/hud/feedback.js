@@ -247,7 +247,7 @@ export function messages(hud, sim, cam, dt) {
   if (!sim.watching && !sim.training && (cut || cannon)) {
     const input = hud.app.input;
     const name = cut && cannon ? '双必杀就绪' : cut ? '分子剑就绪' : a.st.pt30 ? '黑洞炮就绪' : '必杀就绪';
-    const key = input.usingPad ? input.xbox.move(a.st, cut ? 5 : 4) : cut ? ';+O' : 'O';
+    const key = input.usingPad ? input.xbox.move(a.st, cut ? 5 : 4) : input.bindings.label(cut ? 'cut' : 'ult');
     hud.message(input.touch || (cut && cannon) ? name : name + '  /  ' + key, 1.35);
   }
   hud.ready = a.gauge >= 100;
@@ -329,7 +329,7 @@ export function messages(hud, sim, cam, dt) {
       ? ['up', 'dash', 'fire', 'melee']
           .map((k, i) => hud.app.input.xbox.label(k) + ' ' + ['飞行', '点按闪避 · 长按冲刺', '射击', '格斗'][i])
           .join('   ') + '   Menu 暂停'
-      : 'WASD 移动   Space 飞行   Shift 点按闪避 · 长按冲刺   S+Shift 后撤   H 按键';
+      : hud.app.input.bindings.prompt('W A S D 移动   Space 飞行   Shift 点按闪避 · 长按冲刺   S+Shift 后撤   H 按键');
     if (sim.cd > 0.23) msg = sim.cfg.online ? '联机同步 · 准备出击' : '按 Enter 跳过开场';
     c.save();
     c.globalAlpha = sat(hud.showGuide - sim.t);

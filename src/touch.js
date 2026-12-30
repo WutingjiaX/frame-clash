@@ -1,5 +1,23 @@
+import {mobileNames} from './bindings.js';
 // The visual key and its hit area are the same element. Only the stick tracks movement.
 const glyph={
+ awaken:'M2 10l5-6h10l5 6-10 11Z M2 10h20m-15-6 5 17 5-17',
+ rail:'M3 17 17 3m-9 18 13-13M4 9l5-5m6 16 5-5M7 17 17 7',
+ part:'M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7M8 12h8m-4-4v8',
+ reload:'M20 6v6h-6 M20 12a8 8 0 1 0-2 6',
+ vulcan:'M4 19v-8l2-4 2 4v8Zm6 0V7l2-4 2 4v12Zm6 0v-8l2-4 2 4v8Z',
+ gatling:'M6 11a5 5 0 1 1 0 10 5 5 0 1 1 0-10ZM18 11a5 5 0 1 1 0 10 5 5 0 1 1 0-10ZM12 2a5 5 0 1 1 0 10 5 5 0 1 1 0-10Z',
+ missile:'M4 15 14 5l7-2-2 7L9 20l-5-5ZM3 21l3-3m3-8H3l3-3h6m2 8v6l3-3v-6',
+ shieldBeam:'M12 2 4 5v6q1 7 8 11 7-4 8-11V5ZM7 12h10m-5-5v10',
+ barrier:'M12 3 2 20h20ZM12 10l-4 7h8Z',
+ cut:'M4 20 20 4M6 9l3-3m6 12 3-3M3 13l8 8',
+ aux1:'M12 2 21 7v10l-9 5-9-5V7Z M10 10l2-2v9',
+ aux2:'M12 2 21 7v10l-9 5-9-5V7Z M9 10q3-5 6-1v2l-6 5h6',
+ aux3:'M12 2 21 7v10l-9 5-9-5V7Z M9 8h6l-4 4q7 0 3 4H9',
+ board:'M2 15l10-4 10 4-4 6H6ZM6 13V7h12v6M12 7V2',
+ home:'M3 12l9-9 9 9M6 10v11h12V10',
+ salvo:'M3 16 16 3m-9 17 13-13m-7 15 9-9M2 10l8-8',
+ dummy:'M5 19V4l16 5-16 5',
  lock:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5 M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
  block:'M12 2 3.5 5v6q1 7 8.5 11 7.5-4 8.5-11V5Z M12 6v11',
  up:'m4 13 8-8 8 8m-16 6 8-8 8 8',down:'m4 5 8 8 8-8m-16 6 8 8 8-8',
@@ -10,16 +28,24 @@ const glyph={
  ex:'M14 2 4 14h7l-1 8 10-13h-7Z',
  ult:'M12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9Z'
 };
-const keys=[['lock','切换'],['block','格挡'],['sub','副武器'],['ex','特殊'],['ult','必杀'],['up','飞行'],['dash','冲刺'],['melee','格斗'],['down','下降'],['fire','射击']];
-const render=([k,t])=>`<button type="button" class="touch-${k}" data-touch="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyph[k]}"/></svg><span>${t}</span><small></small></button>`;
 export function buildPad(input,layer){
- layer.innerHTML='<div class="touch-left">'+keys.slice(0,2).map(render).join('')+'<div class="stick-zone"><i></i></div></div><div class="touch-right">'+keys.slice(2).map(render).join('')+'</div>';
+ const {slots,left,size}=input.bindings.mobile;
+ layer.classList.toggle('mirror',left);
+ layer.style.setProperty('--ks',size/100);
+ const render=i=>{
+   const k=slots[i],t=mobileNames[k],wide=i===9?'touch-wide':'';
+   if(!k)return `<i class="${wide}" aria-hidden="true"></i>`;
+   return `<button type="button" class="touch-${k} ${wide}" data-touch="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyph[k]}"/></svg><span>${t}</span><small></small></button>`
+ };
+ const row=indices=>indices.some(i=>slots[i])?indices.map(render).join(''):'';
+ layer.innerHTML='<div class="touch-left">'+row([10,11])+row([0,1])+'<div class="stick-zone"><i></i></div></div><div class="touch-right">'+row([12,13,14])+row([2,3,4])+row([5,6,7])+row([8,9])+'</div>';
  const buttons={};
  for(const b of layer.querySelectorAll('button')){
    const key=b.dataset.touch;
    buttons[key]={b,label:b.querySelector('span'),value:b.querySelector('small')};
    b.onpointerdown=e=>{
-     e.preventDefault();b.setPointerCapture(e.pointerId);input.touchBindings.set(e.pointerId,b);
+     if(input.app.ui.modal)return;
+     input.usingPad=false;e.preventDefault();b.setPointerCapture(e.pointerId);input.touchBindings.set(e.pointerId,b);
      input.touchHold[key]=1;input.pulse[key==='lock'&&input.app.sim?.training?'dummy':key]=1;b.classList.add('pressed')
    };
    b.onlostpointercapture=e=>input.releaseTouch(e.pointerId)
@@ -36,7 +62,8 @@ export function buildPad(input,layer){
  };
  const reset=()=>{input.ax=input.az=0;finger=null;knob.style.transform=''};
  stick.onpointerdown=e=>{
-   e.preventDefault();if(finger!==null)return;
+   if(input.app.ui.modal)return;
+   input.usingPad=false;e.preventDefault();if(finger!==null)return;
    stick.setPointerCapture(e.pointerId);finger=e.pointerId;move(e)
  };
  stick.onpointermove=move;
@@ -45,19 +72,31 @@ export function buildPad(input,layer){
  const geometry={};
  const measure=()=>{
    const r=layer.getBoundingClientRect();
-   Object.assign(geometry,{left:r.left,right:innerWidth-r.right,top:r.top,bottom:innerHeight-layer.lastElementChild.getBoundingClientRect().top})
+   Object.assign(geometry,{left:r.left,right:innerWidth-r.right,top:r.top,bottom:innerHeight-Math.min(layer.firstElementChild.getBoundingClientRect().top,layer.lastElementChild.getBoundingClientRect().top)})
  };
  measure();
  return {buttons,reset,measure,geometry}
 }
 const time=v=>v>0?v.toFixed(1)+'s':'';
-function status({b,label,value},name,t='',ready=false){
+function status(item,name,t='',ready=false){
+ if(!item)return;
+ const {b,label,value}=item;
  if(name!==label.textContent)label.textContent=name;
  if(t!==value.textContent){value.textContent=t;b.classList.toggle('has-value',!!t)}
  b.classList.toggle('ready',!!ready)
 }
 export function updatePad(pad,a,training,tech=false){
  const keys=pad.buttons,guard=a.nodes&&a.guard;
+ for(let i=0;i<3;i++){
+   const key=keys['aux'+(i+1)];
+   if(!key)continue;
+   const cell=a.rack?.cells[i];
+   status(key,'装备'+(i+1),cell?time(cell.cd):'空',!!cell&&!cell.cd)
+ }
+ status(keys.awaken,'觉醒',a.awake?'发动':Math.floor(a.resolve)+'%',a.awake||a.resolve>=100);
+ status(keys.rail,a.st.sf?'电磁炮':a.st.unicorn?'火箭筒':a.st.sword?'连结':a.st.dragon?'专武':'特殊');
+ status(keys.cut,'分子剑',a.st.pt30?Math.floor(a.cutGauge)+'%':'',a.cutGauge>=100);
+ status(keys.gatling,a.st.sword?'短刀':a.st.dragon?'冰牙弹':'机枪',time(a.gatling));
  status(keys.lock,training?'换靶':'切换');
  const swing=a.act?.kind==='slash',link=a.comboWait&&a.chain;
  status(keys.melee,a.desk?'键盘':'格斗',swing?(a.act.step+1)+'/'+a.st.melee.length:link?'接 '+(a.chain+1):'',swing||link);

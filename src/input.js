@@ -2,36 +2,37 @@ import {HINU} from './content/roster.js';
 import {Xbox} from './gamepad.js';
 import {buildPad} from './touch.js';
 import {clamp,units} from './common.js';
-const binds={
- KeyW:'upKey',KeyA:'leftKey',KeyS:'downKey',KeyD:'rightKey',
- ArrowUp:'upKey',ArrowDown:'downKey',ArrowLeft:'leftKey',ArrowRight:'rightKey',
- ShiftLeft:'dash',ShiftRight:'dash',Space:'up',KeyC:'down',KeyF:'block',Semicolon:'block',Comma:'reload',
- KeyJ:'fire',KeyK:'melee',KeyU:'sub',KeyI:'ex',KeyL:'rail',KeyO:'ult',
- Digit7:'aux1',Digit8:'aux2',Digit9:'aux3',Numpad1:'aux1',Numpad2:'aux2',Numpad3:'aux3',
- KeyZ:'part',KeyB:'board',KeyN:'home',KeyY:'salvo',KeyG:'legacyVulcan',KeyM:'vulcan',Period:'assist',Tab:'lock',KeyT:'dummy',Enter:'skip',NumpadEnter:'skip'
-};
+import {Bindings} from './bindings.js';
 const handled=['F2','Backquote','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab','Enter','Escape','NumpadEnter'];
 export class Controls{
  constructor(app){
-   this.app=app;this.hold={};this.pulse={};this.lastDown={};this.padOld={};this.pad={};this.xbox=new Xbox();
+   this.app=app;this.bindings=new Bindings();this.heldCodes=new Map();this.hold={};this.pulse={};this.lastDown={};this.padOld={};this.pad={};this.xbox=new Xbox();
    this.look={x:0,y:0};this.stickView={x:0,y:0};this.headDrag=null;this.pointer=null;
    this.usingPad=false;this.touch=false;this.touchHold={};this.drag=null;this.ax=0;this.az=0;this.touchBindings=new Map();
    this.touch=!!(navigator.maxTouchPoints&&matchMedia('(pointer:coarse)').matches);
    const game=()=>app.screen==='battle'&&!app.ui?.modal;
    const key=(e,on)=>{
-     if(e.isComposing||e.metaKey)return;
-     if(e.code==='ControlLeft'||e.code==='ControlRight'){
-        if(on&&!e.repeat&&game()&&!app.finale&&!app.sim?.watching){
-           e.preventDefault();this.usingPad=false;app.audio.unlock();this.pulse.awaken=1
-        }
-        return
+     const code=e.code||e.key;
+     if(!on)this.releaseCode(code);
+     if(app.ui.modal==='bindings'||app.ui.modal==='padmap'){
+       if(this.capture&&on){
+          e.preventDefault();if(!e.repeat&&!e.isComposing)this.capture(code)
+       }else if(on&&code==='Escape'){e.preventDefault();app.escape()}
+       return
      }
-     if(on&&e.ctrlKey){
-        // Ctrl is a tap. Allow the next sword input to overlap its release,
-        // including when both keydowns arrive before the first sim tick.
-        const a=app.sim?.player;
-        if(!game()||app.finale||app.sim?.watching||!a?.st.sword||e.altKey||
-           !(a.awake||this.pulse.awaken&&a.resolve>=100)||!/^Key[UIKLO]$/.test(e.code))return;
+     if(e.isComposing||e.metaKey)return;
+     const name=['Enter','NumpadEnter'].includes(code)?'skip':this.bindings.action(code);
+     if(on&&e.ctrlKey&&!code.startsWith('Control')){
+        // A remapped Ctrl may be held for movement or a chord. Keep browser
+        // shortcuts outside combat and the original sword awakening overlap.
+        if(!game()||app.finale||app.sim?.watching||e.altKey)return;
+        const ctrl=this.heldCodes.get('ControlLeft')||this.heldCodes.get('ControlRight');
+        if(!ctrl)return;
+        if(ctrl==='awaken'){
+          const a=app.sim?.player;
+          if(!a?.st.sword||!(a.awake||this.pulse.awaken&&a.resolve>=100)||
+             !['sub','ex','melee','rail','ult'].includes(name))return
+        }
         e.preventDefault()
      }
      if(e.code==='AltLeft'||e.code==='AltRight'){
@@ -46,12 +47,11 @@ export class Controls{
      if((app.ui.modal==='online'||app.ui.modal==='pilot')&&e.key!=='Escape')return;
      if(e.target?.closest?.('[data-act="pilot"],[data-act="pilot:login"],[data-pt="retry"]')&&['Enter',' '].includes(e.key))return;
      if(e.target instanceof HTMLInputElement&&e.target.type==='text'&&e.key!=='Escape')return;
-     const code=e.code||e.key,name=binds[code];
-     if(!on){if(name)delete this.hold[name];return}
-     if(e.repeat){if(handled.includes(code)&&game())e.preventDefault();return}
+     if(!on)return
+     if(e.repeat){if((name||handled.includes(code))&&game())e.preventDefault();return}
      this.usingPad=false;app.audio.unlock();
      if(app.screen==='demo'){
-        if(name==='block'||name==='assist')this.hold[name]=1;
+        if(name==='block'||name==='assist')this.pressCode(code,name);
         if(app.demo.key(code))e.preventDefault();
         return
      }
@@ -71,7 +71,7 @@ export class Controls{
        if(on&&/^Digit[7-9]$/.test(code)){e.preventDefault();app.command('mx','slot',+code.at(-1)-7)}
        return
      }
-     if(game()&&(code==='F2'||code==='Backquote')){
+     if(game()&&(app.sim?.watching?(code==='F2'||code==='Backquote'):name==='view')){
         e.preventDefault();app.command('cockpit');return
      }
      if(game()&&code==='Backslash'&&app.sim?.training&&!app.sim.watching&&!app.sim.cfg.driveTest&&!app.loadout.trial){
@@ -114,8 +114,8 @@ export class Controls{
         }
         return
      }
-     if(!name)return;e.preventDefault();
-     this.hold[name]=1;this.pulse[name]=1;
+     if(!name||app.sim?.watching)return;e.preventDefault();
+     this.pressCode(code,name);this.pulse[name]=1;
      if(name.endsWith('Key')){
        const t=performance.now();if(t-this.lastDown[name]<236)this.pulse.dash=1;this.lastDown[name]=t
      }
@@ -129,13 +129,24 @@ export class Controls{
        if(e.button===0)this.drag={x:e.clientX,y:e.clientY,id:e.pointerId};return
      }
      if(!game()||e.pointerType==='touch')return;
-     if(app.cockpit.active&&e.button===1){
+     if(app.cockpit.active&&e.button===1&&this.bindings.action('Mouse1')==='lock'){
+        this.usingPad=false;
         this.headDrag={id:e.pointerId,start:{x:e.clientX,y:e.clientY},moved:false};
-        e.target.setPointerCapture?.(e.pointerId);e.preventDefault();return
+        e.target.setPointerCapture?.(e.pointerId);e.preventDefault()
      }
-     const k=['fire','lock','melee'][e.button];if(!k)return;
-     this.hold['mouse'+k]=1;this.pulse[k]=1;this.usingPad=false;e.preventDefault()
    });
+   // Pointer events only report the first mouse press and the final
+   // release. Track mouse buttons separately for simultaneous bindings.
+   window.addEventListener('mousedown',e=>{
+     if(!game()||app.sim?.watching||e.sourceCapabilities?.firesTouchEvents||
+        e.target.closest('button,input,select,.panel,.scrim,.stick-zone'))return;
+     const code='Mouse'+e.button,k=this.bindings.action(code);
+     if(!k||e.button===1&&this.headDrag)return;
+     this.usingPad=false;e.preventDefault();
+     if(k==='view'){app.command('cockpit');return}
+     this.pressCode(code,k);this.pulse[k]=1
+   });
+   window.addEventListener('mouseup',e=>this.releaseCode('Mouse'+e.button));
    window.addEventListener('pointermove',e=>{
      this.pointer={x:e.clientX,y:e.clientY};
      const look=this.headDrag;
@@ -160,7 +171,9 @@ export class Controls{
         if(e.type==='pointerup'&&!this.headDrag.moved&&game())this.pulse.lock=1;
         this.centerHead()
      }
-     const k=['fire','lock','melee'][e.button];if(k)delete this.hold['mouse'+k];
+     if(e.pointerType!=='touch'&&e.type==='pointercancel'){
+       for(let b=0;b<5;b++)this.releaseCode('Mouse'+b)
+     }
      if(this.drag?.id===e.pointerId)this.drag=null;
      this.releaseTouch(e.pointerId)
    };
@@ -176,6 +189,15 @@ export class Controls{
    document.addEventListener('visibilitychange',()=>{if(document.hidden){this.clear();if(game()&&!app.sim.result)app.command('pause')}});
    document.addEventListener('dragover',e=>{e.preventDefault()});
    document.addEventListener('drop',e=>{e.preventDefault();if(app.screen==='home'&&app.ui.modal!=='outfit'&&!app.online?.active&&e.dataTransfer.files?.length)app.loadFiles(Array.from(e.dataTransfer.files))});
+ }
+ pressCode(code,k){
+   this.heldCodes.set(code,k);this.hold[k]=1
+ }
+ releaseCode(code){
+   const k=this.heldCodes.get(code);
+   if(!this.heldCodes.delete(code))return;
+   for(const held of this.heldCodes.values())if(held===k)return;
+   delete this.hold[k]
  }
  releaseTouch(id){
    const b=this.touchBindings.get(id);if(!b)return;
@@ -199,7 +221,7 @@ export class Controls{
       box.blocked=!navigator.getGamepads;
       for(const p of navigator.getGamepads?.()||[])if(p?.connected&&p.buttons.length>=10){pad=p;break}
    }catch{box.blocked=true}
-   const editing=app.ui.modal==='padmap',prior=box.last,raw=box.sample(pad,app.ui);
+   const editing=app.ui.modal==='padmap'||app.ui.modal==='bindings',prior=box.last,raw=box.sample(pad,app.ui);
    this.stickView.x=this.stickView.y=0;
    if(!pad||editing){
       this.pad=this.padOld={};this.usingPad=false;
@@ -261,12 +283,12 @@ export class Controls{
  }
  read(){
    const hit=k=>!!this.pulse[k];
-   const on=k=>!!(this.hold[k]||this.hold['mouse'+k]||this.touchHold[k]||this.pad[k]||hit(k));
+   const on=k=>!!(this.hold[k]||this.touchHold[k]||this.pad[k]||hit(k));
    const result={
     x:Number(on('rightKey'))-Number(on('leftKey'))+this.ax+(this.pad.x||0),
     z:Number(on('upKey'))-Number(on('downKey'))+this.az+(this.pad.z||0),
     up:on('up'),down:on('down'),fire:on('fire'),fireTap:hit('fire'),melee:on('melee'),meleeTap:hit('melee'),
-    dash:hit('dash'),dashHeld:!!(this.hold.dash||this.touchHold.dash||this.pad.dash),lock:hit('lock'),block:on('block'),sub:hit('sub'),subHeld:on('sub'),assist:on('assist'),vulcan:on('vulcan')||on('legacyVulcan'),ex:hit('ex'),ult:hit('ult'),
+    dash:hit('dash'),dashHeld:!!(this.hold.dash||this.touchHold.dash||this.pad.dash),lock:hit('lock'),block:on('block'),sub:hit('sub'),subHeld:on('sub'),assist:on('assist'),vulcan:on('vulcan'),ex:hit('ex'),ult:hit('ult'),
     awaken:hit('awaken'),aux1:hit('aux1'),aux2:hit('aux2'),aux3:hit('aux3'),part:hit('part'),board:on('board'),home:hit('home'),salvo:hit('salvo'),order:hit('dummy'),dummy:hit('dummy'),reload:hit('reload'),skip:hit('skip')
    };
    // In fleet matches the auxiliary trigger is never an implicit lock tap.
@@ -303,5 +325,5 @@ export class Controls{
  clear(){
    this.centerHead();this.padUI?.reset();this.pad=this.padOld={};this.xbox.reset();
    for(const b of this.touchBindings.values())b.classList.remove('pressed');
-   this.qDown=this.qUsed=false;this.pulse={};this.hold={};this.touchHold={};this.drag=null;this.ax=this.az=0;this.lastDown={};this.touchBindings.clear()}
+   this.qDown=this.qUsed=false;this.pulse={};this.heldCodes.clear();this.hold={};this.touchHold={};this.drag=null;this.ax=this.az=0;this.lastDown={};this.touchBindings.clear()}
 }

@@ -58,9 +58,9 @@ export class Xbox{
     try{localStorage.setItem(storage,JSON.stringify(this.config));this.temporary=false}
     catch{this.temporary=true}
  }
- panel(ui){
+ panel(ui,tabs=''){
     this.reset();this.waiting=null;this.message='';this.cursor=0;
-    ui.dialog('padmap','Xbox 手柄映射','CONTROLLER',
+    ui.dialog('padmap','自定义按键','CONTROLS',tabs+
        '<div class="gp-state"></div><div class="gp-feedback" role="status"></div>'+
        '<div class="gp-rows">'+rows.map(([k,name])=>
           '<div><button data-bind="'+k+'">'+name+'</button><select aria-label="'+name+'" data-pick="'+k+'">'+
@@ -77,10 +77,10 @@ export class Xbox{
     };
     layer.querySelector('.gp-rows').onchange=e=>{
        const k=e.target.dataset.pick;if(!k)return;
-       this.waiting=null;this.set(k,+e.target.value);this.paint()
+       this.capture=this.waiting=null;this.set(k,+e.target.value);this.paint()
     };
     layer.querySelector('#gpZone').oninput=e=>{this.config.zone=+e.target.value;this.save();this.paint()};
-    layer.querySelector('#gpReset').onclick=()=>{this.config=defaults();this.waiting=null;this.save();this.message='已恢复默认映射';this.paint()};
+    layer.querySelector('#gpReset').onclick=()=>{this.config=defaults();this.capture=this.waiting=null;this.save();this.message='已恢复默认映射';this.paint()};
     this.paint();layer.querySelector('[data-bind]').focus({preventScroll:true})
  }
  paint(){

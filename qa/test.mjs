@@ -1,3 +1,4 @@
+import './bindings.test.mjs';
 import './performance.test.mjs';
 import './unicorn.test.mjs';
 import {Battle,centerOf,boxHit,facing,canAim,modes,watchFormats} from '../src/battle.js';

@@ -25,7 +25,7 @@ function tape(h,x,y,w,ratio,c,height=4){
 
 export function targetPart(h,a,b,cam,x,y,lock){
    if(!lock||!b.wear||b.breed||b.down||h.app.input.touch||h.app.sim.watching)return;
-   const partKey=h.app.input.usingPad?h.app.input.xbox.label('part'):'Z';
+   const partKey=h.app.input.usingPad?h.app.input.xbox.label('part'):h.app.input.bindings.label('part');
    const i=a.focus,failed=broken(b,i),lost=b.p.distanceTo(a.p)>tracking(a);
    if(lost){
       ink(h,'光学损坏   /   靠近至 96 m',x,y-16,15,gold,'center',193,4);
@@ -170,7 +170,7 @@ export function fleetHUD(h,sim,cam){
    }
    if(sim.cd>0)return;
    const mid=h.w/2,base=h.app.cockpit?.active?h.h*.744:h.h-34;
-   const pad=h.app.input.usingPad,bind=(name,k)=>pad?h.app.input.xbox.label(name):k;
+   const pad=h.app.input.usingPad,bind=(name,k)=>pad?h.app.input.xbox.label(name):h.app.input.bindings?.label(name)??k;
    const supply=sim.nearbyShip(a),nav=b?.section===DOCK;
    const boarder=sim.actors.find(q=>q.team&&!q.dead&&q.deck===home.index);
    const counter=a.deck<0&&!a.dead&&!sim.watching&&!supporting(a)&&sim.counterTarget(a);
@@ -188,7 +188,7 @@ export function fleetHUD(h,sim,cam){
       cue=a.supplyCD?'补给冷却  '+Math.ceil(a.supplyCD)+' s':'按住 '+bind('board','B')+'   修复部件 · 补充弹药和耐久';tone=mint
    }else if(target?.team&&f.guards(target))cue='先击沉所有护航舰    '+bind('lock','Tab')+' 切换目标';
    else if(supply?.team&&!f.guards(supply)&&supply.ports[0].hp===0)cue=bind('board','B')+'   登舰突袭    /    摧毁反应堆';
-   else if(nav){cue=(pad?'前推 + '+bind('dash'):'W + Shift')+'  返航     距补给区 '+Math.ceil(Math.max(0,approach(a.p,home)-boardingRange))+' m';tone=mint}
+   else if(nav){cue=(pad?'前推 + '+bind('dash'):h.app.input.bindings.prompt('W + Shift'))+'  返航     距补给区 '+Math.ceil(Math.max(0,approach(a.p,home)-boardingRange))+' m';tone=mint}
    else if(a.breakthroughUntil>sim.t){cue='已突破掩护   /   对舰全伤害  '+Math.ceil(a.breakthroughUntil-sim.t)+' s';tone=mint}
    else if(target&&target.team&&!target.ports[0].hp)cue='已破盾  /  距登舰区 '+Math.ceil(Math.max(0,approach(a.p,target)-boardingRange))+' m';
    else if(sim.t<9)cue='先击落掩护敌机，再突击护航舰';

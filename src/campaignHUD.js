@@ -43,7 +43,7 @@ function instructions(h,s,cabin){
  const c=h.ctx,w=h.w,y=cabin?h.h*.183:s.watching?Math.max(80,78/h.scale):h.h-20,x=w*.5;
  const warn=sig.who==='警报',ink=warn?danger:cyan;
  const pad=h.app.input.usingPad;
- let words=sig.text;
+ let words=pad?sig.text:h.app.input.bindings.prompt(sig.text);
  if(pad){
     const keys={Tab:'lock',Shift:'dash',F:'block',K:'melee'};
     words=words.replaceAll('A / D','左摇杆').replaceAll('A 或 D','左摇杆左右').replace(/\b(Tab|Shift|W|F|K)\b/g,k=>k==='W'?'左摇杆':h.app.input.xbox.label(keys[k]))
@@ -61,7 +61,7 @@ function flight(h,s,cabin){
  const e=s.entry,mid=h.w/2,w=h.w,H=h.h;
  const warm=e.altitude<=120&&s.stage!=='cloud';
  const y=195,x=w-286;
- const key=h.app.input.usingPad?h.app.input.xbox.label('block'):'F';
+ const key=h.app.input.usingPad?h.app.input.xbox.label('block'):h.app.input.bindings.prompt('F');
  if(e.ground)return;
  const ink=e.heat>=84?danger:e.heat>60?gold:cyan;
  const c=h.ctx;
@@ -93,13 +93,13 @@ function flight(h,s,cabin){
  if(!e.solo)return;
  if(s.stage==='cloud')return;
  const off=Math.abs(e.drift)>.48;
- const button=h.app.input.usingPad?'左摇杆':e.drift>0?'A':'D';
+ const button=h.app.input.usingPad?'左摇杆':h.app.input.bindings.prompt(e.drift>0?'A':'D');
  const turn=e.drift>0?'←  向左修正':'向右修正  →';
  const low=cabin?H*.627:H-103,accent=off?gold:cyan;
  const alert=e.heat>=85;
  h.bar(mid-199,low-34,383,75,dark,14);
  h.text(alert&&e.film<.96?'过热警报　·　按住 '+key+' 冷却':off?button+'　'+turn:
-    (h.app.input.usingPad?'左摇杆':'A / D')+'　保持在蓝色航道',mid,low-15,17,alert?danger:off?gold:white,'center');
+    (h.app.input.usingPad?'左摇杆':h.app.input.bindings.prompt('A / D'))+'　保持在蓝色航道',mid,low-15,17,alert?danger:off?gold:white,'center');
  h.rect(mid-153,low+13,306,3,'#8798a970');
  h.rect(mid-43,low+8,86,13,'#16baff99');
  for(const d of [-1,1]){
@@ -148,7 +148,7 @@ function field(h,s,cam,cabin){
     const along=d.dot(q.dir);
     const hazard=cross<8.2&&p.y<9&&along>=-9&&along<=q.len+9;
     const y=cabin?H*.263:113;
-    const key=pad?'左摇杆 + '+h.app.input.xbox.label('dash'):'A / D + Shift';
+    const key=pad?'左摇杆 + '+h.app.input.xbox.label('dash'):h.app.input.bindings.prompt('A / D + Shift');
     h.bar(mid-161,y-17,312,34,hazard?'#68172aed':dark);
     h.text(hazard?'←　'+key+'　侧闪　→':'已离开攻击线　·　保持距离',mid,y,17,hazard?'#fff2cd':mint,'center');
     for(let j=0;j<3;j++){
@@ -175,7 +175,7 @@ function field(h,s,cam,cabin){
  }
  h.rect(x-87,y-r-31,174,25,dark);
  h.text((chase?'核导弹':'可疑飞机')+'　 /　 '+Math.ceil(gap)+' m',x,y-r-18,15,ink,'center');
- const key=chase?(ready?(pad?h.app.input.xbox.label('melee'):'K')+'　截断弹头':(pad?'左摇杆 + '+h.app.input.xbox.label('dash'):'W + Shift')+'　加速追击'):
+ const key=chase?(ready?(pad?h.app.input.xbox.label('melee'):h.app.input.bindings.prompt('K'))+'　截断弹头':(pad?'左摇杆 + '+h.app.input.xbox.label('dash'):h.app.input.bindings.prompt('W + Shift'))+'　加速追击'):
     ready?'截获通信　'+Math.floor(o.trace*100)+'%':(pad?'左摇杆':'W')+'　跟踪目标';
  h.bar(x-111,y+r+6,212,32,ready?'#0e382ff2':dark);
  h.text(key,x,y+r+22,17,ready?mint:white,'center');
@@ -215,7 +215,7 @@ export function missionHUD(h,s,cam,cabin){
  if(e?.ground){
     const pt=h.project(e.center.clone().add(V(0,7,0)),cam);
     const tx=pt.behind?w/2:clamp(pt.x,w*.2,w*.8),ty=pt.behind?H*.54:clamp(pt.y,H*.22,H*.61);
-    const low=p.p.y<=26,button=h.app.input.usingPad?(low?'左摇杆':h.app.input.xbox.label('down')):(low?'W':'C');
+    const low=p.p.y<=26,button=h.app.input.usingPad?(low?'左摇杆':h.app.input.xbox.label('down')):h.app.input.bindings.prompt((low?'W':'C'));
     const ready=e.recovery>0;
     h.bar(tx-120,ty-19,233,40,dark);
     h.text(ready?'回收中…':button+(low?'　接近回收圈':'　下降至 26 m 以下'),tx,ty,17,low?cyan:gold,'center');
@@ -235,7 +235,7 @@ export function missionHUD(h,s,cam,cabin){
     }
     if(nearest){
        const yy=cabin?y+96:y+112,bw=cabin?232:281;
-       const key=h.app.input.usingPad?h.app.input.xbox.label('lock'):'Tab',aimed=p.target===nearest;
+       const key=h.app.input.usingPad?h.app.input.xbox.label('lock'):h.app.input.bindings.prompt('Tab'),aimed=p.target===nearest;
        h.rect(x,yy-13,bw,46,'#4b1126ee');
        h.text((s.odessa?.convoy?'0'+(nearest.mark.index+1)+' 号机':d?.asset||s.odessa?.asset||'母舰')+'被锁定　 /　'+nearest.pilot,x+10,yy+1,14,'#ffe4dd','left',undefined,700,0,bw-63);
        h.text(nearest.windup.toFixed(1)+' s',x+bw-10,yy,19,'#ffe398','right',numeral);

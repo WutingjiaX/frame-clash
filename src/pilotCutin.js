@@ -124,7 +124,7 @@ function drawPanel(hud,shot,u,side=null){
  if(side)c.scale(-1,1);
  const dir=side?-1:1;
  const pad=hud.app.input.usingPad&&hud.app.input.xbox;
- const key=shot.awakening?(pad?pad.label('awaken'):'CTRL'):ultimateKey(pad,shot);
+ const key=shot.awakening?(pad?pad.label('awaken'):hud.app.input.bindings?.label('awaken')??'CTRL'):ultimateKey(pad,shot,hud.app.input.bindings);
  hud.text(watching?a.badge:key,dir*30,-14,18,'#041024','center','oxanium',800,0,54);
  if(src?.[1]){
     const name=pilots[src[1]].name;
@@ -139,8 +139,9 @@ function drawPanel(hud,shot,u,side=null){
  return y+h
 }
 
-function ultimateKey(pad,shot){
- return pad?pad.move(shot.a.st,shot.sword?5:4):shot.sword?';+O':'O'
+function ultimateKey(pad,shot,pc){
+ if(pad)return pad.move(shot.a.st,shot.sword?5:4);
+ return pc?.label(shot.sword?'cut':'ult')??(shot.sword?';+O':'O')
 }
 
 export class PilotCutin{
@@ -303,7 +304,7 @@ export class PilotCutin{
     hud.bar(-12,-31,w*.51,38,'#040d1af5',9);
     hud.bar(-12,-31,69,38,color,9);
     const box=hud.app?.input?.usingPad&&hud.app.input.xbox;
-    hud.text(ultimateKey(box,shot),24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
+    hud.text(ultimateKey(box,shot,hud.app?.input?.bindings),24,-11,shot.sword?18:22,'#071427','center','oxanium',800,0,47);
     hud.text(name,66,-11,19,'white','left',undefined,750,0,w*.51-93);
     c.restore()
  }

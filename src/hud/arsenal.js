@@ -24,7 +24,7 @@ export function drawModules(hud, a, sim) {
       y = base - 35 * ++row;
     const range = !d.auto && d.range > 0 && b && !b.dead && b.p.distanceTo(a.p) > d.range;
     const color = cd ? silver : d.css,
-      key = d.passive ? '被' : d.auto ? '自' : pad ? hud.app.input.xbox.label('aux' + (i + 1)) : String(i + 7);
+      key = d.passive ? '被' : d.auto ? '自' : pad ? hud.app.input.xbox.label('aux' + (i + 1)) : hud.app.input.bindings.label('aux' + (i + 1));
     const status =
       a.rack.queued === i
         ? '已预输入'
@@ -43,7 +43,7 @@ export function drawModules(hud, a, sim) {
                     : '就绪';
     hud.bar(x, y, 227, 31, dark, 6);
     hud.bar(x + 5, y + 4, 26, 22, cd ? '#536479ab' : color, 4);
-    hud.text(key, x + 20, y + 16, 15, cd ? white : '#07101f', 'center', d.auto || pad ? font : digit, 750);
+    hud.text(key, x + 20, y + 16, 15, cd ? white : '#07101f', 'center', d.auto || pad ? font : digit, 750, 0, 28);
     hud.text(d.name, x + 43, y + 16, 15, cd ? silver : white, 'left', font, 650, 0, 91);
     hud.text(status, x + 219, y + 16, 14, cd ? silver : range && !live ? orange : color, 'right', font, 650, 0, 89);
     if (sim.training && a.weaponDamage[d.name]) {
@@ -71,7 +71,7 @@ export function weaponRows(hud, a) {
       : a.hot || a.pursuitLock || a.energy < u.cost
         ? '近身'
         : Math.round(u.reach * (u.sword && a.awake ? 1.35 : 1)) + ' m';
-  const key = (action, k) => (pad ? app.input.xbox.label(action) : k);
+  const key = (action, k) => (pad ? app.input.xbox.label(action) : app.input.bindings?.label(action) ?? k);
   const distance = a.target ? a.p.distanceTo(a.target.p) : 0;
   const ready = a.gauge >= 99.99;
   const rows = [
@@ -212,7 +212,7 @@ export function weaponRows(hud, a) {
           ? cutRange + ' m'
           : Math.floor(a.cutGauge) + '%';
     rows.push([
-      pad ? app.input.xbox.move(u, 5) : ';+O',
+      pad ? app.input.xbox.move(u, 5) : app.input.bindings?.label('cut') ?? ';+O',
       u.moves[5],
       value,
       a.cutGauge / 100,
@@ -278,7 +278,7 @@ export function weaponRows(hud, a) {
   return rows;
 }
 export function awakening(hud, a, cabin) {
-  if (!awakenings[a.id] || a.dead) return;
+  if (!awakenings[a.id] || a.dead || (hud.app.input.touch && !cabin && hud.app.input.padUI?.buttons.awaken)) return;
   const [name, tint] = awakenings[a.id],
     active = a.awake > 0,
     full = a.resolve >= 100;
@@ -295,7 +295,7 @@ export function awakening(hud, a, cabin) {
   hud.bar(x, y, 217, 32, '#041425ed', 8);
   hud.bar(x + 9, y + 5, 45, 19, active || full ? accent : '#284258', 4);
   hud.text(
-    hud.app.input.usingPad ? hud.app.input.xbox.label('awaken') : 'CTRL',
+    hud.app.input.usingPad ? hud.app.input.xbox.label('awaken') : hud.app.input.touch ? '觉醒' : hud.app.input.bindings?.label('awaken') ?? 'CTRL',
     x + 31,
     y + 15,
     14,

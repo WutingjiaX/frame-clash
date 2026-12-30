@@ -1,3 +1,4 @@
+import { bindingPanel } from '../ui/bindings.js';
 import { localSeats, validLevel } from '../pilotLevels.js';
 import { seats } from '../simulation/match.js';
 import { validCount, validSolo, switchTeamSizes } from '../formation.js';
@@ -220,9 +221,9 @@ export function command(app, act, v, t) {
     case 'cutin':
       app.portraits.settings(ui);
       break;
+    case 'bindings':
     case 'padmap':
-      app.input.clear();
-      app.input.xbox.panel(ui);
+      bindingPanel(ui, act==='padmap'?'xbox':v);
       break;
     case 'cockpit':
       if (app.screen === 'battle' && !ui.modal && !app.sim.result && !app.finale) {
@@ -350,7 +351,11 @@ export function closeModal(app) {
     app.ui.settingsPanel();
     return;
   }
-  if (app.ui.modal === 'padmap') {
+  if (app.ui.modal === 'padmap' || app.ui.modal === 'bindings') {
+    app.input.capture = null;
+    app.input.clear();
+    if(app.input.touch && app.screen==='battle' && document.getElementById('touch')) app.input.touchUI();
+    app.ui.refreshMoveKeys();
     app.input.padGate = true;
     app.ui.settingsPanel();
     return;

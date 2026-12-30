@@ -27,7 +27,7 @@ export function lobby(ui) {
   const moves = loadoutMoves(u)
     .map(
       ({ i, name, key, tip, kind }) =>
-        `<div class="move${kind ? ' auxiliary-move' : ''}" title="${esc(ui.moveTip(tip || u.tips[i], kind, ui.app.input.usingPad))}"><div class="move-icon">${icon(moveIcons(i, c.slot))}</div><span>${u.sf || u.sword ? esc(name).replace(' ', ' <br>') : esc(name)}</span><kbd>${ui.app.input.usingPad ? ui.app.input.xbox.move(u, i, kind) : key}</kbd></div>`
+        `<div class="move${kind ? ' auxiliary-move' : ''}" title="${esc(ui.moveTip(tip || u.tips[i], kind, ui.app.input.usingPad))}"><div class="move-icon">${icon(moveIcons(i, c.slot))}</div><span>${u.sf || u.sword ? esc(name).replace(' ', ' <br>') : esc(name)}</span><kbd>${ui.app.input.usingPad ? ui.app.input.xbox.move(u, i, kind) : ui.app.input.bindings.shortcut(key)}</kbd></div>`
     )
     .join('');
   const row = (label, small, big, i, tab) =>
@@ -77,12 +77,13 @@ export function refreshMoveKeys(ui) {
   ui.main.querySelectorAll('.move-list .move').forEach((el, index) => {
     const m = moves[index];
     if (!m) return;
-    el.querySelector('kbd').textContent = usingPad ? xbox.move(u, m.i, m.kind) : m.key;
+    el.querySelector('kbd').textContent = usingPad ? xbox.move(u, m.i, m.kind) : ui.app.input.bindings.shortcut(m.key);
     el.title = ui.moveTip(m.tip || u.tips[m.i], m.kind, usingPad);
   });
 }
 export function moveTip(ui, text, kind, pad) {
-  if (!pad || text.includes('雷神之兜')) return text;
+  if (!pad) return ui.app.input.bindings.prompt(text);
+  if (text.includes('雷神之兜')) return text;
   const g = (k) => ui.app.input.xbox.label(k);
   if (kind)
     return (

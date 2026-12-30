@@ -259,7 +259,7 @@ export function targeting(hud, sim) {
     const input = hud.app.input,
       x = hud.w * 0.5,
       y = input.touch ? hud.mobileLine - 60 : hud.app.cockpit?.active ? hud.h * 0.646 : hud.h - 148;
-    const key = (k, label) => (input.usingPad ? input.xbox.label(k) : label);
+    const key = (k, label) => (input.usingPad ? input.xbox.label(k) : input.bindings?.label(k) ?? label);
     const dash = key('dash', 'Shift'),
       blade = key('melee', 'K'),
       gun = key('fire', 'J');

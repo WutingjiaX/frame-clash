@@ -1,3 +1,4 @@
+import {actionFor,chords} from './bindings.js';
 import {commandArray} from './axiom.js';
 import {TRAINING} from './content/modes.js';
 import {SIEGE,HINU} from './content/roster.js';
@@ -15,7 +16,7 @@ const button=(id,html,title='')=>`<button type="button" data-act="nuDemo:${id}" 
 export class WeaponDemo{
  constructor(app,take=0){
    const slot=this.slot=app.cfg.slot,unit=units[slot];
-   const takes=this.takes=showcase(slot);
+   const takes=this.takes=showcase(slot).map(t=>({...t,hint:app.input.bindings.prompt(t.hint||'')}));
    this.app=app;this.rate=.75;this.paused=false;
    app.input.clear();app.ui.close();app.audio.stop();app.releaseBattle();
    app.screen='demo';app.camera.clearViewOffset();
@@ -34,7 +35,7 @@ export class WeaponDemo{
      <span>拖动旋转　·　滚轮缩放　·　← → 切换招式</span><strong></strong>
    </div>
    <nav class="${takes.length>7?'many-takes':''}" aria-label="演示片段" style="--takes:${takes.length}">${takes.map(({name,key,variant},i)=>
-     button(i,`<i>${variant?variant+' '+key:key}</i><span>${(unit.sf||unit.sword)?esc(name).replace(' ',' <br>'):esc(name)}</span>`,(i+1)+' · '+esc(name)+' '+variant+' '+key)).join('')}</nav>
+     button(i,`<i>${(variant?variant+' ':'')+app.input.bindings.prompt(key)}</i><span>${(unit.sf||unit.sword)?esc(name).replace(' ',' <br>'):esc(name)}</span>`,(i+1)+' · '+esc(name)+' '+variant+' '+app.input.bindings.prompt(key))).join('')}</nav>
    </footer>`;
    this.buttons=[...el.querySelectorAll('nav button')];
    this.tools=el.querySelector('.nu-tools');
@@ -88,9 +89,10 @@ export class WeaponDemo{
       if(code==='ArrowLeft'||code==='ArrowRight')this.select((this.index+n+(code==='ArrowLeft'?-1:1))%n);
       else if(/^Digit[0-9]$/.test(code)&&(Number(code.at(-1))||10)<=n)this.select((Number(code.at(-1))||10)-1);
       else{
-         const hold=this.app.input.hold;
-         const k=/^Key[GM]$/.test(code)?'M/G':(hold.block?';+':hold.assist?'.+':'')+code.replace(/^Key/,'');
-         const index=this.takes.findIndex(t=>t.key===k);
+         const {hold,bindings}=this.app.input,action=bindings.action(code);
+         if(!action)return false;
+         const combo=Object.keys(chords).find(k=>chords[k][1]===action&&hold[chords[k][0]]);
+         const index=this.takes.findIndex(t=>actionFor(t.key)===(combo||action));
          if(index<0)return false;
          this.select(index)
       }

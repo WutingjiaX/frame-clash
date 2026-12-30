@@ -45,7 +45,7 @@ export class UI {
     return this.app.models[i]?.name || units[i].name;
   }
   promptKeys(text) {
-    if (!this.app.input.usingPad) return text;
+    if (!this.app.input.usingPad) return this.app.input.bindings.prompt(text);
     const keys = { J: 'fire', K: 'melee', U: 'sub', I: 'ex', O: 'ult', L: 'rail', T: 'dummy', '; + U': 'barrier' };
     return text.replace(/; \+ U|\b[JKUIOLT]\b/g, (k) => this.app.input.xbox.label(keys[k]));
   }
@@ -94,7 +94,7 @@ export class UI {
     if (!btn) return;
     const on = this.app.cockpitOn;
     btn.setAttribute('aria-pressed', String(on));
-    const view = this.app.input.usingPad ? this.app.input.xbox.label('view') : 'F2';
+    const view = this.app.input.usingPad ? this.app.input.xbox.label('view') : this.app.sim?.watching ? 'F2' : this.app.input.bindings.label('view');
     btn.title = (on ? '切换至第三人称  ' : '切换至全周天驾驶舱  ') + view;
     btn.setAttribute('aria-label', btn.title);
     btn.innerHTML = `<svg width="21" height="15" viewBox="0 0 24 17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1.5 14.5V7L6 2h12l4.5 5v7H18L16 12H8l-2 2.5Z M8 7.5h8M12 5v5"/></svg><span>${on ? '第三人称' : '驾驶舱'}</span><kbd>${view}</kbd>`;

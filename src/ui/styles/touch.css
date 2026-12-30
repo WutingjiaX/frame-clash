@@ -6,7 +6,10 @@
   --safe-t: max(9px, env(safe-area-inset-top, 0px));
   --safe-b: calc(12px + env(safe-area-inset-bottom, 0px));
   --gap: clamp(6px, 1.9vmin, 10px);
-  --key: min(70px, 15.4vw, 14.6vh, calc((100vw - var(--safe-l) - var(--safe-r) - 5 * var(--gap)) / 5));
+}
+.mobile .touch.mirror {flex-direction:row-reverse}
+.mobile .touch {
+  --key: min(max(39px, calc(min(70px, 15.4vw, 14.6vh) * var(--ks,1))), calc((100dvh - var(--safe-t) - var(--safe-b) - 4 * var(--gap) - 42px) / 4), calc((100vw - var(--safe-l) - var(--safe-r) - 5 * var(--gap)) / 5));
 }
 .mobile .battle-pause {
   left: var(--safe-l);
@@ -55,6 +58,8 @@
 .touch button {
   border-radius: calc(var(--key) * 0.29);
   gap: 3px;
+  padding:0;
+  white-space:nowrap;
   flex-direction: column;
   font-size: clamp(11px, calc(var(--key) * 0.229), 15px);
   font-weight: 600;
@@ -82,14 +87,15 @@
 .touch button.has-value small {
   display: block;
 }
-.touch button.has-value:not(.touch-fire) svg {
+.touch button.has-value:not(.touch-wide) svg {
   display: none;
 }
 .touch .touch-dash {
   border-color: #68e7ffc2;
   background: linear-gradient(140deg, #175c77c9, #061c33c7);
 }
-.touch .touch-fire {
+.touch i.touch-wide {grid-column:span 2; visibility:hidden}
+.touch button.touch-wide {
   grid-column: span 2;
   display: grid;
   grid-template-columns: 33% auto;
@@ -102,13 +108,13 @@
   background: linear-gradient(145deg, #13738beb, #072742d6);
   font-size: clamp(14px, calc(var(--key) * 0.27), 19px);
 }
-.touch .touch-fire svg {
+.touch .touch-wide svg {
   width: 100%;
   height: calc(var(--key) * 0.52);
   grid-row: span 2;
   stroke: #abfcff;
 }
-.touch .touch-fire small {
+.touch .touch-wide small {
   font-size: 0.87em;
 }
 .touch .ready {
