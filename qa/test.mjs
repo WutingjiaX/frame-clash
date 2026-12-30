@@ -1,3 +1,4 @@
+import './chaseImpact.test.mjs';
 import './combatStats.test.mjs';
 import './bindings.test.mjs';
 import './performance.test.mjs';

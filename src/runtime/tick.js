@@ -49,10 +49,12 @@ export function battleEvent(app, event) {
   app.audio.cabin = app.cockpit.active;
   if (app.cockpit.active) app.cockpit.seat.event(event, app.sim.player);
   app.fx.event(event);
-  app.chase.event(
-    event,
-    app.sim.watching && ['clash', 'unbind', 'beamClash', 'beamBreak'].includes(event.type) ? app.sim.player : null
-  );
+  const subject = app.sim.player;
+  const watchedHit = (event.type === 'damage' && event.b === subject) ||
+    (event.type === 'storyHit' && event.a === subject);
+  const follow = app.sim.watching && !app.sim.wide &&
+    (watchedHit || ['clash', 'unbind', 'beamClash', 'beamBreak'].includes(event.type));
+  app.chase.event(event, follow ? subject : null);
   app.audio.event(event, app.sim);
   app.hud.event(event);
 }

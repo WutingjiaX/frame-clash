@@ -1,3 +1,4 @@
+import {ChaseImpact,advanceSpring} from './chaseImpact.js';
 import {chronicleCamera} from './chronicle/cameras.js';
 import {launcherAge} from './shoulderLauncher.js';
 import {groundedPose} from './knockdown.js';
@@ -6,11 +7,12 @@ import {T,V,clamp,lerp,sat,damp,angleLerp,wrap,PI,smoothstep} from './common.js'
 import {centerOf,forward,right,boxHit} from './simulation/rules.js';
 export class Chase{
  constructor(camera,settings){
-    this.cam=camera;this.config=settings;this.yaw=0;this.y=0;this.shake=0;this.zKick=0;this.turn=0;
+    this.cam=camera;this.config=settings;this.yaw=0;this.y=0;this.impact=new ChaseImpact();this.zKick=0;this.turn=0;
     this.pitch=0;this.closest=0;this.init=false;this.offset=0;this.range=1;this.follow=null;this.lastVictim=null;this.endTime=0;this.time=0;
     this.punch=V();this.vel=V();this.cam.clearViewOffset()
  }
  resetMotion(){
+   this.impact.reset();
    this.vel.setScalar(0);this.punch.setScalar(0);this.bank=this.zKick=0
  }
  event(e,pov){
@@ -20,18 +22,22 @@ export class Chase{
    if(!this.config.shake)return;
    const player=e.a?.isPlayer||!!pov&&pov===e.a,enemy=e.b?.isPlayer||!!pov&&pov===e.b;
    if(!player&&!enemy)return;
+   if(e.type==='respawn'&&player)this.resetMotion();
+   if((e.type==='damage'&&enemy)||(e.type==='storyHit'&&player)){
+      this.impact.hit(e,this.angle??this.yaw);
+      return
+   }
    const hit=(x,y,z)=>{
       this.vel.x=clamp(this.vel.x+x,-21,21);
       this.vel.y=clamp(this.vel.y+y,-22,22);
       this.vel.z=clamp(this.vel.z+z,-37,37)
    };
    if(e.type==='damage'||e.type==='navalHit'&&e.sweep){
-      const p=e.power*(enemy?(e.heavy?.8:.59):.76);
-      const x=e.dir.dot(right(this.yaw));
+      const p=e.power*.76;
       if(e.sweep&&!e.guard){
          const arc=e.finish?-1:e.style==='lift'?1:-e.sweep*.63;
-         hit(p*(enemy?10*x-e.sweep*7:e.sweep*12),p*(enemy?-14:11*arc),p*(enemy?-29:e.finish?30:21))
-      }else hit(p*(enemy?13*x:e.sweep*8),p*(enemy?-13:7),p*(enemy?-24:e.heavy?27:12))
+         hit(p*e.sweep*12,p*11*arc,p*(e.finish?30:21))
+      }else hit(p*(e.sweep||0)*8,p*7,p*(e.heavy?27:12))
    }
    if(e.type==='blast'&&e.kind==='stamp')hit(0,-19,29);
    if(e.type==='kill')hit(6,15,-30);
@@ -55,10 +61,6 @@ export class Chase{
    if(e.type==='salute'&&e.final)hit(0,4,-11);
    if(e.type==='auxShot'&&e.heavy){hit(5,13,-27);this.zKick=.83}
    if(e.type==='supplyImpact')hit(1,-21,-18);
-   if(e.type==='storyHit'){
-      const power=e.power*(e.guard?.46:1);
-      hit(e.dir.dot(right(this.yaw))*8*power,-14*power,-24*power)
-   }
    if(e.type==='nova'||e.type==='surge'){hit(-3,12,-32);this.zKick=1.22}
    if(e.type==='beamStart')hit(0,9,-29);
 
@@ -85,6 +87,7 @@ export class Chase{
    this.init=false;this.hide=[]
  }
  update(sim,land,dt){
+   if(!this.config.shake||sim.wide||sim.result||(this.follow&&this.follow!==sim.player))this.impact.reset();
    if(sim.wide&&!sim.result)return this.overview(sim,dt);
    const cam=this.cam,a=sim.player,b=a.target;
    const scout=sim.stage==='trace'?sim.odessa?.scout:sim.story?.aim;
@@ -279,13 +282,8 @@ export class Chase{
       look.addScaledVector(r,-drift*.69)
    }
    this.zKick*=Math.exp(-dt*8.2);
-   // Exact damped oscillator in camera space. One directed kick, then a soft return.
-   const k=this.punch,v=this.vel,decay=Math.exp(-15*dt),cs=Math.cos(26*dt),sn=Math.sin(26*dt)/26;
-   for(const axis of ['x','y','z']){
-      const x=k[axis],speed=v[axis];
-      k[axis]=decay*(x*cs+(speed+15*x)*sn);
-      v[axis]=decay*(speed*cs-(901*x+15*speed)*sn)
-   }
+   const k=this.punch;
+   advanceSpring(k,this.vel,dt,15,26);
    if(sim.armada&&!a.act?.support){
       if(a.deck>=0&&b?.port){
          // Keep the lens outboard while the boots and reactor travel with the ship.
@@ -352,6 +350,7 @@ export class Chase{
       cam.translateX(k.x);cam.translateY(k.y);cam.translateZ(-k.z);
       cam.rotateX(k.y*.036);cam.rotateY(-k.x*.024);
       cam.rotateZ(-this.bank-k.x*.041);
+      this.impact.apply(cam,dt);
       if(sim.entry?.solo&&!sim.entry.ground){
          cam.rotateZ(.04*sim.entry.cross+.008*sim.entry.flux*Math.sin(sim.t*29));
          cam.rotateY(.006*sim.entry.flux*Math.sin(sim.t*47))
