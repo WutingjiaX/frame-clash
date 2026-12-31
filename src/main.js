@@ -45,6 +45,7 @@ class Game {
     this.loadout = new Loadout(this);
     this.resources = new SceneResources(this);
     warmOnIntent(this);
+    this.s.combatMotion = clamp(this.s.combatMotion, 0, 125);
     this.s.cabinMotion = clamp(this.s.cabinMotion, 0, 150);
     this.cockpit = new Cockpit();
     if (params.get('view') === 'cockpit' || params.get('cockpit') === '1') this.cockpitOverride = true;

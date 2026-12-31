@@ -18,6 +18,7 @@ export const options = {
   shake: true,
   cockpit: false,
   cabinMotion: 100,
+  combatMotion: 100,
   damage: true,
   combatPanel: true,
   fps: false,

@@ -1,3 +1,4 @@
+import {CombatCamera} from './combatCamera.js';
 import {ChaseImpact,advanceSpring} from './chaseImpact.js';
 import {chronicleCamera} from './chronicle/cameras.js';
 import {launcherAge} from './shoulderLauncher.js';
@@ -7,18 +8,19 @@ import {T,V,clamp,lerp,sat,damp,angleLerp,wrap,PI,smoothstep} from './common.js'
 import {centerOf,forward,right,boxHit} from './simulation/rules.js';
 export class Chase{
  constructor(camera,settings){
-    this.cam=camera;this.config=settings;this.yaw=0;this.y=0;this.impact=new ChaseImpact();this.zKick=0;this.turn=0;
+    this.cam=camera;this.config=settings;this.yaw=0;this.y=0;this.impact=new ChaseImpact();this.motion=new CombatCamera();this.zKick=0;this.turn=0;
     this.pitch=0;this.closest=0;this.init=false;this.offset=0;this.range=1;this.follow=null;this.lastVictim=null;this.endTime=0;this.time=0;
     this.punch=V();this.vel=V();this.cam.clearViewOffset()
  }
  resetMotion(){
-   this.impact.reset();
+   this.impact.reset();this.motion.reset();
    this.vel.setScalar(0);this.punch.setScalar(0);this.bank=this.zKick=0
  }
  event(e,pov){
    if(e.type==='kill')this.lastVictim=e.b;
    if(e.type==='coreLost')this.lastVictim={p:e.pos.clone().setY(0)};
    if(e.type==='transfer')this.resetMotion();
+   if(this.config.shake && this.config.combatMotion!==0)this.motion.event(e,this.follow,this.angle);
    if(!this.config.shake)return;
    const player=e.a?.isPlayer||!!pov&&pov===e.a,enemy=e.b?.isPlayer||!!pov&&pov===e.b;
    if(!player&&!enemy)return;
@@ -88,7 +90,7 @@ export class Chase{
  }
  update(sim,land,dt){
    if(!this.config.shake||sim.wide||sim.result||(this.follow&&this.follow!==sim.player))this.impact.reset();
-   if(sim.wide&&!sim.result)return this.overview(sim,dt);
+   if(sim.wide&&!sim.result){this.motion.reset();return this.overview(sim,dt)}
    const cam=this.cam,a=sim.player,b=a.target;
    const scout=sim.stage==='trace'?sim.odessa?.scout:sim.story?.aim;
    const contact=b?.p||scout;
@@ -96,6 +98,7 @@ export class Chase{
    const p=centerOf(a,4.08);
    const end=!sim.mission&&sim.result&&this.lastVictim&&!sim.result.timeout;
    const reset=!this.init||this.follow!==a;
+   if(reset||sim.result)this.motion.reset();
    this.time+=dt;
    if(end){
       this.endTime+=dt;
@@ -117,7 +120,7 @@ export class Chase{
       theta+=clamp(wrap(Math.atan2(b.p.x-future.x,b.p.z-future.z)-theta),-.88,.88)
    }
    const angle=wrap(theta-this.yaw),switching=!!(this.tracking&&this.tracking!==b);
-   if(switching)this.transition=.354;
+   if(switching){this.transition=.354;this.motion.reset()}
    this.tracking=b;this.transition=Math.max(0,(this.transition||0)-dt);
    const close=1-smoothstep(d,5,29);
    // Follow translation directly, with independent springs for azimuth, vertical aim and zoom.
@@ -133,6 +136,8 @@ export class Chase{
    this.boost=damp(this.boost||0,accel,accel>this.boost?29:9,dt);
    this.range=reset?this.config.zoom:damp(this.range,this.config.zoom,9,dt);
    const narrow=1-smoothstep(cam.aspect,.48,1);
+   const motion=this.motion;
+   motion.update(sim,dt,this.angle??this.yaw,d,dy,narrow,this.config);
    const tall=a.nodes||a.st.pt30;
    const view=this.range*(tall?1.14:1)*(1+(tall?.354:.21)*narrow);
    const above=clamp(p.y-1.45,0,90);
@@ -145,10 +150,10 @@ export class Chase{
    // pumping the camera between consecutive cuts.
    const joined=a.st.sword&&a.awake&&!a.down&&!a.dead?1-smoothstep(d,15,36):0;
    this.poleView=reset?joined:damp(this.poleView??0,joined,9,dt);
-   const back=(19.8-17.59*U+fast*.9+this.poleView*4.5)*view;
+   const back=(19.8-17.59*U+fast*.9+this.poleView*4.5+5.4*motion.pull)*view;
    const extraRoom=a.rack&&!sim.watching?2.75*(1-U)*(1-narrow):0;
    const side=(6.664+extraRoom+10.65*U+hoist*6.4)*view*(1-.25*narrow);
-   const height=(4.688+2.96*U-(1-U)*(.49*fast+.54*this.boost))*view;
+   const height=(4.688+2.96*U-2.85*motion.flank+.74*motion.pull-(1-U)*(.49*fast+.54*this.boost))*view;
    const reach=Math.hypot(back,side);
    const ratio=(1+this.lift/reach)*Math.max(.664,Math.cos(this.pitch*.865));
    const sensor=clamp(height*Math.cos(this.pitch)-reach*Math.sin(this.pitch*.91),-above,36);
@@ -166,7 +171,7 @@ export class Chase{
    const opposed=a.beamBind&&a.beamBind.foe===b?1:0;
    this.contest=reset?opposed:damp(this.contest??0,opposed,opposed?17:10,dt);
    const sweep=(flank*.57+reveal*1.09+this.contest*(.69-.49*flank))*wide;
-   const wantedOrbit=this.yaw+Math.atan2(side,back)+sweep;
+   const wantedOrbit=this.yaw+Math.atan2(side,back)+sweep+.31*motion.flank;
    if(reset)this.orbit=wantedOrbit;
    else{
       const change=wrap(wantedOrbit-this.orbit),velocity=this.transition?11.6:arc?10.35:6.91;
@@ -194,8 +199,8 @@ export class Chase{
    const minFov=Math.min(74,(maxAng-minAng)*180/PI*1.147);
    const spread=Math.abs(wrap(Math.atan2(ad.x,ad.z)-Math.atan2(bd.x,bd.z)));
    const horizontalFov=2*Math.atan(Math.tan(Math.min(.95,spread*.615))/cam.aspect)*180/PI;
-   const goalFov=Math.max(baseFov,minFov,Math.min(63+15*narrow,horizontalFov));
-   cam.fov=reset?goalFov:Math.max(minFov*.973,damp(cam.fov,goalFov,this.boost>.38?19:11,dt));
+   const goalFov=Math.max(baseFov+3.2*motion.pull-motion.zoom,minFov,Math.min(63+15*narrow,horizontalFov));
+   cam.fov=reset?goalFov:Math.max(minFov*.973,damp(cam.fov,goalFov,motion.zoom>0?32:this.boost>.38?19:11,dt));
    const halfFov=cam.fov*PI/360;
    const minPitch=maxAng-halfFov*.797,maxPitch=minAng+halfFov*.856;
    const bPitch=Math.atan2(bd.y,bz);
@@ -350,6 +355,7 @@ export class Chase{
       cam.translateX(k.x);cam.translateY(k.y);cam.translateZ(-k.z);
       cam.rotateX(k.y*.036);cam.rotateY(-k.x*.024);
       cam.rotateZ(-this.bank-k.x*.041);
+      if(motion.roll){cam.rotateY(motion.pan);cam.rotateZ(motion.roll)}
       this.impact.apply(cam,dt);
       if(sim.entry?.solo&&!sim.entry.ground){
          cam.rotateZ(.04*sim.entry.cross+.008*sim.entry.flux*Math.sin(sim.t*29));
