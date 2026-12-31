@@ -26,7 +26,7 @@ function inspect(kit,path){
  if(kit==='zeta'){
     const roots=doc.scenes[doc.scene??0].nodes.map(i=>doc.nodes[i]);
     for(const [form,core,pairs] of [
-       ['MS',['Head','Cockpit','Hip','Stabilizer'],['Pauldron','Bicep','Forearm','Fist','Thigh','Shin','Foot','Binder']],
+       ['MS',['Head','Neck','Cockpit','Hip','Stabilizer'],['Pauldron','Bicep','Forearm','Fist','Thigh','Shin','Foot','Binder']],
        ['WR',['FoldedHull','Nose','DorsalFin'],['Airfoil','Pod','Nozzle']]
     ]){
        const root=roots.find(n=>n.name===form);

@@ -45,10 +45,12 @@ export function sensor(renderer, scene, camera) {
         float farEdge=blur(5.3,st+drift);
         float core=abs(m.r-nearEdge);
         float plume=blur(5.9,st+drift*vec2(1.4,3.2));
-        float aura=(.7*nearEdge+mid+farEdge*1.05+plume*.62)*(.97+.13*pulse+.1*wave);
-        float alpha=mix(aura,.045+.16*m.g+.18*(1.-mid),m.r);
-        alpha=clamp(alpha+.62*core,0.,.94);
-        vec3 color=mix(vec3(1.,.014,.07),vec3(1.,.49,.58),smoothstep(.04,.63,core+.07*aura));
+        // Pale pink at the outline, fading to violet outside. Retain the painted armour.
+        float aura=(.54*nearEdge+.78*mid+.8*farEdge+.58*plume)*(.9+.14*pulse+.12*wave);
+        float reflected=.025+.12*m.g+.14*(1.-mid)+.55*core;
+        float alpha=mix(min(aura,.86),min(reflected,.46),m.r);
+        vec3 color=mix(vec3(.76,.32,.94),vec3(1.,.48,.75),smoothstep(.05,.62,aura));
+        color=mix(color,vec3(1.,.90,.97),smoothstep(.04,.55,core+.13*nearEdge));
         gl_FragColor=vec4(color,alpha);
       }`
   });

@@ -53,7 +53,7 @@
 
 ### 模型预览 · MSZ-006 Ζ 高达
 
-在游戏网址后加 `?view=zeta` 查看人形，或用 `?view=zeta&form=wr` 查看 Wave Rider。拖动旋转，滚轮缩放，空格切换形态，Ctrl 开关生化感应器的红色光晕。也可在页面上直接点选形态、视角和感应器。
+在游戏网址后加 `?view=zeta` 查看人形，或用 `?view=zeta&form=wr` 查看 Wave Rider。拖动旋转，滚轮缩放，空格切换形态，Ctrl 开关生化感应器的粉色光晕。点击「头部正面」或「头部侧面」可以单独旋转查看头雕。使用 `?view=zeta&angle=mask` 或 `?view=zeta&angle=profile` 直接进入这两个视角。
 
 [Blender 工程](art/foundry/scenes/zeta.blend)中的 MS 和 WR 分别展示两种装配状态，WR 保留构成机首的盾壳。当前仅供外观预览，未制作变形过渡、武器和战斗技能，不计入 12 架可驾驶机体，也不进入联机和观战编队。可用 `blender -b --python-exit-code 1 --python art/foundry/build.py -- zeta` 运行[建模脚本](art/foundry/zeta.py)，将 `art/foundry/out/zeta.glb.gz` 复制到 `assets/foundry/` 后重新构建。
 

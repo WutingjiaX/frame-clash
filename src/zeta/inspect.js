@@ -7,7 +7,10 @@ import model from '../../assets/foundry/zeta.glb.gz';
 import { sensor } from './sensor.js';
 
 export async function inspectZeta(params) {
-  const { scene } = await new GLTFLoader().parseAsync(gunzipSync(await bytes(model)).buffer, '');
+  const { scene: modelRoot } = await new GLTFLoader().parseAsync(gunzipSync(await bytes(model)).buffer, '');
+  // GLTFLoader returns a Group. Three applies environment and overrideMaterial only to a Scene.
+  const scene = new T.Scene();
+  scene.add(modelRoot);
   const forms = ['MS', 'WR'].map(k => scene.getObjectByName(k));
   const canvas = document.querySelector('#view');
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -17,7 +20,7 @@ export async function inspectZeta(params) {
   const pmrem = new T.PMREMGenerator(renderer),
     room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.035).texture;
-  scene.environmentIntensity = 0.54;
+  scene.environmentIntensity = 0.26;
   room.dispose();
   pmrem.dispose();
   const camera = new T.OrthographicCamera(-6, 6, 6, -6, 0.1, 100);
@@ -47,6 +50,7 @@ export async function inspectZeta(params) {
  #zeta button:hover,#zeta a:hover{border-color:#a6ecff}
  #zeta button[aria-pressed=true]{background:#cafa44;color:#11191e;border-color:#cafa44}
  #zeta #bio[aria-pressed=true]{color:#fff;background:#b8173c;border-color:#ff5e77}
+ @media(max-width:1220px){#zeta aside{display:none}}
  #zeta aside{color:#aac2d6;font-size:13px;letter-spacing:1px}#zeta b{font:700 13px Oxanium,sans-serif;margin-right:10px}
  @media(max-width:840px){#zeta{font-size:12px}#zeta aside{display:none}#zeta button,#zeta a{padding:0 10px;min-height:34px}#zeta nav{gap:4px}#zeta footer{justify-content:center}}
  </style>
@@ -66,26 +70,33 @@ export async function inspectZeta(params) {
     rear: [Math.PI, 0],
     top: [Math.PI, Math.PI / 2],
     bottom: [Math.PI, -Math.PI / 2],
-    face: [-0.34, 0.095]
+    face: [-0.34, 0.095],
+    mask: [0, 0],
+    profile: [-1.57, 0]
   };
   function setView(key) {
     if (!Object.hasOwn(views, key)) key = 'hero';
     [yaw, pitch] = views[key];
-    const head = key === 'face' && !flying;
+    const detail = key === 'mask' || key === 'profile';
+    for (const part of forms[0].children) part.visible = !detail || part.name === 'Head';
+    const head = (key === 'face' || detail) && !flying;
     if (flying && key === 'hero') {
       yaw = 1.02;
       pitch = 0.69;
     }
     zoom = 1;
-    center = flying ? new T.Vector3(0, 0.36, -0.6) : new T.Vector3(0, head ? 9.26 : 4.88, head ? 0.29 : -0.25);
-    span = head ? 2.2 : flying ? (key === 'side' ? 7.1 : key === 'hero' || key === 'rear' ? 8.7 : 10.95) : 10.42;
+    center = flying
+      ? new T.Vector3(0, 0.36, -0.6)
+      : new T.Vector3(0, detail ? 9.3 : head ? 9.26 : 4.88, head ? 0.29 : -0.25);
+    if (flying) span = { side: 7.1, hero: 8.7, rear: 8.7 }[key] ?? 10.95;
+    else span = detail ? 1.54 : head ? 2.2 : 10.42;
     for (const btn of root.querySelectorAll('[data-dir]'))
       btn.setAttribute('aria-pressed', btn.dataset.dir === key);
     draw();
   }
   function draw() {
     const aspect = innerWidth / innerHeight;
-    const fit = Math.max(1, (flying ? Math.max(1, 8.8 / span) : 0.79) / aspect);
+    const fit = Math.max(1, (flying ? Math.max(1, 8.8 / span) : span < 2 ? 1.05 : 0.79) / aspect);
     const size = (span * fit) / (zoom * (innerHeight < 620 ? 1.38 : 1.55));
     Object.assign(camera, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
     camera.updateProjectionMatrix();
@@ -110,7 +121,15 @@ export async function inspectZeta(params) {
     nav.replaceChildren();
     const options = wr
       ? { hero: '全貌', top: '俯视', side: '侧视', rear: '机尾', bottom: '机腹' }
-      : { hero: '全貌', front: '正面', side: '侧面', rear: '背面', face: '头部' };
+      : {
+          hero: '全貌',
+          front: '正面',
+          side: '侧面',
+          rear: '背面',
+          face: '头肩',
+          mask: '头部正面',
+          profile: '头部侧面'
+        };
     for (const [name, label] of Object.entries(options)) {
       const btn = document.createElement('button');
       btn.textContent = label;
