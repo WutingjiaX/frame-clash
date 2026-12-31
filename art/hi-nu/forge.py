@@ -58,7 +58,7 @@ def start():
     bpy.context.scene.render.fps=60
     bpy.context.scene.frame_start=0
     bpy.context.scene.frame_end=60
-    bpy.context.scene.render.engine='BLENDER_EEVEE_NEXT'
+    bpy.context.scene.render.engine='BLENDER_EEVEE' if bpy.app.version >= (5,0,0) else 'BLENDER_EEVEE_NEXT'
     mats.clear();objects.clear()
     for name,values in stock.items():
         mats[name]=material(name,values)

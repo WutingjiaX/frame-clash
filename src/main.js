@@ -327,6 +327,11 @@ class Game {
   }
 }
 async function boot() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('view') === 'zeta') {
+    const { inspectZeta } = await import('./zeta/inspect.js');
+    return inspectZeta(params);
+  }
   const game = new Game();
   await game.open();
   if (__TEST__) {

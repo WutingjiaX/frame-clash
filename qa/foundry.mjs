@@ -23,6 +23,19 @@ function inspect(kit,path){
  }
  const actions=doc.animations||[];
  assert.equal(new Set(actions.map(a=>a.name)).size,actions.length);
+ if(kit==='zeta'){
+    const roots=doc.scenes[doc.scene??0].nodes.map(i=>doc.nodes[i]);
+    for(const [form,core,pairs] of [
+       ['MS',['Head','Cockpit','Hip','Stabilizer'],['Pauldron','Bicep','Forearm','Fist','Thigh','Shin','Foot','Binder']],
+       ['WR',['FoldedHull','Nose','DorsalFin'],['Airfoil','Pod','Nozzle']]
+    ]){
+       const root=roots.find(n=>n.name===form);
+       assert.ok(root?.children?.length,'Missing Zeta '+form);
+       const parts=new Set(root.children.map(i=>doc.nodes[i]).filter(n=>n.mesh!=null).map(n=>n.name));
+       for(const key of [...core,...pairs.flatMap(k=>[k+'.L',k+'.R'])])
+          assert.ok(parts.has(key),form+' missing '+key);
+    }
+ }
  if(kit==='freedom'){
     assert.ok(triangles-startTriangles>=500000);
     const head=doc.nodes.findIndex(n=>n.name==='head');

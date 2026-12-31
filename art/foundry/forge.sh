@@ -33,6 +33,6 @@ build_kit(){
 export -f build_kit
 if [[ "$#" -eq 0 ]]; then
   set -- dock port terrain fleet armada reentry odessa chronicle cockpit siegeworks arsenal salvage modules clerk \
-    pilot_ranger pilot_siege pilot_raptor pilot_comet pilot_30th freedom impulse nu_reserve viewfinder dragon raid_psycho raid_destroy
+    pilot_ranger pilot_siege pilot_raptor pilot_comet pilot_30th freedom impulse zeta nu_reserve viewfinder dragon raid_psycho raid_destroy
 fi
 printf '%s\n' "$@" | xargs -P "${JOBS:-4}" -n1 bash -c 'build_kit "$1"' _

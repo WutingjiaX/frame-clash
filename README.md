@@ -51,6 +51,12 @@
 - 敌方主力机靠近你或目标舰时，战舰外部受到的机体攻击伤害降低 70%，多机掩护不叠加。击落敌方主力机后，击杀者可突破掩护 10 秒。此效果无法绕过旗舰的护航舰保护。人控和 CPU 使用同一套规则，主力机被击落后 15 秒重新出击。
 - 按 **Y** 呼叫旗舰齐射，按 **N** 返航，接近己方旗舰后按住 **B** 补给。敌舰破盾后靠近并按 **B** 登舰，攻击反应堆可引爆舰体。
 
+### 模型预览 · MSZ-006 Ζ 高达
+
+在游戏网址后加 `?view=zeta` 查看人形，或用 `?view=zeta&form=wr` 查看 Wave Rider。拖动旋转，滚轮缩放，空格切换形态，Ctrl 开关生化感应器的红色光晕。也可在页面上直接点选形态、视角和感应器。
+
+[Blender 工程](art/foundry/scenes/zeta.blend)中的 MS 和 WR 分别展示两种装配状态，WR 保留构成机首的盾壳。当前仅供外观预览，未制作变形过渡、武器和战斗技能，不计入 12 架可驾驶机体，也不进入联机和观战编队。可用 `blender -b --python-exit-code 1 --python art/foundry/build.py -- zeta` 运行[建模脚本](art/foundry/zeta.py)，将 `art/foundry/out/zeta.glb.gz` 复制到 `assets/foundry/` 后重新构建。
+
 <a id="roster"></a>
 
 ## 可驾驶机体
