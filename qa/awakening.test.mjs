@@ -25,7 +25,7 @@ for(const [slot,skill] of awakenings.entries()){
        tick(1800);assert.equal(a.awake,12);
        s.respawn(a);assert.equal(a.awake,12);assert.equal(a.resolve,0);return
     }
-    const duration=a.st.unicorn?25:12;assert.ok(a.awake<duration&&a.awake>duration-.03&&a.gauge>50);assert.equal(a.resolve,0);
+    const duration=a.st.zeta?15:a.st.unicorn?25:12;assert.ok(a.awake<duration&&a.awake>duration-.03&&a.gauge>50);assert.equal(a.resolve,0);
     tick(duration*120-2);assert.equal(a.awake,0);assert.equal(a.fatigue,slot===5?3:0);
     s.respawn(a);assert.equal(a.fatigue,0);assert.equal(a.resolve,20)
  })

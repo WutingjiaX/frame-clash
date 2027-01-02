@@ -14,7 +14,8 @@ export const groups = [
   ]],
   ['组合技快捷键', [
     ['barrier','海牛 · 屏障'], ['shieldBeam','海牛 · 盾内光束炮'], ['missile','海牛 · 四联导弹'],
-    ['gatling','机枪 / 短刀 / 冰牙弹'], ['cut','凶鸟 · 零度分子剑']
+    ['confuse','Z 高达 · 光束扰乱幕'], ['wire','Z 高达 · 钢索发射器'],
+    ['gatling','机枪 / 短刀 / 冰牙弹 / 长刃'], ['cut','凶鸟 · 零度分子剑']
   ]],
   ['战术与工坊', [
     ['aux1','追加武装 1','Digit7','Numpad1'],['aux2','追加武装 2','Digit8','Numpad2'],['aux3','追加武装 3','Digit9','Numpad3'],
@@ -23,7 +24,7 @@ export const groups = [
   ]]
 ];
 export const actions=groups.flatMap(([,rows])=>rows);
-export const chords={barrier:['block','sub'],shieldBeam:['block','fire'],missile:['block','ex'],gatling:['assist','fire'],cut:['block','ult']};
+export const chords={barrier:['block','sub'],shieldBeam:['block','fire'],missile:['block','ex'],confuse:['assist','melee'],wire:['assist','sub'],gatling:['assist','fire'],cut:['block','ult']};
 const codes={
   ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Control:'Ctrl',Shift:'Shift',Space:'Space',Tab:'Tab',
   Backquote:'`',Semicolon:';',Period:'.',Comma:',',Minus:'-',Equal:'=',Quote:"'",Slash:'/',F2:'F2',
@@ -38,7 +39,7 @@ export function shortKey(code){
 }
 const defaultKeys=()=>Object.fromEntries(actions.map(([k,,a='',b=''])=>[k,[a,b]]));
 const bindings={J:'fire',K:'melee',U:'sub',I:'ex',L:'rail',O:'ult',M:'vulcan',G:'vulcan','M/G':'vulcan',
-  ';+O':'cut',';+U':'barrier',';+I':'missile',';+J':'shieldBeam','.+J':'gatling',
+  ';+O':'cut',';+U':'barrier',';+I':'missile',';+J':'shieldBeam','.+J':'gatling','.+K':'confuse','.+U':'wire',
   W:'upKey',A:'leftKey',S:'downKey',D:'rightKey',F:'block',T:'dummy',B:'board',N:'home',Y:'salvo',Z:'part',C:'down',
   Ctrl:'awaken',CTRL:'awaken',Shift:'dash',Tab:'lock',Space:'up',F2:'view'};
 export const actionFor=k=>bindings[k];
@@ -59,6 +60,8 @@ export class Bindings{
       const conf=JSON.parse(localStorage.getItem('frame-clash-input-'+device+'-v1'));
       if(!conf)continue;
       if(device==='pc'){
+        // A saved pre-Zeta layout has no dedicated keys for these optional chords.
+        for(const key of ['wire','confuse'])if(!Object.hasOwn(conf,key))conf[key]=['',''];
         const pairs=actions.map(([k])=>conf[k]);
         if(pairs.every(p=>Array.isArray(p)&&p.length===2)&&valid(pairs.flat(),supported))this.pc=Object.fromEntries(actions.map(([k])=>[k,conf[k]]))
       }else if(Array.isArray(conf.slots)&&conf.slots.length===15&&valid(conf.slots,k=>typeof k==='string'&&Object.hasOwn(mobileNames,k))&&
@@ -72,7 +75,7 @@ export class Bindings{
     this.labels={};
     for(const [k,pair] of Object.entries(this.pc))this.labels[k]=k==='vulcan'?pair.filter(Boolean).map(shortKey).join('/')||'—':shortKey(pair.find(Boolean));
     for(const [k,chord] of Object.entries(chords)){
-      if(this.labels[k]!=='—')continue;
+      if(this.labels[k]&&this.labels[k]!=='—')continue;
       const parts=chord.map(p=>this.labels[p]);
       if(!parts.includes('—'))this.labels[k]=parts.join('+')
     }
@@ -84,7 +87,7 @@ export class Bindings{
   shortcut(s){return this.labels[bindings[s]]??s}
   prompt(s){
     if(!this.changed||!s)return s;
-    return s.replaceAll('句号键和 J','.+J').replaceAll('M 或 G','M/G').replace(/(?:[.;] *\+ *[JUOI])|\b(?:M\/G|CTRL|Ctrl|Space|Shift|Tab|F2|[WASDFJKUIOLMTGZCBNY])\b(?!-[a-zA-Z])/g,k=>this.shortcut(k.replaceAll(' ','')))
+    return s.replaceAll('句号键和 J','.+J').replaceAll('M 或 G','M/G').replace(/(?:[.;] *\+ *[JKUOI])|\b(?:M\/G|CTRL|Ctrl|Space|Shift|Tab|F2|[WASDFJKUIOLMTGZCBNY])\b(?!-[a-zA-Z])/g,k=>this.shortcut(k.replaceAll(' ','')))
   }
   save(device){
     try{localStorage.setItem('frame-clash-input-'+device+'-v1',JSON.stringify(this[device]));return true}catch{return false}

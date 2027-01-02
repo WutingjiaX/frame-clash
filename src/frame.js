@@ -1,4 +1,5 @@
 import { beginPerformance, finishPerformance } from './rig/performance.js';
+import {ZetaRig} from './zeta/rig.js';
 import {UnicornRig} from "./unicornRig.js";
 import { HINU, SIEGE, RAPTOR, PT30, poseFor } from './content/roster.js';
 import { samplePose } from './rig/drive.js';
@@ -91,6 +92,7 @@ import { microSurface } from './nuSurface.js';
 
 export class Frame {
   constructor(parent, id, team = 0, custom = null, options = {}) {
+    if (units[id].zeta && !custom) return dressRig(new ZetaRig(parent,id,team),microSurface);
     if (units[id].unicorn && !custom) return dressRig(new UnicornRig(parent,id,team), microSurface);
     if (units[id].dragon)
       return custom ? new Frame(parent, 0, team, custom, options) : dressRig(new DragonRig(parent, id, team), microSurface);

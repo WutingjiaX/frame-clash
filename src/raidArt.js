@@ -1,3 +1,4 @@
+import {units} from './content/roster.js';
 import {T,UP,group,PI,clamp} from './common.js';
 import {chargeTime} from './raidData.js';
 import {flushInstances} from './render/instances.js';
@@ -15,7 +16,7 @@ export class RaidArt {
     const plating=hullMaterial(1);
     const light=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
     this.surfaces=[plating,light];
-    this.finish=new HullFinish(12+sim.cfg.boss,coat);
+    this.finish=new HullFinish(units.length+sim.cfg.boss,coat);
     this.finish.attach(plating);
     for(const {name,node} of this.rig.plates){
        const lit=name.endsWith('_lights');

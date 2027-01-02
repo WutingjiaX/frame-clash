@@ -121,6 +121,11 @@ const signatures = [
     rule('马格南复射', 'charged', 'echo', 135),
     rule('盾击共振', 'thrust', 'heal', 145),
     rule('精神感应弹链', 'gatling node dragoon', 'gauge', 2)
+  ],
+  [
+    rule('脉冲跟射', 'bolt charged', 'echo', 93),
+    rule('突浪补给', 'shell longRifle', 'gauge', 3),
+    rule('米加聚焦', 'calidus', 'power', 22)
   ]
 ];
 const effects = {
@@ -144,7 +149,8 @@ const trigger = [
   ['龙骑兵', '电磁炮', '复相光束炮'],
   ['对舰刀斩击', '高速突刺', '回旋镖'],
   ['光龙拳', '凤凰弹或觉醒副武器', '冰系招式或觉醒拳技'],
-  ['光束马格南', '盾牌突击', '加特林或盾炮']
+  ['光束马格南', '盾牌突击', '加特林或盾炮'],
+  ['主射','腕部榴弹或背部光束步枪','超级米加发射器']
 ];
 export function poolFor(slot) {
   return common.concat(

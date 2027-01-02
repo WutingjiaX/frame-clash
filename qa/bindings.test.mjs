@@ -60,6 +60,8 @@ test('held alternatives, touch and shortcut actions produce standard battle comm
   input.releaseCode('KeyQ');assert.ok(!input.read().fire);
   for(const [k,parts] of Object.entries(chords)){
     if(k==='cut')continue;
+    player.st=k==='confuse'||k==='wire'?units.find(u=>u.zeta):units[HINU];
+    player.id=units.indexOf(player.st);
     input.pulse[k]=1;
     const frame=input.read();
     for(const p of parts)assert.ok(frame[p],k+' must issue '+p)

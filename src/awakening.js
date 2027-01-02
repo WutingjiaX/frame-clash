@@ -1,4 +1,4 @@
-import {CLERK,RANGER,MARK42,PT30} from './content/roster.js';
+import {ZETA,CLERK,RANGER,MARK42,PT30} from './content/roster.js';
 import {SI,SF,RX0,WATARU} from './common.js';
 export const awakenings=[
  ['火控超频',0x56eaff,'主射间隔与装填时间缩短三分之一，副武器加速冷却'],
@@ -9,6 +9,7 @@ export const awakenings=[
  ['大小周',0x64ff97,'主射、装填、E 和 R 冷却速度翻倍，结束后疲劳 3 秒'],
  ['奇点领域',0xff456e,'近身扭偏来袭实弹，双管重力步枪与黑洞增伤 25%']
 ];
+awakenings[ZETA]=['生化感应器',0xff80c6,'持续 15 秒，提速 20%，伤害提高 15%，减伤 25%，武器冷却缩短 25%。每 3 秒抵消一次普通光束，变形加快、近战追击距离提升。'];
 awakenings[SF]=['SEED觉醒',0xffbc31,'推进速度提高 25%，冲刺消耗降低 40%，双枪和龙骑兵加快射击'];
 export const redArmorReduction=.45;
 awakenings[SI]=['SEED · 赤影',0xff102a,`双刀对接，切换连结刀法。受到的伤害降低 ${redArmorReduction*100}%，霸体免硬直、击退和倒地。近战增伤 30%，追斩距离增加 35%，冲刺消耗降低 40%`];
@@ -28,6 +29,7 @@ export function earn(a,n){
 export function amplify(a,kind){
    if(!a.awake)return 1;
    switch(a.id){
+      case ZETA:return 1.15;
       case RX0:return kind==='slash'||kind==='thrust'?1.25:1;
       case WATARU:return kind==='slash'?1.25:1;
       case SI:return kind==='slash'||kind==='thrust'?1.3:1;
@@ -55,7 +57,7 @@ export function stepAwakening(sim,a,tap,dt){
       if(a.st?.dragon&&a.act||a.resolve<100||a.down||a.stun||a.fall||a.fatigue){
          sim.emit('awakeDenied',{a});return false
       }
-      a.resolve=0;a.awake=a.st.unicorn?25:12;
+      a.resolve=0;a.awake=a.st.zeta?15:a.st.unicorn?25:12;
       if(a.st.unicorn){a.rail=a.sub=a.ex=a.chain=a.comboWait=0}
       if(a.st?.dragon){
          a.sub=a.ex=a.rail=a.headGun=a.fired=a.cd=a.reload=0;
@@ -64,6 +66,7 @@ export function stepAwakening(sim,a,tap,dt){
       sim.emit('awaken',{a,pos:a.p.clone().add({x:0,y:4.2,z:0})});
    }
    if(!a.awake)return false;
+   if(a.st.zeta)for(const k of ['rail','cd','sub','ex','wire','confuse','gatling'])reduce(a,k,dt/3);
    if(a.id===RANGER||a.id===CLERK){
       for(const key of ['cd','sub','reload'])reduce(a,key,dt*(a.id===CLERK?1:.5));
       if(a.id===CLERK)reduce(a,'ex',dt)

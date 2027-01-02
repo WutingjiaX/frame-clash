@@ -1,3 +1,4 @@
+import * as zeta from './units/zeta.js';
 import * as ranger from './units/ranger.js';
 import * as siege from './units/siege.js';
 import * as raptor from './units/raptor.js';
@@ -14,7 +15,7 @@ export { impulseReach } from './units/impulse.js';
 
 // Stable indices are written to local saves, authoritative seats and tapes.
 // Append new entries. Do not sort the registry by display name or role.
-const roster = [ranger, siege, raptor, hinu, comet, clerk, huckebein, viewfinder, freedom, impulse, wataru, unicorn];
+const roster = [ranger, siege, raptor, hinu, comet, clerk, huckebein, viewfinder, freedom, impulse, wataru, unicorn, zeta];
 export const units = roster.map((frame) => frame.unit);
 export const chassis = roster.map((frame) => frame.art);
 // Group the knobs by consumer. Scripted NPCs and custom slots inherit the
@@ -38,5 +39,6 @@ export const MARK42 = roster.indexOf(comet),
   XFRAME = roster.indexOf(viewfinder);
 export const SF = roster.indexOf(freedom),
   SI = roster.indexOf(impulse),
+  ZETA = roster.indexOf(zeta),
   RX0 = roster.indexOf(unicorn),
   WATARU = roster.indexOf(wataru);

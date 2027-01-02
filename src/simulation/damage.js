@@ -65,6 +65,14 @@ export function damage(
     return false;
   }
   if (!guaranteed && (b.inv > 0 || b.fall > 0.06)) return false;
+  if (b.st?.zeta && b.awake && !b.sensorCD && !guaranteed &&
+      ['bolt','charged','photon','unibeam','gravity','node','shieldBeam','dragoon','calidus','longRifle'].includes(kind)) {
+    b.sensorCD=3;
+    b.defense.blocks++;
+    sim.emit('shield',{a:b,pos});
+    sim.emit('arrayInfo',{a:b,name:'生化感应器 · 偏转'});
+    return false;
+  }
   const melee = kind === 'slash' || kind === 'thrust',
     ult =
       (a.st?.sword && kind === 'slash' && a.act?.over) ||
@@ -162,7 +170,7 @@ export function damage(
   if (ordinary && melee && !guard && a.rack?.code.includes('R')) value *= 1.1;
   if (stockShot && a.rack?.code.includes('T') && dist(a, b) >= 40) value *= 1.14;
   if (b.rack && !guaranteed && shellActive(b)) reduce(0.55);
-  const armor = redArmorScale(b);
+  const armor = b.st?.zeta && b.awake ? .75 : redArmorScale(b);
   const siege = b.id === SIEGE && b.awake ? 0.7 : 1;
   protection *= siege * armor;
   value *= amplify(a, kind) * siege * armor;
@@ -264,7 +272,8 @@ export function damage(
     !assistHit(kind);
   if (stagger && !b.armorBreak) {
     const factor = melee ? 0.67 : light ? 0.82 : blast ? 1.18 : 1.14;
-    const pry = melee && a.act?.knife && a.act.step === 1 ? b.st.stability * 0.5 : 0;
+    const pry = a.st?.zeta && kind==='charged' ? b.st.stability*.44 :
+      melee && a.act?.knife && a.act.step === 1 ? b.st.stability * 0.5 : 0;
     b.heat = Math.min(b.st.stability, b.heat + amount * factor + pry);
     b.strainHold = 0.39;
   }

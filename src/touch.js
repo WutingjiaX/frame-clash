@@ -94,9 +94,13 @@ export function updatePad(pad,a,training,tech=false){
    status(key,'装备'+(i+1),cell?time(cell.cd):'空',!!cell&&!cell.cd)
  }
  status(keys.awaken,'觉醒',a.awake?'发动':Math.floor(a.resolve)+'%',a.awake||a.resolve>=100);
- status(keys.rail,a.st.sf?'电磁炮':a.st.unicorn?'火箭筒':a.st.sword?'连结':a.st.dragon?'专武':'特殊');
+ status(keys.rail,a.st.zeta?(a.wr?'还原':'变形'):a.st.sf?'电磁炮':a.st.unicorn?'火箭筒':a.st.sword?'连结':a.st.dragon?'专武':'特殊');
  status(keys.cut,'分子剑',a.st.pt30?Math.floor(a.cutGauge)+'%':'',a.cutGauge>=100);
- status(keys.gatling,a.st.sword?'短刀':a.st.dragon?'冰牙弹':'机枪',time(a.gatling));
+ if(a.st.zeta){
+   status(keys.shieldBeam,'扰乱',time(a.confuse));
+   status(keys.missile,'钢索',time(a.wire));
+ }
+ status(keys.gatling,a.st.zeta?'突刺':a.st.sword?'短刀':a.st.dragon?'冰牙弹':'机枪',time(a.gatling));
  status(keys.lock,training?'换靶':'切换');
  const swing=a.act?.kind==='slash',link=a.comboWait&&a.chain;
  status(keys.melee,a.desk?'键盘':'格斗',swing?(a.act.step+1)+'/'+a.st.melee.length:link?'接 '+(a.chain+1):'',swing||link);

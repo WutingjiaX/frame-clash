@@ -1,3 +1,4 @@
+import { zetaInput } from '../zeta/combat.js';
 import { emission } from '../rxMounts.js';
 import { beginRx } from '../unicorn.js';
 import { RAPTOR, SIEGE, RANGER } from '../content/roster.js';
@@ -38,7 +39,7 @@ export function dispatchWeapons(frame) {
     hasTarget &&
     ((switchKnife && knifeAim) ||
       (aligned &&
-        (((st.sf || st.sword || st.unicorn || st.dragon) && c.rail && !a.rail) ||
+        (((st.zeta || st.sf || st.sword || st.unicorn || st.dragon) && c.rail && !a.rail) ||
           (c.sub && !a.sub && !a.nodes) ||
           (c.ex && !a.ex && !a.hot && a.energy >= st.cost && (a.id !== RAPTOR || d <= 48)))));
   const cut = st.pt30 && c.rail;
@@ -48,7 +49,7 @@ export function dispatchWeapons(frame) {
   const superReady =
     ultRequested &&
     !blockedRush &&
-    (st.sword || st.dragon || aligned || a.id === RAPTOR || a.id === MARK42 || a.nodes);
+    (st.zeta || st.sword || st.dragon || aligned || a.id === RAPTOR || a.id === MARK42 || a.nodes);
   const finishCancel = superReady && !st.sword && a.act?.heavy && a.act.target === b && b.down;
   const change =
     canPilot(a) &&
@@ -134,7 +135,7 @@ export function dispatchWeapons(frame) {
     if (cut && a.cutGauge >= 99.99 && d > cutRange)
       sim.emit('arrayInfo', { a, name: '超限轰击 · ' + cutRange + ' 米内启动' });
   }
-  const guarding =
+  const guarding = !a.wr &&
     (free || (defendCut && !a.dash) || (a.bindTime && !locked && !a.act && !a.dash)) &&
     (c.block || a.guardBuffer) &&
     !a.hot &&
@@ -155,7 +156,7 @@ export function dispatchWeapons(frame) {
     a.regenWait = 0.21;
   }
   if (
-    (st.sword || st.unicorn) &&
+    (st.sword || st.unicorn || (st.zeta&&!a.wr)) &&
     free &&
     aligned &&
     hasTarget &&
@@ -168,10 +169,16 @@ export function dispatchWeapons(frame) {
   ) {
     a.headGun = 0.083;
     a.energy -= 2;
-    const socket=st.unicorn?(a.chestSide?'headR':'headL'):undefined;
-    const from=socket?emission(a,socket,b):centerOf(a, 6.46).addScaledVector(right(a.yaw), a.chestSide ? 0.64 : -0.64);
+    const socket=st.unicorn||st.zeta?(a.chestSide?'headR':'headL'):undefined;
+    const from=st.zeta?centerOf(a,6.9).addScaledVector(right(a.yaw),a.chestSide?.33:-.33):socket?emission(a,socket,b):centerOf(a, 6.46).addScaledVector(right(a.yaw), a.chestSide ? 0.64 : -0.64);
     a.chestSide = !a.chestSide;
     sim.cast(a, from, sim.aimPoint(a, b, from, 379), 15, 'vulcan', 0.105, 0.07, false, socket);
+  }
+  if(st.zeta){
+    if(free&&!a.guard)zetaInput(frame,c,repeat,superReady);
+    if(a.act||a.guard)a.escapeWindow=0;
+    frame.c=c;
+    return false;
   }
   if (st.sf) freedom.auxiliary(sim, a, b, c, dt, free, aligned);
   if (a.nodes) {

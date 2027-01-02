@@ -7,6 +7,10 @@ const group={iceShard:'iceFan',fireOrb:'E',royalCut:'E',ice:'R',royalLift:'R',th
    facts:'R',node:'E',wheel:'E',drone:'E',unibeam:'E',pink:'E',blue:'E',gold:'E',
    missile:'E',mortar:'E',shieldBeam:'FJ'};
 function weapon(a,kind){
+   if(a.st?.zeta){
+      if(kind==='shell'||kind==='longRifle')return 'E';
+      if(kind==='wire')return 'wire';
+   }
    if(a.st?.sword&&kind==='slash'){
       if(a.act?.spin)return 'L';
       if(a.act?.knife)return 'knife'

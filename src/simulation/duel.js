@@ -85,10 +85,10 @@ export function duel(s, a, b, cmd, foe, pulse) {
     if (!a.dashCD && a.energy >= 19) return { dash: true, x: a.bot.direction };
   }
   if (near && !a.act) {
-    const block = !t.flank && facing(a, t) < 1.27 && !a.guardLock && a.energy > 1 && !a.recovery;
+    const block = !a.wr && !t.flank && facing(a, t) < 1.27 && !a.guardLock && a.energy > 1 && !a.recovery;
     if (block && (!a.guard || a.guardTime < 0.155)) return { block: true };
     if ((!block || t.eta <= dt) && !a.dashCD && a.energy >= 19) return { dash: true, x: a.bot.direction };
-    if (!block && !a.guardLock && !t.flank && facing(a, t) < 1.35 && a.energy > 1) return { block: true };
+    if (!a.wr && !block && !a.guardLock && !t.flank && facing(a, t) < 1.35 && a.energy > 1) return { block: true };
     if (!block && !a.dash && canAim(a, b) && !a.recovery) {
       if (a.gauge >= 100 && (a.st.unicorn || a.st.dragon || a.nodes || a.st.sword)) return { ult: true };
       if (
@@ -129,6 +129,7 @@ export function duel(s, a, b, cmd, foe, pulse) {
   if (!clear || !canAim(a, b) || b.down || b.fall || b.inv > 0.03) return steer;
   const fire = !a.cd && !a.reload && a.mag > 0;
   if (cmd.awaken || (a.resolve >= 100 && !a.awake && !a.fatigue)) steer.awaken = true;
+  if(a.st.zeta&&!t&&(cmd.rail||cmd.ult||cmd.assist||cmd.melee||cmd.ex||cmd.sub))return {...steer,...cmd};
   if (a.st.unicorn) return rxDuel(a, b, steer, foe, t, d);
   if (!t && !b.guard && !foe?.block && (b.stun > 0.26 || b.recovery > 0.3 || b.reload > 0.7)) {
     if (cmd.ult && a.gauge >= 100 && b.hp < 860 && (!b.st.sword || b.stun)) return { ...steer, ult: true };

@@ -1,3 +1,4 @@
+import { zetaName } from '../zeta/combat.js';
 import { HINU } from '../content/roster.js';
 import { dragonWeapon } from '../dragon.js';
 import { modules } from '../modules.js';
@@ -47,6 +48,7 @@ export const auxiliary = {
   missile: '盾载四联导弹'
 };
 export function weaponName(a, kind) {
+  if(a.st?.zeta){const name=zetaName(a,kind);if(name)return name;}
   if (a.st?.unicorn) {
     if(kind==='vulcan')return '60mm 头部火神炮';
     const slot=({charged:0,slash:1,node:2,dragoon:2,gatling:a.act?.rx===4?4:2,thrust:a.act?.rx===5?5:3,ult:4,shell:5})[kind];

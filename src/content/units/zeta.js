@@ -1,0 +1,50 @@
+export const art = { model: 'zeta', field: true, aliases: ['zeta', 'msz-006', 'msz006'] };
+export const tactics = { range: 53, rush: 0.48, sub: 84, ex: 145, campaignRush: 0.22, campaignGap: 58 };
+export const handling = { muzzleReach: 5.7, retreatSpeed: 129 };
+export const pose = { eye: 6.8, armOffset: 1.42, barrel: 3.8, recoil: 0.18, readyWeight: 0.58, stance: 0.22 };
+export const unit = {
+  name: 'Z 高达',
+  en: 'ZETA GUNDAM',
+  code: 'L',
+  zeta: true,
+  role: '可变突击',
+  desc: '榴弹破势，长刃追击。变形为飞行器高速穿插，俯冲还原接四连斩。两种形态各有专属必杀。',
+  hp: 3950,
+  stability: 248,
+  breakTime: 0.48,
+  strainDecay: 92,
+  speed: 30,
+  dash: 104,
+  drive: 35,
+  dashTime: 0.19,
+  cancel: 0.09,
+  dashCD: 0.41,
+  turn: 4.45,
+  accel: 20,
+  boost: 116,
+  range: 198,
+  rate: 0.19,
+  mag: 9,
+  reload: 2.4,
+  shot: 96,
+  vel: 320,
+  melee: [106, 116, 98, 196],
+  reach: 24,
+  cost: 12,
+  subCD: 5.2,
+  exCD: 8.4,
+  railCD: 0.85,
+  glow: 0xff72b6,
+  ui: '#66cdff',
+  stats: [9, 8, 7, 10],
+  moves: ['光束步枪', '光束军刀', '腕部榴弹发射器', '超级米加发射器', '超大型光束军刀', '变形 · 突浪者'],
+  flight: ['双联光束枪', '俯冲变形斩', '背部光束步枪', '机腹超级米加发射器', '突浪者突击', '变形 · MS'],
+  tips: [
+    '按住三连射，第三发削稳。飞行时从左右翼根同时开火。',
+    '横斩、反手、盾击、上挑。飞行时俯冲变回 MS，按住续接四连斩。',
+    '双腕交替发射四枚榴弹，爆炸封路。飞行时改用背部步枪。',
+    '双手架炮蓄力，持续照射 1.2 秒。飞行时从机腹发射。',
+    'MS 高举巨刃纵劈。飞行时高速突贯并推走对手，两种必杀共用能量。',
+    '切换 MS 与突浪者，保留惯性与武器冷却。飞行时耗能、无法格挡，能量耗尽自动还原。'
+  ]
+};

@@ -41,7 +41,24 @@ function cast(collider) {
   const t = collider.castRay(query.ray, 1, true);
   return t >= 0 && t <= 1 ? t : Infinity;
 }
+// The flight hull banks around its spine. Trace the swept shot in the
+// pilot's local axes so the folded legs cannot be hit at standing height.
+const localA=V(), localB=V();
+function flightHit(from,to,a,r){
+  const {x,y,z}=a.p, bound=5.7+r;
+  if(outside(from,to,x,y+3.77,z,bound,bound,bound))return Infinity;
+  const cy=Math.cos(a.yaw),sy=Math.sin(a.yaw),pitch=(a.pitch||0)*.83;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);
+  function project(p,out){
+    const dx=p.x-x,dy=p.y-y-3.77,dz=p.z-z,along=dx*sy+dz*cy;
+    return out.set(dx*cy-dz*sy,dy*cp-along*sp,dy*sp+along*cp);
+  }
+  project(from,localA);project(to,localB);
+  return Math.min(ellipsoidHit(localA,localB,0,0,0,1.93+r,1.29+r,4.45+r),
+                  ellipsoidHit(localA,localB,0,0,-.55,2.94+r,.6+r,2.05+r));
+}
 export function actorHit(from, to, a, padding = 0) {
+  if(a.wr&&!a.down)return flightHit(from,to,a,padding);
   const down = a.fall > 0.08;
   const spec = down ? prone : standing;
   const r = spec.radius + padding, y = a.p.y + spec.center;

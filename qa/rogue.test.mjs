@@ -30,7 +30,8 @@ test('every frame has three exclusive upgrades with working weapon triggers', ()
     ['sub', 'rail', 'ex'],
     ['melee', 'ex', 'sub'],
     ['fire', 'sub', 'ex'],
-    ['fire', 'ex', 'sub']
+    ['fire', 'ex', 'sub'],
+    ['fire', 'sub', 'ex']
   ];
   const missing = [];
   for (const slot of units.keys())
@@ -74,7 +75,7 @@ test('five distinct offers per wave, biased towards owned abilities and independ
           .map(c => c.name)
       )
     ).size,
-    36
+    units.length * 3
   );
   let repeat = 0,
     normal = 0;

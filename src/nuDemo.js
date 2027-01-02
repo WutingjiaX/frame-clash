@@ -23,7 +23,7 @@ export class WeaponDemo{
    document.getElementById('backdrop').hidden=true;
    app.land=new Terrain(app.renderer,2);app.setShadows(app.land);
    const el=app.ui.main;
-   el.className=unit.dragon||unit.unicorn?'nu-demo dragon-demo':unit.sword?'nu-demo impulse-demo':'nu-demo';
+   el.className=unit.zeta||unit.dragon||unit.unicorn?'nu-demo dragon-demo':unit.sword?'nu-demo impulse-demo':'nu-demo';
    el.innerHTML=`<header>
      <div><small>${unit.code}　 /　 ${esc(unit.en)}</small><h2>${esc(app.ui.name(slot))} <span>实机演示</span></h2></div>
      ${button('exit',icon('left')+'返回机库 <kbd>Esc</kbd>')}
@@ -226,6 +226,15 @@ export class WeaponDemo{
              h+=6*reveal;d+=19*reveal
           }
        }
+    }
+    if(a.st.zeta){
+       const at=t-(take.variant||take.key==='O'?166:44)*step;
+       const wide=take.key==='O'&&!take.variant;
+       const rotate=smoothstep(at,-.32,1.26);
+       d=wide?40:take.key==='K'?26:take.key==='I'?32:24;
+       h=wide?8:4.6;
+       mix=wide?.14:take.key==='K'?.21:.07;
+       az=-.94-.91*rotate;tilt=take.variant?.34:.1
     }
     if(a.st.unicorn){
        // Frame the actual firing side. Start with a view of the wrist and

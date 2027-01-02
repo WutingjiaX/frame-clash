@@ -1,4 +1,4 @@
-import {MARK42,CLERK,PT30} from './content/roster.js';
+import {ZETA,MARK42,CLERK,PT30} from './content/roster.js';
 import {poleKey,spinWindow} from './impulseForm.js';
 import {SI,SF,WATARU,RX0,T,V,UP,clamp,wrap,smoothstep} from './common.js';
 import {contactPhase} from './melee.js';
@@ -15,11 +15,12 @@ physicsReady(api=>{
    hull=new api.Capsule(standing.halfHeight,standing.radius);
    station=new api.Ball(stationRadius);
    tools=[.38,.53,.36,.38,.92,.83,.38,.38,.36].map(r=>new api.Ball(r));
+   tools[ZETA]=new api.Ball(.51);
    tools[RX0]=new api.Ball(.56);
    tools[WATARU]=new api.Ball(.5);
    tools[SI]=new api.Ball(.42)
 });
-export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU,RX0];
+export const bakedSlots=[0,1,2,3,4,5,6,SF,SI,WATARU,RX0,ZETA];
 const history=new WeakMap();
 function clip(a,h){
    const key=h.form?poleKey(h):h.knife?h.clip:h.assault&&h.step?'scissor':h.over?'over'+h.step:h.kind==='thrust'?'thrust':h.style&&h.style!=='normal'?h.style:h.step;

@@ -12,7 +12,11 @@ const extra=[
  ['missile',';+I','block',3,'格挡中按 I 齐射四枚导弹，独立装填。']
 ];
 export const barrier={kind:'barrier',i:2,name:'星环屏障',key:';+U',tip:'按住格挡再按 U，召回浮游炮结盾。再次按 U 解除。'};
-const auxiliary=units.map((st,id)=>(id===HINU?extra:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。'],['gatling','.+J','assist',0,'双手聚冰，三波共 57 枚冰弹交错散射。仅在出手后短暂微调弹道，觉醒后停用。']]:st.sf||st.unicorn?extra.slice(0,1):[]).map(
+const auxiliary=units.map((st,id)=>(id===HINU?extra:st.zeta?[
+ extra[0],['bayonet','.+J','assist',1,'步枪枪口展开长刃突刺，命中后可接近战。'],
+ ['confuse','.+K','assist',2,'投出旋转军刀，以步枪引发扇形光束，拦截附近炮弹。'],
+ ['wire','.+U','assist',2,'62 米内拉回敌机，面对战舰或大型部位则牵引自身。']
+ ]:st.sword?[extra[0],['gatling','.+J','assist',1,impulseReach.knife+' 米内踏步拔刀，命中自动四连。第二击削稳，末刺后可接 K 或 O。普通格挡消耗 42 点能量，精准格挡可反制。']]:st.dragon?[['vulcan','M/G','vulcan',3,'白虎戴上雷神之兜，刺出缠雷的冷气柱。'],['gatling','.+J','assist',0,'双手聚冰，三波共 57 枚冰弹交错散射。仅在出手后短暂微调弹道，觉醒后停用。']]:st.sf||st.unicorn?extra.slice(0,1):[]).map(
    ([kind,key,control,i,tip])=>({kind,key,control,i,tip,name:weaponName({st,id},kind)})
 ));
 export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
@@ -21,9 +25,9 @@ export const auxiliaryMoves=unit=>auxiliary[units.indexOf(unit)]||[];
 // The hangar and the live player share the same order, labels and shortcuts.
 // In particular, L is the sixth simulation slot but the third displayed weapon.
 export function loadoutMoves(unit){
- const order=unit.sf||unit.unicorn||unit.sword||unit.dragon?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
+ const order=unit.zeta||unit.sf||unit.unicorn||unit.sword||unit.dragon?[0,1,5,2,3,4]:unit.moves.map((_,i)=>i);
  const moves=order.map(i=>({
-    i,name:unit.moves[i],key:keys[i]??(unit.sf||unit.unicorn||unit.sword||unit.dragon?'L':unit.pt30?';+O':'被动')
+    i,name:unit.moves[i],key:keys[i]??(unit.zeta||unit.sf||unit.unicorn||unit.sword||unit.dragon?'L':unit.pt30?';+O':'被动')
  }));
  if(unit===units[3])moves.splice(3,0,barrier);
  return moves.concat(auxiliaryMoves(unit))
@@ -36,6 +40,20 @@ export function showcase(slot){
  const takes=[];
  for(const m of loadoutMoves(u)){
    const add=(camera,frames,range,input,hint=m.key,variant='')=>takes.push({...m,camera,frames,range,input,hint,variant});
+   if(u.zeta){
+     const i=m.i, button=({bayonet:'fire',confuse:'melee',wire:'sub',vulcan:'vulcan'})[m.kind]||['fire','melee','sub','ex','ult','rail'][i];
+     for(const wr of m.kind?[false]:[false,true]){
+       const start=wr||i===4?166:44;
+       const range=m.kind==='bayonet'?31:m.kind?42:[48,wr?49:15,46,60,wr?70:41,45][i];
+       takes.push({...m,name:wr?u.flight[i]:m.name,variant:wr?'WR':'',
+         hint:(i===4?'Ctrl → ':'')+(wr?'L → ':'')+m.key,frames:start+(i===1?390:i===4?348:298),range,
+         camera:['rifle','blade','rain','beam','cleave','rifle'][i],
+         input:n=>({awaken:i===4&&n===10,rail:wr&&n===24||i===5&&n===start,assist:!!m.kind&&m.kind!=='vulcan'&&n===start,
+           ...button==='rail'?{}:{[button]:n===start||(!m.kind||m.kind==='vulcan')&&n>start&&n<start+({melee:204,fire:70,vulcan:102}[button]||0)}})
+       });
+     }
+     continue
+   }
    if(u.unicorn && !m.kind){
       const i=m.i, action=['fire','melee','sub','ex','ult','rail'][i];
       for(const awake of [false,true]){
@@ -121,5 +139,5 @@ export function showcase(slot){
        hint:'点按 Ctrl → O　自动追击 → 合刀斜斩 → 反刃上挑 → 回旋纵劈',
        input:n=>({awaken:n===25,ult:n===110})})
  }
- return u.dragon||u.unicorn?takes.sort((a,b)=>Number(!!a.variant)-Number(!!b.variant)):takes
+ return u.zeta||u.dragon||u.unicorn?takes.sort((a,b)=>Number(!!a.variant)-Number(!!b.variant)):takes
 }

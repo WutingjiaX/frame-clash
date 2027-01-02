@@ -1,4 +1,4 @@
-import {MARK42,PT30,SIEGE,RAPTOR,HINU,CLERK,XFRAME,RANGER} from './content/roster.js';
+import {ZETA,MARK42,PT30,SIEGE,RAPTOR,HINU,CLERK,XFRAME,RANGER} from './content/roster.js';
 import {SI,SF,RX0,WATARU} from './common.js';
 import {beams,contact,deploy,hulls,modulesFX,sustained} from './weaponVoices.js';
 import {Soundstage} from './soundstage.js';
@@ -112,6 +112,11 @@ export class WeaponSound{
      case 'rxCharge':
        hit('charge',.56,1.52,0,.16);hit('lockup',.32,1.22,0,.09);break;
      case 'shoot':
+       if(id===ZETA){
+          pair(e.heavy?(a.act?.z==='mega'?['quake','plasma']:['breach','round']):
+            a.wr?(e.socket==='dorsal'?['whip','gauss']:['fin','pulse']):['splice','ion'],1,1.14,.41);
+          hit('shimmer',.46,1.35,.034,.28);break
+       }
        if(e.magnum||id===RX0&&!e.heavy){
           body('ram',.98,.76);body('quake',.86,.78,.024,1.25);
           hit('discharge',.94,.84,0,.74);hit('gauss',.74,.69,.013,.84);

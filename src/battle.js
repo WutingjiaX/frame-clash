@@ -1,3 +1,4 @@
+import {resetZeta} from './zeta/combat.js';
 import { assignLevels, PERFECT, cpuDamage } from './pilotLevels.js';
 import { pilotInput, planCommands } from './simulation/perfect.js';
 import { HINU } from './content/roster.js';
@@ -249,6 +250,7 @@ export class Battle {
     if (id === HINU) resetArray(a);
     if (a.st.sf) freedom.resetFreedom(a);
     if (st.pt30) a.cutGauge = a.gauge;
+    if (a.st.zeta) resetZeta(a);
     if (a.st.sword || a.st.unicorn || a.st.dragon) a.rail = a.headGun = a.gatling = 0;
     resetSprint(a);
     resetAwakening(a, this.training);

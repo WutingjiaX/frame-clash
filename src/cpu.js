@@ -159,6 +159,23 @@ function attack(s,a,b,d,clear,role,o,c,level){
       return
    }
    if(a.act&&!(mark&&['gravity','cannon','unibeam','calidus','xiphias'].includes(a.act.kind)))return;
+   if(a.st.zeta&&aim){
+      if(full&&d<(a.wr?184:128)&&!b.down){special('ult');return}
+      if(a.wr&&d<63&&!b.down&&!b.guard){c.melee=true;return}
+      if(a.wr&&a.energy<18&&!a.rail){special('rail');return}
+      if(!a.wr&&melee){c.melee=true;return}
+      if(skill&&!a.wr&&ready){
+         if(!a.wire&&d>24&&d<57&&!b.guard&&!b.port){special('sub');c.assist=true;return}
+         if(!a.gatling&&d<43){c.assist=c.fire=true;return}
+         if(!a.confuse&&s.shots.some(q=>q.a.team!==a.team&&q.p.distanceTo(a.p)<39)){c.melee=c.assist=true;return}
+         if(d>76&&!a.rail&&a.energy>54){special('rail');return}
+      }
+      if(skill&&ex&&(punish||d>56)){special('ex');return}
+      if(skill&&!a.sub&&d<120){special('sub');return}
+      if(gun){shot();return}
+      if(!a.wr&&d<67)c.vulcan=true;
+      return
+   }
    if(a.st.unicorn&&aim){
       if(full&&d<86&&!b.down){special('ult');return}
       if(skill&&!a.sub&&a.awake&&(b.pods?.length||b.nodes?.some(n=>n.state==='hunt'))){special('sub');return}

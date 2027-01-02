@@ -1,3 +1,4 @@
+import {units, ZETA} from '../content/roster.js';
 import { DataTexture, RGBAFormat, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { RANGER, SIEGE, RAPTOR, HINU, MARK42, CLERK, PT30, XFRAME, SF, SI, WATARU, RX0 } from '../content/roster.js';
 
@@ -66,13 +67,18 @@ page(RX0, 0.364, 0.57, 0xc13527, [
   [177, 27, 177, 76, 226, 125],
   [28, 167, 92, 231, 151, 231, 199, 183, 199, 141]
 ]);
-page(12, 0.443, 0.94, 0xfebc55, [
+page(ZETA, .34, .59, 0xeeb034, [
+  [14,74,63,25,214,25,191,48,112,48],
+  [226,97,185,97,111,171,31,171],
+  [55,222,193,222,228,187]
+]);
+page(units.length, 0.443, 0.94, 0xfebc55, [
   [19, 40, 72, 40, 112, 80, 143, 80, 183, 40, 237, 40],
   [25, 82, 25, 155, 59, 189, 59, 231],
   [231, 82, 231, 155, 197, 189, 197, 231],
   [105, 125, 150, 125, 163, 138, 163, 188, 94, 188, 94, 136, 105, 125]
 ]);
-page(13, 0.472, 1, 0xff883c, [
+page(units.length+1, 0.472, 1, 0xff883c, [
   [32, 41, 224, 41],
   [32, 66, 59, 93, 59, 224],
   [224, 66, 197, 93, 197, 224],

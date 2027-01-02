@@ -1,3 +1,4 @@
+import { rifle } from '../zeta/combat.js';
 import { beginRx } from '../unicorn.js';
 import { RAPTOR, SIEGE, RANGER } from '../content/roster.js';
 import { MARK42, TAU, clamp, impulseReach, XFRAME, wrap } from '../common.js';
@@ -17,6 +18,7 @@ import { fireRay } from '../beamClash.js';
 
 // Begin an attack. Each weapon owns its ammo, timing and emission events.
 export function shoot(sim, a, b, d, st) {
+  if (st.zeta) return rifle(sim,a,b);
   if (st.unicorn) return beginRx(sim,a,b,0);
   if (a.nodes) a.charge = 0.001;
   if (st.sf && a.mag >= 4) a.join = 0.001;
@@ -121,7 +123,7 @@ export function slash(sim, a, b, d, c, queued = 0, follow = '') {
                   : 'normal';
   }
   const bonus = b && canPilot(a) && !a.pursuitLock ? chaseBonus(a, b, sim.t) : 0;
-  const reach = a.st.reach * (a.st.sword && a.awake ? 1.35 : 1) + Math.max(bonus, style === 'counter' ? 10 : 0);
+  const reach = a.st.reach * (a.st.sword && a.awake ? 1.35 : a.st.zeta && a.awake ? 1.25 : 1) + Math.max(bonus, style === 'counter' ? 10 : 0);
   // The weapon works at zero boost. Only an actual powered approach costs
   // energy. Do not home on a retreating pilot or a protected knockdown.
   const cost = !pursuit && !rebound && d > bladeReach(a) ? a.st.cost * (step ? 0.6 : 1) : 0;

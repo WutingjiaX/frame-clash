@@ -1,3 +1,4 @@
+import { zetaStep } from '../zeta/combat.js';
 import { tickRate } from './clock.js';
 import {
   active,
@@ -66,11 +67,12 @@ export function updateActor(sim, a, c, dt) {
   }
   if (a.string && a.string.until <= sim.t) clearLinks(a);
   const link = follow(a, b, sim.t);
-  if (st.sword || st.unicorn || st.dragon) {
+  if(st.zeta)zetaStep(sim,a,dt);
+  if (st.zeta || st.sword || st.unicorn || st.dragon) {
     for (const k of ['rail', 'headGun', 'gatling']) a[k] = Math.max(0, (a[k] || 0) - dt);
     if (c.assist) a.fireBuf = 0;
   }
-  if (c.fireTap && !((st.sword || (st.dragon && !a.awake)) && c.assist) && !(a.nodes && (c.block || c.assist))) a.fireBuf = link ? 0.26 : 0.14;
+  if (c.fireTap && !((st.zeta || st.sword || (st.dragon && !a.awake)) && c.assist) && !(a.nodes && (c.block || c.assist))) a.fireBuf = link ? 0.26 : 0.14;
   gainBurst(a, dt * (sim.training ? 35 : 1.18));
   if (
     sim.training &&
@@ -236,9 +238,11 @@ function applyDodge(frame) {
           ? 'rail'
           : c.ult
             ? 'ult'
+            : st.zeta && c.assist && (c.sub || c.meleeTap || c.fireTap)
+            ? (c.sub?'wire':c.meleeTap?'confuse':'bayonet')
             : chord
               ? (st.sword ? 'knife' : 'iceFan')
-              : c.rail && (st.sf || st.sword || st.unicorn || st.dragon)
+              : c.rail && (st.zeta || st.sf || st.sword || st.unicorn || st.dragon)
                 ? 'rail'
                 : shieldCommand
                   ? ''
@@ -262,7 +266,9 @@ function applyDodge(frame) {
     }
     if (!a.inputGrace) a.request = '';
     if (a.request === 'iceFan' && a.awake) a.request = '';
-    if (a.request === 'knife' || a.request === 'iceFan') {
+    if (st.zeta && ['wire','confuse','bayonet'].includes(a.request)) {
+      c={...c,assist:true,sub:a.request==='wire',melee:a.request==='confuse',fire:a.request==='bayonet'};
+    } else if (a.request === 'knife' || a.request === 'iceFan') {
       if (c.block || !hasTarget || a.gatling) a.request = '';
       else {
         c = { ...c, assist: true, fire: true };

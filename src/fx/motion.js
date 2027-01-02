@@ -16,7 +16,7 @@ export function trailsFor(fx, rec, a, c, t, dt, poseDT) {
       ? phase >= spinWindow.start && phase <= spinWindow.end
       : phase > (h?.knife ? -0.148 : -0.235) && phase < (h?.knife ? 0.27 : 0.335);
     const special = a.st.dragon && h?.dragon != null;
-    const on = a.st.unicorn && h?.rx!=null ? b.node.visible : special ? !!rig.trail && b.node.visible :
+    const on = a.st.zeta ? b.node.visible && (h?.z==='breaker' ? h.t>1&&h.t<1.43 : h?.z==='dive'||h?.z==='bayonet'||live) : a.st.unicorn && h?.rx!=null ? b.node.visible : special ? !!rig.trail && b.node.visible :
       !!h &&
       (a.id !== SIEGE || h.style === 'dive' || h.style === 'lift' || h.style === 'flank') &&
       b.node.visible &&

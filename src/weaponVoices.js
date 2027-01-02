@@ -1,3 +1,4 @@
+import {ZETA} from './content/roster.js';
 import {SI,SF,WATARU,RX0} from './common.js';
 // One acoustic identity per emitter. Pairs describe the leading transient
 // and the material that rings out afterwards. Pitch jitter is applied later.
@@ -86,3 +87,11 @@ contacts.ult[RX0]=['horizon','gauss'];
 deploy.sub[RX0]=['ratchet','pulse'];deploy.ex[RX0]=['shieldPop','ram'];
 deploy.ult[RX0]=['core','discharge'];deploy.reload[RX0]=['shutter','lockup'];
 deploy.swing[RX0]=['edge','servo'];
+
+hulls[ZETA]='discharge';boltTones[ZETA]='shimmer';
+contacts.bolt[ZETA]=['splice','photon'];contacts.slash[ZETA]=['arc','turbine'];
+contacts.thrust[ZETA]=['plasma','splice'];contacts.shell[ZETA]=['breach','pips'];
+contacts.ult[ZETA]=['sink','shear'];
+deploy.sub[ZETA]=['breach','shimmer'];deploy.ex[ZETA]=['whistle','lockup'];
+deploy.ult[ZETA]=['horizon','shimmer'];deploy.reload[ZETA]=['pips','gauss'];
+deploy.swing[ZETA]=['shear','turbine'];

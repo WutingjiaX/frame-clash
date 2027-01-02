@@ -42,7 +42,7 @@ export async function readRigid(bytes){
  const raw=gunzipSync(bytes);
  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(raw.buffer,'');
  const nodes=new Map(),geometries=new Map(),lookup=new Map();
- gltf.scene.traverse(o=>{if(o.name)lookup.set(o.name,o)});
+ gltf.scene.traverse(o=>{if(o.name)lookup.set(o.userData.name || o.name,o)});
  for(const {name,mesh} of gltf.parser.json.nodes){
     const ob=lookup.get(name);
     if(!ob)throw Error('Missing GLB node '+name);
@@ -55,7 +55,7 @@ export async function readRigid(bytes){
        geo.userData.shared=true;geo.name=name;
        geo.computeBoundingSphere();geometries.set(mesh,geo)
     }
-    nodes.set(name,{name,parent:ob.parent===gltf.scene?'':ob.parent.name,scale:ob.scale.clone(),position:ob.position.clone(),quaternion:ob.quaternion.clone(),geometry:geometries.get(mesh)})
+    nodes.set(name,{name,parent:ob.parent===gltf.scene?'':(ob.parent.userData.name || ob.parent.name),scale:ob.scale.clone(),position:ob.position.clone(),quaternion:ob.quaternion.clone(),geometry:geometries.get(mesh)})
  }
  return {nodes,animations:gltf.animations}
 }

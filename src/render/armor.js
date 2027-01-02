@@ -1,3 +1,4 @@
+import {units} from '../content/roster.js';
 import { ImpactMarks } from './impactMarks.js';
 import { Color, MeshStandardMaterial, Vector4 } from 'three';
 import { CLERK, HINU, RX0, WATARU, XFRAME } from '../content/roster.js';
@@ -34,7 +35,7 @@ export class HullFinish {
         value: new Vector4(
           foe && id !== HINU && id !== RX0 && id !== WATARU && id !== CLERK ? 1 : 0,
           foe && id === CLERK ? 1 : 0,
-          id >= 12 ? 0.033 : 1,
+          id >= units.length ? 0.033 : 1,
           0
         )
       },

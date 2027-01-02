@@ -24,13 +24,13 @@ export function integrate(frame, act) {
   const { sim, a, locked, dt, st, dir, f, r, c, x, z, hasTarget, b, wasAir } = frame;
   const strike = a.act && (a.act.kind === 'slash' || a.act.kind === 'thrust');
   // The backpack arm works while the pilot keeps strafing and flying.
-  const bracing = a.act && a.act.kind !== 'bazooka';
+  const bracing = a.act && a.act.kind !== 'bazooka' && !(a.wr && a.act.z==='dorsal');
   if (a.dashHold >= sprintThreshold && a.sprint > 0 && !locked && !a.dash && !bracing && !a.guard && !a.recovery) {
     a.sprinting = true;
     a.sprint -=
       (dt *
         propulsion(a) *
-        (st.unicorn && a.awake ? .7 : st.sf || st.sword ? (a.awake ? 0.6 : a.wings ? 0.8 : 1) : a.awake && a.id === RAPTOR ? 0.5 : 1)) /
+        (a.wr ? .68 : st.unicorn && a.awake ? .7 : st.sf || st.sword ? (a.awake ? 0.6 : a.wings ? 0.8 : 1) : a.awake && a.id === RAPTOR ? 0.5 : 1)) /
       sprintDuration;
     if (a.sprint < 1e-8) a.sprint = 0;
     dir.copy(f).multiplyScalar(a.sprintZ).addScaledVector(r, a.sprintX).normalize();
@@ -59,7 +59,7 @@ export function integrate(frame, act) {
     !c.down &&
     (a.dash > 0 ? a.lockRush || following : a.sprinting && following);
   const mobility =
-    st.unicorn && a.awake ? 1.35 : st.dragon && a.awake
+    st.zeta ? (a.awake?1.2:1)*(a.wr?(a.dash||a.sprinting?1.35:1.45):1) : st.unicorn && a.awake ? 1.35 : st.dragon && a.awake
       ? 1.14
       : st.sf && a.awake
         ? 1.25
@@ -86,7 +86,7 @@ export function integrate(frame, act) {
       a.v.y = damp(a.v.y, goal.y, 104, dt);
     } else vertical(a, goal.y, dt);
     if (!wasAir && goal.y > 0) sim.emit('launch', { a, pos: a.p.clone() });
-  } else if (sim.fleet && !strike) {
+  } else if ((sim.fleet || a.wr) && !strike) {
     const down = c.down && !locked && !bracing && !a.guard && a.p.y > 0;
     if (locked) a.v.y = damp(a.v.y, 0, 3.7, dt);
     else vertical(a, jump ? 36 : down ? -36 : 0, dt, !jump && !down);
@@ -186,7 +186,7 @@ export function integrate(frame, act) {
     sim.emit('empty', { a });
   }
   a.energy = clamp(a.energy, 0, st.boost);
-  if (a.act?.velocity?.isVector3 && a.act.rx != null && !locked) a.v.copy(a.act.velocity);
+  if (a.act?.velocity?.isVector3 && (a.act.rx != null || a.act.z) && !locked) a.v.copy(a.act.velocity);
   const p = a.p,
     prev = p.clone(),
     fallV = a.v.y + a.kick.y;

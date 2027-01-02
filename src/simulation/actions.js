@@ -1,3 +1,4 @@
+import { zetaAction } from '../zeta/combat.js';
 import { rxAction } from '../unicorn.js';
 import { SIEGE } from '../content/roster.js';
 import { sat, clamp, wrap, impulseReach, V } from '../common.js';
@@ -101,6 +102,7 @@ export function updateAction(sim, a, b, h, dt, c = {}) {
   if (a.beamBind && !(a.st.sf && h.kind === 'ult')) return;
   h.t += dt;
   const u = h.t / h.len;
+  if (h.kind === 'zeta') return zetaAction(sim,a,h,dt);
   if (h.rx != null) return rxAction(sim,a,h);
   if (h.dragon != null) return dragonAction(sim, a, h);
   if (a.st.sf && ['xiphias', 'calidus', 'ult'].includes(h.kind)) return freedom.action(sim, a, h, c);
